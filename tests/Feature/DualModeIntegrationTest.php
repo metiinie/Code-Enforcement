@@ -37,13 +37,17 @@ class DualModeIntegrationTest extends TestCase
         $officer = User::create([
             'name' => 'Officer Dawit',
             'email' => 'officer.dawit@example.com',
+            'username' => 'officer.dawit',
             'password' => bcrypt('password'),
         ]);
 
         // 1. Citizen submits complaint via REST API
         $payload = [
             'full_name' => 'አበበ ደስታ',
+            'email' => 'abebe@example.com',
             'phone' => '0911001122',
+            'subject' => 'የደንብ ጥሰት አቤቱታ',
+            'priority' => 'medium',
             'complaint_type' => 'harassment',
             'sub_city_id' => $subCity->id,
             'woreda_id' => $woreda->id,
@@ -105,6 +109,7 @@ class DualModeIntegrationTest extends TestCase
         $user = User::first() ?? User::create([
             'name' => 'Field Paramilitary',
             'email' => 'paramilitary.test@example.com',
+            'username' => 'paramilitary.test',
             'password' => bcrypt('password'),
         ]);
 
@@ -184,13 +189,14 @@ class DualModeIntegrationTest extends TestCase
 
         $tip = Tip::create([
             'tip_number' => 'TIP-' . now()->format('Ymd') . '-0099',
-            'tip_source' => Tip::SOURCE_PUBLIC_PORTAL,
+            'tip_source' => Tip::SOURCE_PUBLIC,
             'tip_type' => 'illegal_trade',
             'urgency_level' => 'high',
+            'location' => 'አራዳ ጊዮርጊስ አካባቢ',
             'sub_city' => 'አራዳ',
             'woreda' => '01',
+            'description' => 'የህገወጥ ንግድ ጥቆማ ዝርዝር',
             'status' => Tip::STATUS_PENDING,
-            'incident_description' => 'የህገወጥ ንግድ ጥቆማ',
         ]);
 
         $tip->update(['status' => Tip::STATUS_UNDER_INVESTIGATION]);
