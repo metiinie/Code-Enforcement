@@ -53,6 +53,19 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\AwarenessEngagement::observe(\App\Observers\AwarenessEngagementObserver::class);
         \App\Models\VolunteerTip::observe(\App\Observers\VolunteerTipObserver::class);
 
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Domain\Complaints\Events\ComplaintStatusUpdated::class,
+            \App\Domain\Complaints\Listeners\SendComplaintStatusNotification::class
+        );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Domain\Complaints\Events\ComplaintAssigned::class,
+            \App\Domain\Complaints\Listeners\SendComplaintStatusNotification::class
+        );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Domain\Tips\Events\TipStatusUpdated::class,
+            \App\Domain\Tips\Listeners\SendTipStatusNotification::class
+        );
+
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
             fn (): string => new HtmlString('

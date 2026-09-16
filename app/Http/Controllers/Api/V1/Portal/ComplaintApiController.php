@@ -65,4 +65,41 @@ class ComplaintApiController extends Controller
             ],
         ]);
     }
+
+    public function live(Request $request, string $ticket): JsonResponse
+    {
+        $complaint = \App\Models\Complaint::where('ticket_number', $ticket)->first();
+
+        if (! $complaint) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ticket number not found.',
+            ], 404);
+        }
+
+        $lastUpdated = $complaint->updated_at ?? $complaint->created_at;
+        $clientSince = $request->query('since') ?? $request->header('If-Modified-Since');
+
+        if ($clientSince && $lastUpdated && strtotime($clientSince) >= $lastUpdated->timestamp) {
+            return response()->json([
+                'success' => true,
+                'not_modified' => true,
+                'status' => $complaint->status,
+                'updated_at' => $lastUpdated->toIso8601String(),
+            ], 200);
+        }
+
+        return response()->json([
+            'success' => true,
+            'not_modified' => false,
+            'data' => [
+                'ticket_number'    => $complaint->ticket_number,
+                'status'           => $complaint->status,
+                'priority'         => $complaint->priority,
+                'assigned_to_name' => $complaint->assignedTo?->name,
+                'resolved_at'      => $complaint->resolved_at?->toIso8601String(),
+                'updated_at'       => $lastUpdated?->toIso8601String(),
+            ],
+        ]);
+    }
 }
