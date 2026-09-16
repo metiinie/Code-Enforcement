@@ -12,7 +12,9 @@
     "generate:types": "npm --workspace=shared run generate:types",
     "build:shared": "npm --workspace=shared run build",
     "build:citizen": "npm --workspace=citizen run build",
+    "build:field": "npm --workspace=field run build",
     "dev:citizen": "npm --workspace=citizen run dev",
-    "build:all": "npm run build:shared && npm run build:citizen"
+    "dev:field": "npm --workspace=field run dev",
+    "build:all": "npm run build:shared && npm run build:citizen && npm run build:field"
   }
 }
