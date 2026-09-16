@@ -48,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
         );
 
         ShiftSwap::observe(ShiftSwapObserver::class);
+        \App\Models\Complaint::observe(\App\Observers\ComplaintObserver::class);
+        \App\Models\Tip::observe(\App\Observers\TipObserver::class);
+        \App\Models\AwarenessEngagement::observe(\App\Observers\AwarenessEngagementObserver::class);
+        \App\Models\VolunteerTip::observe(\App\Observers\VolunteerTipObserver::class);
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,

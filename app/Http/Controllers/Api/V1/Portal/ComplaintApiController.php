@@ -50,6 +50,7 @@ class ComplaintApiController extends Controller
                 'complaint_type' => $complaint->complaint_type,
                 'status' => $complaint->status,
                 'priority' => $complaint->priority,
+                'assigned_to_name' => $complaint->assignedTo?->name,
                 'incident_date' => $complaint->incident_date?->toDateString(),
                 'incident_location' => $complaint->incident_location,
                 'created_at' => $complaint->created_at?->toIso8601String(),

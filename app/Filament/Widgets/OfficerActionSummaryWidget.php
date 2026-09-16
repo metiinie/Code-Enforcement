@@ -22,7 +22,12 @@ class OfficerActionSummaryWidget extends BaseWidget
     protected function getStats(): array
     {
         $user = auth()->user();
-        $cacheKey = 'widget_officer_action_summary_' . ($user?->id ?? 'guest') . '_' . md5(json_encode($user?->getRoleNames() ?? []));
+        $cacheKey = \App\Services\Cache\WidgetCacheManager::key(
+            'widget_officer_action_summary',
+            'officer_actions',
+            $user?->id,
+            $user?->getRoleNames()->toArray() ?? []
+        );
 
         return cache()->remember($cacheKey, 60, function () use ($user) {
             $tipQuery = VolunteerTip::query();
