@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type OfflineVolunteerTip } from '../db';
 import { useFieldAuth } from '../context/FieldAuthContext';
 import { ArrowLeft, AlertTriangle, Save, Check, MapPin, Calendar } from 'lucide-react';
+import { PhotoCapture, type CapturedPhoto } from './PhotoCapture';
 
 interface VolunteerTipFormProps {
   onBack: () => void;
@@ -23,6 +24,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
   const [violationDate, setViolationDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [urgencyLevel, setUrgencyLevel] = useState<OfflineVolunteerTip['urgency_level']>('medium');
   const [notes, setNotes] = useState<string>('');
+  const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
 
@@ -38,6 +40,8 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
     setIsSubmitting(true);
     try {
       const localUuid = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
+
       const newTip: OfflineVolunteerTip = {
         local_uuid: localUuid,
         violation_type: violationType,
@@ -45,14 +49,33 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
         sub_city_id: Number(subCityId) || 1,
         woreda_id: Number(woredaId) || 1,
         violation_date: violationDate,
-        reported_date: new Date().toISOString().slice(0, 10),
+        reported_date: nowIso.slice(0, 10),
         urgency_level: urgencyLevel,
         notes: notes,
         sync_status: 'pending',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
+        last_modified_at: nowIso,
+        server_version: 1,
+        conflict_state: 'none',
       };
 
       await db.tips.add(newTip);
+
+      if (photo) {
+        await db.attachments.add({
+          local_uuid: crypto.randomUUID(),
+          entity_type: 'volunteer_tip',
+          entity_uuid: localUuid,
+          blob_data: photo.dataUrl,
+          mime_type: photo.mimeType,
+          file_name: photo.fileName,
+          file_size: photo.fileSize,
+          caption: photo.caption,
+          sync_status: 'pending',
+          created_at: nowIso,
+        });
+      }
+
       setSavedSuccess(true);
 
       if (isOnline && session?.token) {
@@ -241,7 +264,13 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           </div>
         </div>
 
-        {/* 5. Notes */}
+        {/* 5. Photo Evidence (Offline-First Camera & Gallery) */}
+        <PhotoCapture
+          label="የፎቶ ማስረጃ (Photo Evidence)"
+          onPhotoChange={setPhoto}
+        />
+
+        {/* 6. Notes */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5">
             ተጨማሪ መግለጫ / ዝርዝር ሁኔታ (Notes & Details)

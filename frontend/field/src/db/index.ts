@@ -41,6 +41,9 @@ export interface OfflineEngagement {
   sync_status: 'draft' | 'pending' | 'synced' | 'failed';
   sync_error?: string;
   server_id?: number;
+  server_version?: number;
+  conflict_state?: 'none' | 'conflict' | 'resolved';
+  last_modified_at?: string;
   created_at: string;
   synced_at?: string;
 }
@@ -59,8 +62,35 @@ export interface OfflineVolunteerTip {
   sync_status: 'draft' | 'pending' | 'synced' | 'failed';
   sync_error?: string;
   server_id?: number;
+  server_version?: number;
+  conflict_state?: 'none' | 'conflict' | 'resolved';
+  last_modified_at?: string;
   created_at: string;
   synced_at?: string;
+}
+
+export interface OfflineAttachment {
+  local_uuid: string;
+  entity_type: 'awareness_engagement' | 'volunteer_tip';
+  entity_uuid: string;
+  blob_data: string; // base64 Data URL for preview and transmission
+  mime_type: string;
+  file_name: string;
+  file_size: number;
+  caption?: string;
+  sync_status: 'pending' | 'syncing' | 'synced' | 'failed';
+  sync_error?: string;
+  created_at: string;
+  synced_at?: string;
+}
+
+export interface OfflineSyncLog {
+  id?: number;
+  timestamp: string;
+  action: 'master_data' | 'sync_push' | 'attachments';
+  status: 'success' | 'warning' | 'error';
+  records_count: number;
+  details: string;
 }
 
 export interface OfficerSession {
@@ -79,7 +109,7 @@ export interface OfficerSession {
 }
 
 /**
- * ICAMSOfflineDB — Dexie IndexedDB instance for field paramilitary operations
+ * ICAMSOfflineDB — Dexie IndexedDB instance for field operations & offline sync
  */
 export class ICAMSOfflineDB extends Dexie {
   campaigns!: EntityTable<OfflineCampaign, 'id'>;
@@ -88,6 +118,8 @@ export class ICAMSOfflineDB extends Dexie {
   violation_types!: EntityTable<OfflineViolationType, 'key'>;
   engagements!: EntityTable<OfflineEngagement, 'local_uuid'>;
   tips!: EntityTable<OfflineVolunteerTip, 'local_uuid'>;
+  attachments!: EntityTable<OfflineAttachment, 'local_uuid'>;
+  sync_logs!: EntityTable<OfflineSyncLog, 'id'>;
   officer_session!: EntityTable<OfficerSession, 'id'>;
 
   constructor() {
@@ -102,7 +134,40 @@ export class ICAMSOfflineDB extends Dexie {
       tips: 'local_uuid, violation_type, sub_city_id, woreda_id, sync_status, created_at',
       officer_session: 'id',
     });
+
+    this.version(2).stores({
+      campaigns: 'id, category, sub_city_id, woreda_id',
+      sub_cities: 'id, name_am',
+      woredas: 'id, sub_city_id, name_am',
+      violation_types: 'key, label',
+      engagements: 'local_uuid, campaign_id, engagement_type, sub_city_id, woreda_id, sync_status, conflict_state, created_at',
+      tips: 'local_uuid, violation_type, sub_city_id, woreda_id, sync_status, conflict_state, created_at',
+      attachments: 'local_uuid, entity_type, entity_uuid, sync_status, created_at',
+      sync_logs: '++id, timestamp, action, status',
+      officer_session: 'id',
+    });
   }
 }
 
 export const db = new ICAMSOfflineDB();
+
+export async function getPendingCounts() {
+  const [engagements, tips, attachments] = await Promise.all([
+    db.engagements.where('sync_status').equals('pending').count(),
+    db.tips.where('sync_status').equals('pending').count(),
+    db.attachments.where('sync_status').equals('pending').count(),
+  ]);
+
+  return {
+    engagements,
+    tips,
+    attachments,
+    total: engagements + tips + attachments,
+  };
+}
+
+export async function clearOfficerCache() {
+  await db.transaction('rw', [db.engagements, db.tips, db.attachments, db.officer_session], async () => {
+    await db.officer_session.clear();
+  });
+}

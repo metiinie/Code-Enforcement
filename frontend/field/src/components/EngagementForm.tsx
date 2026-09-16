@@ -15,6 +15,7 @@ import {
   MapPin,
   Calendar
 } from 'lucide-react';
+import { PhotoCapture, type CapturedPhoto } from './PhotoCapture';
 
 interface EngagementFormProps {
   onBack: () => void;
@@ -44,6 +45,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
   const [orgFemale, setOrgFemale] = useState<number>(0);
   const [specificLocation, setSpecificLocation] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
 
@@ -60,6 +62,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
 
     try {
       const localUuid = crypto.randomUUID();
+      const nowIso = new Date().toISOString();
       const newEngagement: OfflineEngagement = {
         local_uuid: localUuid,
         campaign_id: Number(campaignId) || (campaigns?.[0]?.id ?? 1),
@@ -74,11 +77,29 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
         specific_location: specificLocation,
         notes: notes,
         sync_status: 'pending',
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
+        last_modified_at: nowIso,
+        server_version: 1,
+        conflict_state: 'none',
       };
 
       // Save into local IndexedDB
       await db.engagements.add(newEngagement);
+
+      if (photo) {
+        await db.attachments.add({
+          local_uuid: crypto.randomUUID(),
+          entity_type: 'awareness_engagement',
+          entity_uuid: localUuid,
+          blob_data: photo.dataUrl,
+          mime_type: photo.mimeType,
+          file_name: photo.fileName,
+          file_size: photo.fileSize,
+          caption: photo.caption,
+          sync_status: 'pending',
+          created_at: nowIso,
+        });
+      }
 
       setSavedSuccess(true);
 
@@ -369,7 +390,13 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           </div>
         )}
 
-        {/* 6. Notes */}
+        {/* 6. Photo Evidence */}
+        <PhotoCapture
+          label="የክንውን ፎቶ ማስረጃ (Session Photo Evidence)"
+          onPhotoChange={setPhoto}
+        />
+
+        {/* 7. Notes */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5">
             የውይይቱ ዋና ዋና ነጥቦች (Discussion Notes)
