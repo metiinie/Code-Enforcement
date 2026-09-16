@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum'])->prefix('field')->group(function () {
         Route::get('/master-data', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'masterData'])->name('api.v1.field.master-data');
         Route::post('/sync', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'sync'])->name('api.v1.field.sync');
+        Route::post('/attachments', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'uploadAttachment'])->name('api.v1.field.attachments');
         Route::get('/my-engagements', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'myEngagements'])->name('api.v1.field.my-engagements');
     });
 });

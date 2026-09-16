@@ -10,7 +10,7 @@ class AwarenessEngagement extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'engagement_code', 'local_uuid', 'campaign_id', 'engagement_type', 'sub_city_id', 'woreda_id', 'block_number',
+        'engagement_code', 'local_uuid', 'local_updated_at', 'server_version', 'campaign_id', 'engagement_type', 'sub_city_id', 'woreda_id', 'block_number',
         'violation_type', 'round_number', 'citizen_name', 'citizen_gender', 'citizen_age',
         'headcount', 'stakeholder_partner', 'organization_type', 'org_headcount_male',
         'org_headcount_female', 'session_datetime', 'created_by', 'status', 'approved_by',
