@@ -1,4 +1,4 @@
-import { db, type OfflineEngagement, type OfflineVolunteerTip } from './index';
+import { db } from './index';
 
 export interface SyncStats {
   synced: number;

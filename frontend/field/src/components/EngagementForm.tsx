@@ -13,8 +13,7 @@ import {
   Plus, 
   Minus,
   MapPin,
-  Calendar,
-  AlertCircle
+  Calendar
 } from 'lucide-react';
 
 interface EngagementFormProps {

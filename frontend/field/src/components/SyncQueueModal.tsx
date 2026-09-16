@@ -9,7 +9,7 @@ interface SyncQueueModalProps {
 }
 
 export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
-  const { session, isOnline, isSyncing, triggerSync, lastSyncResult } = useFieldAuth();
+  const { session, isOnline, isSyncing, triggerSync } = useFieldAuth();
 
   const engagements = useLiveQuery(() => db.engagements.toArray(), [], []);
   const tips = useLiveQuery(() => db.tips.toArray(), [], []);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FieldAuthProvider, useFieldAuth } from './context/FieldAuthContext';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
@@ -9,7 +9,7 @@ import { LoginModal } from './components/LoginModal';
 import { LayoutDashboard, Megaphone, AlertTriangle, RefreshCw } from 'lucide-react';
 
 function FieldAppContent() {
-  const { pendingCount, session } = useFieldAuth();
+  const { pendingCount } = useFieldAuth();
   const [currentView, setCurrentView] = useState<'dashboard' | 'engagement' | 'tip'>('dashboard');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);

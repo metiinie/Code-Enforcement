@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFieldAuth } from '../context/FieldAuthContext';
-import { Shield, Wifi, WifiOff, RefreshCw, LogOut, UserCheck } from 'lucide-react';
+import { Wifi, WifiOff, RefreshCw, LogOut, UserCheck } from 'lucide-react';
 
 interface HeaderProps {
   onOpenSyncModal: () => void;
