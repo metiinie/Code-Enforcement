@@ -1,0 +1,13 @@
+{
+  "name": "@icams/field",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-First React + Vite PWA for Paramilitary Field Officers (ICAMS / Denb)",
+  "scripts": {
+    "dev": "echo 'React Vite PWA scaffolding scheduled for Phase 9'",
+    "build": "echo 'React Vite PWA scaffolding scheduled for Phase 9'"
+  },
+  "dependencies": {
+    "@icams/shared": "*"
+  }
+}

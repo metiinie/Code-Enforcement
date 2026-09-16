@@ -1,0 +1,591 @@
+/*
+ * =====================================================================
+ * DENB ADMIN PANEL - CUSTOM THEME & DESIGN SYSTEM
+ * High-End Modern Aesthetic Redesign for Filament v3
+ * Includes Full Dark Mode & High-Contrast Dropdown / Theme Switcher
+ * =====================================================================
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* ── 1. GLOBAL BASE ──────────────────────────────────────────────────── */
+body,
+.fi-body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+}
+
+.dark body,
+.dark .fi-body {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+}
+
+/* ── 2. DEEP BLUE TOPBAR ─────────────────────────────────────────────── */
+.fi-topbar,
+header.fi-topbar {
+    background-color: #0c66be !important;
+    border-bottom: 1px solid #09539c !important;
+    box-shadow: 0 4px 12px rgba(12, 102, 190, 0.15) !important;
+    color: #ffffff !important;
+}
+
+.fi-topbar button,
+.fi-topbar span,
+.fi-topbar svg,
+.fi-topbar .fi-topbar-item {
+    color: #ffffff !important;
+}
+
+.fi-topbar a:not(.inline-flex) {
+    color: #ffffff !important;
+}
+
+.fi-topbar button:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0.5rem !important;
+}
+
+/* Global Search Input in Topbar */
+.fi-global-search-field,
+.fi-topbar input[type="search"],
+.fi-topbar .fi-input-wrp {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 9999px !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+}
+
+.fi-global-search-field:focus-within,
+.fi-topbar input[type="search"]:focus {
+    background-color: rgba(255, 255, 255, 0.28) !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2) !important;
+}
+
+.fi-topbar input::placeholder {
+    color: rgba(255, 255, 255, 0.75) !important;
+    font-size: 0.875rem !important;
+}
+
+/* User Menu Trigger Pill */
+.fi-user-menu-trigger {
+    padding: 0.375rem 0.75rem !important;
+    border-radius: 9999px !important;
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.fi-user-menu-trigger:hover {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ── 3. USER DROPDOWN PANEL & THEME SWITCHER (HIGH CONTRAST) ────────── */
+.fi-dropdown-panel {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+    padding: 0.5rem !important;
+    color: #0f172a !important;
+}
+
+.dark .fi-dropdown-panel {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+/* Text and Labels inside Dropdown */
+.fi-dropdown-panel span,
+.fi-dropdown-panel label,
+.fi-dropdown-panel p,
+.fi-dropdown-panel form button {
+    color: #0f172a !important;
+}
+
+.dark .fi-dropdown-panel span,
+.dark .fi-dropdown-panel label,
+.dark .fi-dropdown-panel p,
+.dark .fi-dropdown-panel form button {
+    color: #f8fafc !important;
+}
+
+/* Theme Switcher Toggle Bar (Sun / Moon / System) */
+.fi-dropdown-panel [class*="theme-switcher"],
+.fi-dropdown-panel grid,
+.fi-dropdown-panel div.flex {
+    background-color: transparent !important;
+}
+
+/* Individual Theme Buttons (Light, Dark, System) */
+.fi-dropdown-panel button {
+    color: #334155 !important;
+    border-radius: 0.5rem !important;
+}
+
+.dark .fi-dropdown-panel button {
+    color: #cbd5e1 !important;
+}
+
+/* Hover state on theme options */
+.fi-dropdown-panel button:hover {
+    background-color: #f1f5f9 !important;
+    color: #0c66be !important;
+}
+
+.dark .fi-dropdown-panel button:hover {
+    background-color: #334155 !important;
+    color: #38bdf8 !important;
+}
+
+/* Active Selected Theme Button */
+.fi-dropdown-panel button[aria-current="true"],
+.fi-dropdown-panel button.ring-2,
+.fi-dropdown-panel button.bg-gray-100 {
+    background-color: #0c66be !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(12, 102, 190, 0.3) !important;
+}
+
+.fi-dropdown-panel button[aria-current="true"] svg,
+.fi-dropdown-panel button.ring-2 svg,
+.fi-dropdown-panel button.bg-gray-100 svg {
+    color: #ffffff !important;
+}
+
+/* Icons inside User Dropdown (Logout, User Profile) */
+.fi-dropdown-panel svg {
+    color: #0c66be !important;
+}
+
+.dark .fi-dropdown-panel svg {
+    color: #38bdf8 !important;
+}
+
+/* Dropdown list items (Sign Out link) */
+.fi-dropdown-list-item {
+    border-radius: 0.5rem !important;
+    padding: 0.5rem 0.75rem !important;
+    transition: background-color 0.15s ease !important;
+}
+
+.fi-dropdown-list-item:hover {
+    background-color: #eff6ff !important;
+}
+
+.dark .fi-dropdown-list-item:hover {
+    background-color: #334155 !important;
+}
+
+/* Tooltip Popup */
+[x-ref="panel"],
+[role="tooltip"] {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border-radius: 0.375rem !important;
+    padding: 0.25rem 0.625rem !important;
+    font-size: 0.75rem !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* ── 4. CLEAN SIDEBAR (LIGHT & DARK MODE) ────────────────────────────── */
+.fi-sidebar,
+aside.fi-sidebar {
+    background-color: #ffffff !important;
+    border-right: 1px solid #e2e8f0 !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02) !important;
+}
+
+.dark .fi-sidebar,
+.dark aside.fi-sidebar {
+    background-color: #1e293b !important;
+    border-right-color: #334155 !important;
+}
+
+.fi-sidebar-header {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.dark .fi-sidebar-header {
+    background-color: #1e293b !important;
+    border-bottom-color: #334155 !important;
+}
+
+.fi-sidebar-group-label,
+.fi-sidebar-group-button {
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    color: #64748b !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    padding-top: 1rem !important;
+}
+
+.dark .fi-sidebar-group-label,
+.dark .fi-sidebar-group-button {
+    color: #94a3b8 !important;
+}
+
+.fi-sidebar-item {
+    margin: 0.125rem 0.5rem !important;
+}
+
+.fi-sidebar-item-button,
+.fi-sidebar-item>a {
+    border-radius: 0.5rem !important;
+    padding: 0.625rem 0.875rem !important;
+    color: #334155 !important;
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    transition: all 0.15s ease !important;
+}
+
+.dark .fi-sidebar-item-button,
+.dark .fi-sidebar-item>a {
+    color: #cbd5e1 !important;
+}
+
+.fi-sidebar-item-button:hover,
+.fi-sidebar-item>a:hover {
+    background-color: #f1f5f9 !important;
+    color: #0c66be !important;
+}
+
+.dark .fi-sidebar-item-button:hover,
+.dark .fi-sidebar-item>a:hover {
+    background-color: #334155 !important;
+    color: #38bdf8 !important;
+}
+
+/* Active Navigation Item */
+.fi-sidebar-item-active>a,
+.fi-sidebar-item-active>.fi-sidebar-item-button,
+.fi-sidebar-item[aria-current="page"]>a {
+    background-color: #eff6ff !important;
+    color: #0c66be !important;
+    font-weight: 700 !important;
+    border-left: 4px solid #0c66be !important;
+    border-radius: 0 0.5rem 0.5rem 0 !important;
+}
+
+.dark .fi-sidebar-item-active>a,
+.dark .fi-sidebar-item-active>.fi-sidebar-item-button,
+.dark .fi-sidebar-item[aria-current="page"]>a {
+    background-color: rgba(12, 102, 190, 0.2) !important;
+    color: #38bdf8 !important;
+    border-left-color: #38bdf8 !important;
+}
+
+.fi-sidebar-item-active svg {
+    color: #0c66be !important;
+}
+
+.dark .fi-sidebar-item-active svg {
+    color: #38bdf8 !important;
+}
+
+/* ── 5. WIDGET & PROFILE CARDS ───────────────────────────────────────── */
+.fi-wi-widget,
+.fi-section,
+.fi-wi-account,
+div.fi-section {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.dark .fi-wi-widget,
+.dark .fi-section,
+.dark .fi-wi-account,
+.dark div.fi-section {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3) !important;
+    color: #f8fafc !important;
+}
+
+.dark .fi-section-header,
+.dark .fi-wi-account-header {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+}
+
+.dark .fi-section-header-heading,
+.dark .fi-wi-account h2,
+.dark .fi-wi-account p,
+.dark .fi-wi-account span {
+    color: #f8fafc !important;
+}
+
+/* Stat Card Outer Box */
+.fi-wi-stats-overview-stat {
+    background-color: #ffffff !important;
+    border-radius: 1rem !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05) !important;
+    padding: 1.25rem 1.5rem !important;
+    position: relative !important;
+    overflow: hidden !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.dark .fi-wi-stats-overview-stat {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3) !important;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 25px -4px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Top Blue Gradient Line on Cards */
+.fi-wi-stats-overview-stat::before {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 3px !important;
+    background: linear-gradient(90deg, #0c66be, #3b82f6) !important;
+    border-top-left-radius: 1rem !important;
+    border-top-right-radius: 1rem !important;
+}
+
+/* Stat Label */
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    white-space: normal !important;
+}
+
+.dark .fi-wi-stats-overview-stat-label {
+    color: #94a3b8 !important;
+}
+
+/* Stat Value */
+.fi-wi-stats-overview-stat-value {
+    font-size: 1.875rem !important;
+    font-weight: 800 !important;
+    color: #0c66be !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.02em !important;
+    white-space: normal !important;
+}
+
+.dark .fi-wi-stats-overview-stat-value {
+    color: #38bdf8 !important;
+}
+
+/* Stat Description */
+.fi-wi-stats-overview-stat-description {
+    font-size: 0.8125rem !important;
+    color: #475569 !important;
+    font-weight: 500 !important;
+    white-space: normal !important;
+}
+
+.dark .fi-wi-stats-overview-stat-description {
+    color: #cbd5e1 !important;
+}
+
+/* ── 6. DATA TABLES (LIGHT & DARK MODE SUPPORT) ───────────────────────── */
+.fi-ta-ctn {
+    background-color: #ffffff !important;
+    border-radius: 1rem !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05) !important;
+    overflow: hidden !important;
+    width: 100% !important;
+}
+
+.dark .fi-ta-ctn {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+.fi-ta-header {
+    padding: 1.25rem 1.5rem !important;
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.dark .fi-ta-header {
+    background-color: #1e293b !important;
+    border-bottom-color: #334155 !important;
+}
+
+.fi-ta-header-heading {
+    font-size: 1.125rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+}
+
+.dark .fi-ta-header-heading {
+    color: #f8fafc !important;
+}
+
+.fi-ta-header-description {
+    font-size: 0.8125rem !important;
+    color: #64748b !important;
+}
+
+.dark .fi-ta-header-description {
+    color: #94a3b8 !important;
+}
+
+.fi-ta-table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100% !important;
+}
+
+/* Table Header (THEAD) - Deep Blue Header in Light & Dark Mode */
+.fi-ta-table thead,
+.fi-ta-table thead tr {
+    background-color: #0c66be !important;
+}
+
+.dark .fi-ta-table thead,
+.dark .fi-ta-table thead tr {
+    background-color: #0f172a !important;
+}
+
+.fi-ta-header-cell {
+    background-color: #0c66be !important;
+    color: #ffffff !important;
+    font-size: 0.8125rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    padding: 0.875rem 1.25rem !important;
+    border: none !important;
+}
+
+.dark .fi-ta-header-cell {
+    background-color: #0f172a !important;
+}
+
+.fi-ta-header-cell label,
+.fi-ta-header-cell span,
+.fi-ta-header-cell button,
+.fi-ta-header-cell svg {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid #f1f5f9 !important;
+    transition: background-color 0.15s ease !important;
+}
+
+.dark .fi-ta-table tbody tr {
+    border-bottom-color: #334155 !important;
+}
+
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+.dark .fi-ta-table tbody tr:hover {
+    background-color: #334155 !important;
+}
+
+.fi-ta-cell {
+    padding: 0.875rem 1.25rem !important;
+    font-size: 0.875rem !important;
+    color: #334155 !important;
+    vertical-align: middle !important;
+}
+
+.dark .fi-ta-cell {
+    color: #cbd5e1 !important;
+}
+
+/* ── 7. PILL BADGES & CONTROL BUTTONS ────────────────────────────────── */
+.fi-badge {
+    border-radius: 9999px !important;
+    padding: 0.25rem 0.875rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.375rem !important;
+}
+
+.fi-badge-color-warning,
+.fi-badge-color-amber {
+    background-color: #fef3c7 !important;
+    color: #d97706 !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+.dark .fi-badge-color-warning,
+.dark .fi-badge-color-amber {
+    background-color: rgba(217, 119, 6, 0.2) !important;
+    color: #fbbf24 !important;
+}
+
+.fi-badge-color-success {
+    background-color: #d1fae5 !important;
+    color: #059669 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+.dark .fi-badge-color-success {
+    background-color: rgba(5, 150, 105, 0.2) !important;
+    color: #34d399 !important;
+}
+
+.fi-badge-color-info,
+.fi-badge-color-primary {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+    border: 1px solid rgba(37, 99, 235, 0.3) !important;
+}
+
+.dark .fi-badge-color-info,
+.dark .fi-badge-color-primary {
+    background-color: rgba(29, 78, 216, 0.2) !important;
+    color: #60a5fa !important;
+}
+
+.fi-input-wrp,
+.fi-select {
+    border-radius: 0.625rem !important;
+    border: 1px solid #cbd5e1 !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.dark .fi-input-wrp,
+.dark .fi-select {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+}
+
+.fi-btn-primary {
+    background-color: #0c66be !important;
+    border-color: #0c66be !important;
+    color: #ffffff !important;
+    border-radius: 0.625rem !important;
+    font-weight: 600 !important;
+    font-size: 0.875rem !important;
+    padding: 0.5625rem 1.5rem !important;
+    box-shadow: 0 2px 6px rgba(12, 102, 190, 0.25) !important;
+}
+
+.fi-btn-primary:hover {
+    background-color: #09539c !important;
+    border-color: #09539c !important;
+}

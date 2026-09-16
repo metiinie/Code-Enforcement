@@ -1,0 +1,18 @@
+{
+  "name": "icams-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "citizen",
+    "field"
+  ],
+  "scripts": {
+    "typecheck": "npm --workspace=shared run typecheck",
+    "generate:types": "npm --workspace=shared run generate:types",
+    "build:shared": "npm --workspace=shared run build",
+    "build:citizen": "npm --workspace=citizen run build",
+    "dev:citizen": "npm --workspace=citizen run dev",
+    "build:all": "npm run build:shared && npm run build:citizen"
+  }
+}

@@ -1,0 +1,66 @@
+.claude
+~$de enforcement management System.docx
+Code enforcement management System.docx
+tecnology የቁጥጥርdocx.docx
+read_spec.py
+rules1_extract.txt
+rules1_s3rest.txt
+rules1_sched2.txt
+rules1.pdf
+rules2_extract.txt
+rules2_s3rest.txt
+rules2_sched2.txt
+rules2.
+rules2_tables.txt
+rules2_fines.txt
+SE_ Internship guideline report.pdf
+spec_content.txt
+rules2.pdf
+*.log
+*.txt.bak
+.DS_Store
+
+# Temp/debug output files
+build_output.txt
+db_seed_output.txt
+seed_utf8.txt
+cookies.txt
+users.json
+
+# One-off scripts (should never be committed)
+fixer.js
+final_fixer.js
+writer.js
+
+# Test artifacts in public
+/public/test.txt
+/public/test-create.txt
+
+# Archive files
+*.zip
+
+# Forked sub-project (should be its own repo)
+/hr-callcenter-system/
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+node_modules/
+dist/
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db

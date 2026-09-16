@@ -1,0 +1,406 @@
+openapi: 3.1.0
+info:
+  title: ICAMS / Denb Unified REST API
+  description: >
+    Official RESTful API specification for the Integrated Code Authority Management System (ICAMS / ዴንብ)
+    serving the Next.js Citizen Portal and the React Paramilitary Field Operations PWA.
+  version: 1.0.0
+  contact:
+    name: Addis Ababa Law Enforcement Authority
+    email: contact@aalea.gov.et
+
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+    description: Local Development Environment
+  - url: https://denb.addisababa.gov.et/api/v1
+    description: Production Environment
+
+paths:
+  /portal/meta:
+    get:
+      summary: Retrieve Portal Metadata & Taxonomy
+      description: Returns sub-cities with nested woredas, supported complaint categories, tip categories, and municipal brand settings.
+      tags:
+        - Portal Meta
+      responses:
+        '200':
+          description: Metadata retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/PortalMetadata'
+
+  /portal/complaints:
+    post:
+      summary: Submit a Citizen Complaint
+      description: Ingests an official citizen complaint with optional multipart file attachments.
+      tags:
+        - Citizen Complaints
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ComplaintSubmissionRequest'
+      responses:
+        '201':
+          description: Complaint created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintSubmissionResponse'
+        '422':
+          description: Validation error.
+
+  /portal/complaints/{ticket}:
+    get:
+      summary: Track Complaint Status
+      description: Returns public progress, assigned department, and status updates for a complaint ticket.
+      tags:
+        - Citizen Complaints
+      parameters:
+        - name: ticket
+          in: path
+          required: true
+          schema:
+            type: string
+            example: CMP-20260916-123456
+      responses:
+        '200':
+          description: Complaint details retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/ComplaintStatusDetail'
+        '404':
+          description: Ticket number not found.
+
+  /portal/tips:
+    post:
+      summary: Submit a Public or Anonymous Tip (ጥቆማ)
+      description: Ingests community tips with optional media evidence and generates an anonymous tracking token.
+      tags:
+        - Citizen Tips
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TipSubmissionRequest'
+      responses:
+        '201':
+          description: Tip submitted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipSubmissionResponse'
+        '422':
+          description: Validation error.
+
+  /portal/tips/{token}:
+    get:
+      summary: Track Anonymous Tip
+      description: Lookup status of an anonymous tip using the secret access token.
+      tags:
+        - Citizen Tips
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tip status details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/TipStatusDetail'
+        '404':
+          description: Invalid token.
+
+  /portal/announcements:
+    get:
+      summary: List Public Announcements
+      tags:
+        - Content & Announcements
+      responses:
+        '200':
+          description: List of active announcements.
+
+  /portal/announcements/{id}:
+    get:
+      summary: Get Single Announcement
+      tags:
+        - Content & Announcements
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Announcement details.
+        '404':
+          description: Announcement not found.
+
+  /portal/faqs:
+    get:
+      summary: List Frequently Asked Questions
+      tags:
+        - Content & Announcements
+      responses:
+        '200':
+          description: Bilingual FAQ items list.
+
+  /field/master-data:
+    get:
+      summary: Download Master Reference Data for Offline Caching
+      security:
+        - sanctumAuth: []
+      tags:
+        - Field Operations
+      responses:
+        '200':
+          description: Master reference data for IndexedDB storage.
+        '401':
+          description: Unauthenticated.
+
+  /field/sync:
+    post:
+      summary: Batch Upload Offline Field Records
+      security:
+        - sanctumAuth: []
+      tags:
+        - Field Operations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldBatchSyncRequest'
+      responses:
+        '200':
+          description: Batch synchronization summary.
+        '401':
+          description: Unauthenticated.
+
+  /field/my-engagements:
+    get:
+      summary: List Field Officer Engagements
+      security:
+        - sanctumAuth: []
+      tags:
+        - Field Operations
+      responses:
+        '200':
+          description: Officer's recent awareness logs.
+
+components:
+  securitySchemes:
+    sanctumAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum session cookie or bearer token.
+
+  schemas:
+    PortalMetadata:
+      type: object
+      properties:
+        sub_cities:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name_am: { type: string }
+              name_en: { type: string }
+              woredas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    name_am: { type: string }
+                    name_en: { type: string }
+        complaint_types:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label_am: { type: string }
+              label_en: { type: string }
+        tip_types:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label_am: { type: string }
+              label_en: { type: string }
+        settings:
+          type: object
+          properties:
+            site_title: { type: string }
+            emergency_phone: { type: string }
+            support_email: { type: string }
+            primary_color: { type: string }
+            accent_color: { type: string }
+
+    ComplaintSubmissionRequest:
+      type: object
+      required:
+        - full_name
+        - email
+        - phone
+        - complaint_type
+        - incident_date
+        - incident_location
+        - subject
+        - description
+      properties:
+        full_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        complaint_type: { type: string }
+        complaint_type_other: { type: string }
+        incident_date: { type: string, format: date }
+        incident_location: { type: string }
+        officer_name: { type: string }
+        officer_badge: { type: string }
+        subject: { type: string }
+        description: { type: string }
+        priority: { type: string, enum: [low, medium, high, critical], default: medium }
+        is_anonymous: { type: boolean, default: false }
+        attachments:
+          type: array
+          items:
+            type: string
+            format: binary
+
+    ComplaintSubmissionResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            ticket_number: { type: string, example: CMP-20260916-4821 }
+            status: { type: string, example: pending }
+            priority: { type: string, example: high }
+            created_at: { type: string, format: date-time }
+
+    ComplaintStatusDetail:
+      type: object
+      properties:
+        ticket_number: { type: string }
+        subject: { type: string }
+        complaint_type: { type: string }
+        status: { type: string }
+        priority: { type: string }
+        incident_date: { type: string, format: date }
+        incident_location: { type: string }
+        created_at: { type: string, format: date-time }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        resolution: { type: string, nullable: true }
+        public_updates:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              title: { type: string }
+              notes: { type: string }
+              created_at: { type: string, format: date-time }
+
+    TipSubmissionRequest:
+      type: object
+      required:
+        - tip_type
+        - location
+        - description
+      properties:
+        tip_type: { type: string }
+        location: { type: string }
+        description: { type: string }
+        sub_city: { type: string }
+        woreda: { type: string }
+        reporter_name: { type: string }
+        reporter_email: { type: string, format: email }
+        reporter_phone: { type: string }
+        is_anonymous: { type: boolean, default: false }
+        urgency_level: { type: string, enum: [low, medium, high, immediate], default: medium }
+        evidence_files:
+          type: array
+          items:
+            type: string
+            format: binary
+
+    TipSubmissionResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            tip_number: { type: string }
+            is_anonymous: { type: boolean }
+            tracking_token: { type: string }
+            tracking_url: { type: string }
+            created_at: { type: string, format: date-time }
+
+    TipStatusDetail:
+      type: object
+      properties:
+        tip_number: { type: string }
+        tip_type: { type: string }
+        location: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        last_accessed: { type: string, format: date-time, nullable: true }
+
+    FieldBatchSyncRequest:
+      type: object
+      required:
+        - records
+      properties:
+        records:
+          type: array
+          items:
+            type: object
+            required:
+              - record_type
+              - local_uuid
+            properties:
+              record_type: { type: string, enum: [awareness_engagement, volunteer_tip] }
+              local_uuid: { type: string, format: uuid }
+              campaign_id: { type: integer }
+              engagement_type: { type: string }
+              sub_city_id: { type: integer }
+              woreda_id: { type: integer }
+              violation_type: { type: string }
+              session_datetime: { type: string, format: date-time }
+              citizen_name: { type: string }
+              violation_photo_path: { type: string, description: Base64 data URI }

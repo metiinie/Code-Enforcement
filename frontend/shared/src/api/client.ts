@@ -1,0 +1,134 @@
+import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosError } from 'axios';
+import { ApiError } from './error.js';
+
+export interface ApiClientConfig {
+  baseURL?: string;
+  withCredentials?: boolean;
+  timeout?: number;
+  headers?: Record<string, string>;
+}
+
+/**
+ * Robust, typed HTTP client configured for Laravel Sanctum and REST API v1
+ */
+export class ApiClient {
+  private readonly http: AxiosInstance;
+  private authToken: string | null = null;
+  private readonly baseUrl: string;
+
+  constructor(config: ApiClientConfig = {}) {
+    this.baseUrl = config.baseURL || 'http://127.0.0.1:8000/api/v1';
+
+    this.http = axios.create({
+      baseURL: this.baseUrl,
+      timeout: config.timeout ?? 30000,
+      withCredentials: config.withCredentials ?? true,
+      headers: {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        ...config.headers,
+      },
+    });
+
+    // Request interceptor: inject Bearer token if present
+    this.http.interceptors.request.use((req) => {
+      if (this.authToken && req.headers) {
+        req.headers.Authorization = `Bearer ${this.authToken}`;
+      }
+      return req;
+    });
+
+    // Response interceptor: normalize all errors into ApiError
+    this.http.interceptors.response.use(
+      (res) => res,
+      (error: AxiosError) => {
+        if (error.response) {
+          throw ApiError.fromResponse(error.response.status, error.response.data);
+        } else if (error.request) {
+          throw new ApiError('Unable to connect to the ICAMS server. Please check your network connection.', 0);
+        } else {
+          throw new ApiError(error.message || 'An unexpected error occurred.', 500);
+        }
+      }
+    );
+  }
+
+  /**
+   * Set bearer token for field officer sessions
+   */
+  setAuthToken(token: string | null): void {
+    this.authToken = token;
+  }
+
+  /**
+   * Get currently active bearer token
+   */
+  getAuthToken(): string | null {
+    return this.authToken;
+  }
+
+  /**
+   * Ensure CSRF cookie is populated for browser session requests (Sanctum SPA authentication)
+   */
+  async ensureCsrfCookie(): Promise<void> {
+    try {
+      // Derive root origin from baseURL (strip /api/v1)
+      const url = new URL(this.baseUrl, typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:8000');
+      const origin = `${url.protocol}//${url.host}`;
+      await axios.get(`${origin}/sanctum/csrf-cookie`, {
+        withCredentials: true,
+      });
+    } catch {
+      // Best-effort CSRF handshake; ignore if already initialized
+    }
+  }
+
+  /**
+   * Perform a typed GET request
+   */
+  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.http.get<T>(url, config);
+    return response.data;
+  }
+
+  /**
+   * Perform a typed POST request
+   */
+  async post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.http.post<T>(url, data, config);
+    return response.data;
+  }
+
+  /**
+   * Perform a typed PUT request
+   */
+  async put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.http.put<T>(url, data, config);
+    return response.data;
+  }
+
+  /**
+   * Perform a typed DELETE request
+   */
+  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.http.delete<T>(url, config);
+    return response.data;
+  }
+
+  /**
+   * Perform a multipart/form-data POST request for file uploads
+   */
+  async postForm<T>(url: string, formData: FormData, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.http.post<T>(url, formData, {
+      ...config,
+      headers: {
+        ...config?.headers,
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  }
+}
+
+// Global default singleton instance
+export const defaultApiClient = new ApiClient();
