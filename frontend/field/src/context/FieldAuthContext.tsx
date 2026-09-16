@@ -38,7 +38,13 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
     0
   );
 
-  const pendingCount = (pendingEngagementsCount ?? 0) + (pendingTipsCount ?? 0);
+  const pendingAttachmentsCount = useLiveQuery(
+    () => db.attachments.where('sync_status').anyOf(['pending', 'failed']).count(),
+    [],
+    0
+  );
+
+  const pendingCount = (pendingEngagementsCount ?? 0) + (pendingTipsCount ?? 0) + (pendingAttachmentsCount ?? 0);
 
   // Monitor network connectivity
   useEffect(() => {
