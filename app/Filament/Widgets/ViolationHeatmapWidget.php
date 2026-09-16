@@ -21,7 +21,12 @@ class ViolationHeatmapWidget extends ChartWidget
     protected function getData(): array
     {
         $user = auth()->user();
-        $cacheKey = 'widget_violation_heatmap_' . ($user?->id ?? 'guest') . '_' . md5(json_encode($user?->getRoleNames() ?? []));
+        $cacheKey = \App\Services\Cache\WidgetCacheManager::key(
+            'widget_violation_heatmap',
+            'engagements',
+            $user?->id,
+            $user?->getRoleNames()->toArray() ?? []
+        );
 
         return cache()->remember($cacheKey, 60, function () use ($user) {
             $query = AwarenessEngagement::query()
