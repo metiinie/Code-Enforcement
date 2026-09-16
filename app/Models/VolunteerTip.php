@@ -10,7 +10,7 @@ class VolunteerTip extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'tip_code', 'engagement_id', 'suspect_name', 'violation_type', 'violation_location',
+        'tip_code', 'local_uuid', 'local_updated_at', 'server_version', 'engagement_id', 'suspect_name', 'violation_type', 'violation_location',
         'sub_city_id', 'woreda_id', 'block_number', 'violation_date', 'reported_date',
         'volunteer_name', 'is_anonymous', 'volunteer_signature_path', 'evidence_photo', 'received_by', 'status',
         'verified_by', 'verified_at', 'investigated_by', 'action_taken', 'action_notes', 'action_date', 'rejection_note'
