@@ -139,7 +139,7 @@ class IntelligenceOverview extends BaseWidget
                 ->color('primary')
                 ->description(__('Officers with approved sessions'));
 
-        } elseif ($user->hasRole('paramilitary')) {
+        } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             // 1. My total reach
             $stats[] = Stat::make(__('My Citizens Reached'), number_format($totalReach))
                 ->icon('heroicon-m-users')

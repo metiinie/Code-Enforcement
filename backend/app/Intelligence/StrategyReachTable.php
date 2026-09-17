@@ -36,7 +36,7 @@ class StrategyReachTable extends BaseWidget
             $sub->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user));
         } elseif ($user->hasRole('woreda_coordinator')) {
             $sub->where('woreda_id', $user->woreda_id);
-        } elseif ($user->hasRole('paramilitary')) {
+        } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             $sub->where('created_by', $user->id);
         }
 
