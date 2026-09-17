@@ -22,6 +22,14 @@ export class ApiClient {
       process.env.NEXT_PUBLIC_API_URL ||
       (typeof window !== 'undefined' ? '/api/v1' : 'http://127.0.0.1:8000/api/v1');
 
+    if (typeof window !== 'undefined') {
+      try {
+        this.authToken = localStorage.getItem('icams_auth_token');
+      } catch {
+        // Ignore localStorage access restriction
+      }
+    }
+
     this.http = axios.create({
       baseURL: this.baseUrl,
       timeout: config.timeout ?? 30000,
@@ -35,8 +43,9 @@ export class ApiClient {
 
     // Request interceptor: inject Bearer token if present
     this.http.interceptors.request.use((req) => {
-      if (this.authToken && req.headers) {
-        req.headers.Authorization = `Bearer ${this.authToken}`;
+      const token = this.getAuthToken();
+      if (token && req.headers) {
+        req.headers.Authorization = `Bearer ${token}`;
       }
       return req;
     });
@@ -61,12 +70,30 @@ export class ApiClient {
    */
   setAuthToken(token: string | null): void {
     this.authToken = token;
+    if (typeof window !== 'undefined') {
+      try {
+        if (token) {
+          localStorage.setItem('icams_auth_token', token);
+        } else {
+          localStorage.removeItem('icams_auth_token');
+        }
+      } catch {
+        // Ignore storage error
+      }
+    }
   }
 
   /**
    * Get currently active bearer token
    */
   getAuthToken(): string | null {
+    if (!this.authToken && typeof window !== 'undefined') {
+      try {
+        this.authToken = localStorage.getItem('icams_auth_token');
+      } catch {
+        // Ignore storage error
+      }
+    }
     return this.authToken;
   }
 

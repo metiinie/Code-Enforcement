@@ -42,6 +42,24 @@ function LoginContent() {
 
       const roles = loggedInUser?.roles || [];
       if (roles.includes('field_officer') || roles.includes('enforcement_officer')) {
+        try {
+          const { db } = await import('@/field/db');
+          await db.officer_session.put({
+            id: 'current',
+            user_id: loggedInUser.id,
+            name: loggedInUser.name,
+            email: loggedInUser.email,
+            username: loggedInUser.username || loggedInUser.email,
+            sub_city_id: loggedInUser.sub_city_id,
+            woreda_id: loggedInUser.woreda_id,
+            sub_city_name: loggedInUser.sub_city?.name_am || loggedInUser.sub_city?.name_en || 'Addis Ababa',
+            woreda_name: loggedInUser.woreda?.name_am || loggedInUser.woreda?.name_en || '',
+            roles: loggedInUser.roles || [],
+            token: (await import('@icams/shared')).authApi.getAuthToken() || '',
+          });
+        } catch (e) {
+          console.warn('Could not sync officer session to Dexie:', e);
+        }
         router.push('/field');
       } else if (
         roles.includes('super_admin') ||

@@ -12,8 +12,6 @@ export class AuthApi {
    * Log in user using email or username
    */
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponse>> {
-    await this.client.ensureCsrfCookie();
-
     const response = await this.client.post<ApiResponse<AuthResponse>>('/auth/login', credentials);
 
     if (response.data?.token) {
@@ -21,6 +19,13 @@ export class AuthApi {
     }
 
     return response;
+  }
+
+  /**
+   * Get active bearer token if present
+   */
+  getAuthToken(): string | null {
+    return this.client.getAuthToken();
   }
 
   /**

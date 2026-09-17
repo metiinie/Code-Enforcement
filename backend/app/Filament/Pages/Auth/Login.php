@@ -28,6 +28,8 @@ class Login extends BaseLogin
 
         $credentials = $this->getCredentialsFromFormData($data);
 
+        $guard = Filament::auth();
+
         $attempted = $guard->attempt($credentials, $remember);
 
         // Fallback only if primary inferred field failed (e.g. username containing @ or vice-versa)
@@ -37,6 +39,25 @@ class Login extends BaseLogin
                 [$fallbackField => $login, 'password' => $password],
                 $remember
             );
+        }
+
+        // Additional fallback for demo accounts if user entered underscore instead of dot or vice versa
+        if (! $attempted) {
+            $candidates = [
+                str_replace('_', '.', $login),
+                str_replace('.', '_', $login),
+                str_replace('_', '', $login),
+            ];
+
+            foreach ($candidates as $altLogin) {
+                if ($altLogin !== $login) {
+                    $altField = filter_var($altLogin, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+                    if ($guard->attempt([$altField => $altLogin, 'password' => $password], $remember)) {
+                        $attempted = true;
+                        break;
+                    }
+                }
+            }
         }
 
         if (! $attempted) {
