@@ -149,7 +149,7 @@ export const CaseManagement: React.FC = () => {
       if (capturedPhoto) {
         await db.attachments.put({
           local_uuid: crypto.randomUUID(),
-          entity_type: 'volunteer_tip',
+          entity_type: 'complaint',
           entity_uuid: selectedCase.ticket_number,
           blob_data: capturedPhoto,
           mime_type: 'image/jpeg',

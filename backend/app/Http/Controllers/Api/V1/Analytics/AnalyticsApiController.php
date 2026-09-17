@@ -119,12 +119,12 @@ class AnalyticsApiController extends Controller
             $resolvedTips = VolunteerTip::where('sub_city_id', $sc->id)->where('status', 'action_taken')->count();
 
             // Compliance ratio: ratio of resolved enforcement actions to verified tips
-            $complianceRate = $tipsLogged > 0 ? round(($resolvedTips / $tipsLogged) * 100, 1) : 100.0;
+            $complianceRate = $tipsLogged > 0 ? round(($resolvedTips / $tipsLogged) * 100, 1) : null;
 
             // Education effectiveness index (higher awareness with high resolution = proactive deterrence)
-            $deterrenceScore = $citizensEducated > 0
-                ? round(min(100.0, ($citizensEducated / max(1, $tipsLogged * 5)) * 10), 1)
-                : 50.0;
+            $deterrenceScore = ($citizensEducated > 0 && $tipsLogged > 0)
+                ? round(min(100.0, ($citizensEducated / ($tipsLogged * 5)) * 10), 1)
+                : null;
 
             return [
                 'sub_city_id'            => $sc->id,
@@ -136,12 +136,18 @@ class AnalyticsApiController extends Controller
                 'actions_enforced'       => $resolvedTips,
                 'compliance_rate_pct'    => $complianceRate,
                 'deterrence_score'       => $deterrenceScore,
+                'data_status'            => $tipsLogged > 0 ? 'sufficient' : 'insufficient_data',
             ];
         });
 
         $totalSessions = $metrics->sum('awareness_sessions');
         $totalEducated = $metrics->sum('citizens_educated');
         $totalActions = $metrics->sum('actions_enforced');
+        $totalTips = (int) $metrics->sum('tips_received');
+
+        $overallCompliance = $totalTips > 0
+            ? round(($totalActions / $totalTips) * 100, 1)
+            : null;
 
         return response()->json([
             'success' => true,
@@ -150,7 +156,8 @@ class AnalyticsApiController extends Controller
                     'total_awareness_sessions'  => $totalSessions,
                     'total_citizens_educated'   => $totalEducated,
                     'total_enforcement_actions' => $totalActions,
-                    'overall_compliance_rate'   => $totalActions > 0 ? round(($totalActions / max(1, $metrics->sum('tips_received'))) * 100, 1) : 85.0,
+                    'overall_compliance_rate'   => $overallCompliance,
+                    'data_status'               => $totalTips > 0 ? 'sufficient' : 'insufficient_data',
                 ],
                 'sub_cities' => $metrics,
                 'analyzed_at' => now()->toIso8601String(),

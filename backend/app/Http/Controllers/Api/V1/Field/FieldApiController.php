@@ -266,8 +266,8 @@ class FieldApiController extends Controller
         $validator = Validator::make($request->all(), [
             'file'        => 'required|file|image|max:10240',
             'local_uuid'  => 'required|uuid',
-            'entity_type' => 'required|string|in:awareness_engagement,volunteer_tip',
-            'entity_uuid' => 'required|uuid',
+            'entity_type' => 'required|string|in:awareness_engagement,volunteer_tip,confiscated_asset,violation_record,complaint',
+            'entity_uuid' => 'required|string',
             'caption'     => 'nullable|string|max:255',
         ]);
 
@@ -320,6 +320,22 @@ class FieldApiController extends Controller
             $tip = VolunteerTip::where('local_uuid', $request->entity_uuid)->first();
             if ($tip && empty($tip->evidence_photo)) {
                 $tip->update(['evidence_photo' => $storedPath]);
+            }
+        } elseif ($request->entity_type === 'complaint') {
+            $complaint = Complaint::where('ticket_number', $request->entity_uuid)
+                ->orWhere('id', is_numeric($request->entity_uuid) ? (int) $request->entity_uuid : 0)
+                ->first();
+            if ($complaint) {
+                $attachments = is_array($complaint->attachments) ? $complaint->attachments : [];
+                $attachments[] = $storedPath;
+                $complaint->update(['attachments' => $attachments]);
+            }
+        } elseif ($request->entity_type === 'confiscated_asset') {
+            $asset = ConfiscatedAsset::where('seizure_receipt_number', $request->entity_uuid)
+                ->orWhere('id', is_numeric($request->entity_uuid) ? (int) $request->entity_uuid : 0)
+                ->first();
+            if ($asset && empty($asset->notes)) {
+                $asset->update(['notes' => "Evidence photo: {$storedPath}"]);
             }
         }
 
@@ -513,15 +529,23 @@ class FieldApiController extends Controller
         $user = $request->user();
 
         $validator = Validator::make($request->all(), [
+            'violation_record_id'    => 'nullable|integer|exists:violation_records,id',
+            'complaint_id'           => 'nullable|integer|exists:complaints,id',
             'description'            => 'required|string|min:3',
             'quantity'               => 'required|integer|min:1',
             'unit'                   => 'required|string',
             'is_perishable'          => 'required|boolean',
             'seizure_receipt_number' => 'required|string|unique:confiscated_assets,seizure_receipt_number',
             'estimated_value'        => 'required|numeric|min:0',
-            'complaint_id'           => 'nullable|integer|exists:complaints,id',
             'notes'                  => 'nullable|string',
         ]);
+
+        if (! $request->filled('violation_record_id') && ! $request->filled('complaint_id')) {
+            return response()->json([
+                'success' => false,
+                'error'   => 'A seizure receipt cannot be generated without an active, verified Violation Record or Case/Complaint ID.',
+            ], 422);
+        }
 
         if ($validator->fails()) {
             return response()->json([
@@ -531,54 +555,49 @@ class FieldApiController extends Controller
         }
 
         $violationRecordId = $request->violation_record_id;
-        if (! $violationRecordId) {
-            $existingVr = ViolationRecord::where('sub_city_id', $user->sub_city_id)->latest()->first()
-                ?? ViolationRecord::latest()->first();
+
+        if ($violationRecordId) {
+            $violationRecord = ViolationRecord::findOrFail($violationRecordId);
+            if ($user->sub_city_id && $violationRecord->sub_city_id && $user->sub_city_id !== $violationRecord->sub_city_id) {
+                return response()->json([
+                    'success' => false,
+                    'error'   => 'Unauthorized: You cannot attach a seizure to a violation outside your assigned sub-city jurisdiction.',
+                ], 403);
+            }
+        } elseif ($request->complaint_id) {
+            $complaint = Complaint::findOrFail($request->complaint_id);
+
+            // Locate existing violation record for this specific case, or create one dedicated to it
+            $existingVr = ViolationRecord::where('reported_by', $user->id)
+                ->where('investigation_notes', 'like', "%{$complaint->ticket_number}%")
+                ->latest()
+                ->first();
 
             if ($existingVr) {
                 $violationRecordId = $existingVr->id;
             } else {
-                $schedule = PenaltySchedule::first() ?? PenaltySchedule::create([
-                    'code'           => 'SCHED-GEN',
-                    'name_am'        => 'ጠቅላላ የቅጣት መደብ',
-                    'name_en'        => 'General Penalty Schedule',
-                    'effective_from' => now()->subYear()->toDateString(),
-                    'is_active'      => true,
-                ]);
-
+                $violationType = ViolationType::first();
                 $violator = Violator::firstOrCreate(
-                    ['id_number' => 'ANON-FIELD-DEFAULT'],
+                    ['phone' => '0900000000', 'full_name_am' => "ተከሳሽ (የአቤቱታ ቁጥር {$complaint->ticket_number})"],
                     [
                         'type'          => 'individual',
-                        'full_name_am'  => 'ያልታወቀ / በመስክ የተያዘ',
-                        'full_name_en'  => 'Unknown / Field Seizure',
-                        'sub_city_id'   => $user->sub_city_id ?? 1,
-                        'woreda_id'     => $user->woreda_id ?? 1,
-                        'phone'         => '0900000000',
-                    ]
-                );
-
-                $violationType = ViolationType::firstOrCreate(
-                    ['code' => 'VT-FIELD-DEFAULT'],
-                    [
-                        'penalty_schedule_id' => $schedule->id,
-                        'name_am'             => 'የመስክ ደንብ መተላለፍ',
-                        'name_en'             => 'Field Code Violation',
-                        'fine_amount'         => 500,
-                        'is_active'           => true,
+                        'full_name_en'  => "Offender (Case {$complaint->ticket_number})",
+                        'sub_city_id'   => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
+                        'woreda_id'     => $complaint->woreda_id ?? $user->woreda_id ?? 1,
                     ]
                 );
 
                 $vr = ViolationRecord::create([
                     'violator_id'         => $violator->id,
-                    'violation_type_id'   => $violationType->id,
-                    'sub_city_id'         => $user->sub_city_id ?? 1,
-                    'woreda_id'           => $user->woreda_id ?? 1,
+                    'violation_type_id'   => $violationType?->id ?? 1,
+                    'sub_city_id'         => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
+                    'woreda_id'           => $complaint->woreda_id ?? $user->woreda_id ?? 1,
+                    'specific_location'   => $complaint->incident_location ?? 'On-site',
                     'violation_date'      => now()->toDateString(),
                     'reported_by'         => $user->id,
                     'status'              => 'open',
                     'action_taken'        => 'confiscation',
-                    'investigation_notes' => 'Generated during field asset seizure: ' . ($request->notes ?? $request->description),
+                    'investigation_notes' => "Confiscation enforcement on case {$complaint->ticket_number}: " . ($request->notes ?? $request->description),
                 ]);
 
                 $violationRecordId = $vr->id;
@@ -595,7 +614,7 @@ class FieldApiController extends Controller
             'estimated_value'            => $request->estimated_value,
             'seized_date'                => now()->toDateString(),
             'seized_by'                  => $user->id,
-            'transferred_to_sub_city_id' => $user->sub_city_id,
+            'transferred_to_sub_city_id' => $user->sub_city_id ?? 1,
             'status'                     => 'seized',
             'notes'                      => $request->notes,
         ]);

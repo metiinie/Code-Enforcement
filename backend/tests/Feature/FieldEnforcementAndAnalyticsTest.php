@@ -4,10 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\Complaint;
 use App\Models\ConfiscatedAsset;
+use App\Models\PenaltySchedule;
 use App\Models\SubCity;
 use App\Models\User;
+use App\Models\ViolationRecord;
+use App\Models\ViolationType;
+use App\Models\Violator;
 use App\Models\Woreda;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
