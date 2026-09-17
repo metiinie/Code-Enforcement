@@ -1,9 +1,22 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter, Noto_Sans_Ethiopic } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { PortalShell } from '@/components/PortalShell';
 import { PwaRegister } from '@/components/PwaRegister';
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-latin',
+});
+
+const notoSansEthiopic = Noto_Sans_Ethiopic({
+  subsets: ['ethiopic'],
+  display: 'swap',
+  variable: '--font-ethiopic',
+});
 
 export const viewport: Viewport = {
   themeColor: '#1e3a8a',
@@ -47,16 +60,10 @@ export default function RootLayout({
   return (
     <html lang="am" className="h-full antialiased scroll-smooth">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
-      <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-sans selection:bg-accent-400 selection:text-neutral-950">
+      <body className={`${inter.variable} ${notoSansEthiopic.variable} min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-sans selection:bg-accent-400 selection:text-neutral-950`}>
         <AuthProvider>
           <LanguageProvider>
             <PwaRegister />

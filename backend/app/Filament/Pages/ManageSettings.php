@@ -42,21 +42,23 @@ class ManageSettings extends Page
 
     public function fillForm(): void
     {
-        $settings = SiteSetting::pluck('value', 'key')->toArray();
+        $settings = cache()->remember('site_settings_map', 300, function () {
+            return SiteSetting::pluck('value', 'key')->toArray();
+        });
 
         // Handle JSON fields
-        if (isset($settings['stats'])) {
+        if (isset($settings['stats']) && is_string($settings['stats'])) {
             $settings['stats'] = json_decode($settings['stats'], true);
         }
-        if (isset($settings['working_hours'])) {
+        if (isset($settings['working_hours']) && is_string($settings['working_hours'])) {
             $settings['working_hours'] = json_decode($settings['working_hours'], true);
         }
-        if (isset($settings['faqs'])) {
+        if (isset($settings['faqs']) && is_string($settings['faqs'])) {
             $settings['faqs'] = json_decode($settings['faqs'], true);
         }
 
         // Handle Tags fields
-        if (isset($settings['meta_keywords'])) {
+        if (isset($settings['meta_keywords']) && is_string($settings['meta_keywords'])) {
             $settings['meta_keywords'] = explode(',', $settings['meta_keywords']);
         }
 
@@ -226,6 +228,8 @@ class ManageSettings extends Page
                     ['value' => (string) $value]
                 );
             }
+
+            cache()->forget('site_settings_map');
 
             Notification::make()
                 ->title('Settings saved successfully!')

@@ -582,7 +582,7 @@ class AttendanceResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->can('view_attendance') || $user->can('manage_attendance'));
+        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_attendance') || $user->can('manage_attendance'));
     }
 
     public static function canCreate(): bool
@@ -623,14 +623,5 @@ class AttendanceResource extends Resource
         }
 
         return $user->can('manage_attendance');
-    }
-
-    public static function getPages(): array
-    {
-        return [
-            'index' => \App\Filament\Resources\AttendanceResource\Pages\ListAttendances::route('/'),
-            'create' => \App\Filament\Resources\AttendanceResource\Pages\CreateAttendance::route('/create'),
-            'edit' => \App\Filament\Resources\AttendanceResource\Pages\EditAttendance::route('/{record}/edit'),
-        ];
     }
 }
