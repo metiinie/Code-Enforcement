@@ -14,14 +14,14 @@ export const Navbar: React.FC = () => {
   const { locale, t } = useLanguage();
 
   const navLinks = [
-    { href: '/', labelEn: 'Home', labelAm: 'ዋና ገጽ', labelOm: 'Fuula Duraa' },
-    { href: '/complaints/new', labelEn: 'File Complaint', labelAm: 'አቤቱታ ማቅረቢያ', labelOm: 'Koomii Dhiyeessi' },
-    { href: '/tips/new', labelEn: 'Anonymous Tip', labelAm: 'የጥቆማ መስጫ', labelOm: 'Eeruu Kenni' },
-    { href: '/track', labelEn: 'Track Case', labelAm: 'ሁኔታ መከታተያ', labelOm: 'Hordoffii Dhimmaa' },
-    { href: '/announcements', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች', labelOm: 'Beeksisa' },
-    { href: '/transparency', labelEn: 'Transparency', labelAm: 'ግልጽነት', labelOm: 'Iftoomina' },
-    { href: '/faqs', labelEn: 'FAQs', labelAm: 'ጥያቄዎች', labelOm: 'Gaaffilee' },
-    { href: '/contact', labelEn: 'Contact', labelAm: 'አድራሻ', labelOm: 'Quunnamtii' },
+    { href: '/', labelAm: 'ዋና ገጽ', labelEn: 'Home', labelOm: 'Fuula Duraa' },
+    { href: '/complaints/new', labelAm: 'አቤቱታ ማቅረቢያ', labelEn: 'File Complaint', labelOm: 'Koomii Dhiyeessi' },
+    { href: '/tips/new', labelAm: 'የጥቆማ መስጫ', labelEn: 'Anonymous Tip', labelOm: 'Eeruu Kenni' },
+    { href: '/track', labelAm: 'ሁኔታ መከታተያ', labelEn: 'Track Case', labelOm: 'Hordoffii Dhimmaa' },
+    { href: '/announcements', labelAm: 'ማስታወቂያዎች', labelEn: 'Announcements', labelOm: 'Beeksisa' },
+    { href: '/transparency', labelAm: 'ግልጽነት', labelEn: 'Transparency', labelOm: 'Iftoomina' },
+    { href: '/faqs', labelAm: 'ጥያቄዎች', labelEn: 'FAQs', labelOm: 'Gaaffilee' },
+    { href: '/contact', labelAm: 'አድራሻ', labelEn: 'Contact', labelOm: 'Quunnamtii' },
   ];
 
   const isActive = (href: string) => {
@@ -29,25 +29,19 @@ export const Navbar: React.FC = () => {
     return pathname.startsWith(href);
   };
 
-  const getPrimaryLabel = (link: (typeof navLinks)[0]) => {
+  const getLabel = (link: (typeof navLinks)[0]) => {
     if (locale === 'en') return link.labelEn;
     if (locale === 'om') return link.labelOm;
     return link.labelAm;
-  };
-
-  const getSecondaryLabel = (link: (typeof navLinks)[0]) => {
-    if (locale === 'en') return link.labelAm;
-    if (locale === 'om') return link.labelAm;
-    return link.labelEn;
   };
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200/80 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          {/* Logo and Brand Title */}
+          {/* Logo and Brand Title (Single Language Only - No Overlay) */}
           <Link href="/" className="flex items-center gap-3.5 group text-left">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-800 to-primary-950 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform p-2 border border-primary-700/50">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-800 to-primary-950 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform p-2 border border-primary-700/50 flex-shrink-0">
               {/* Official Municipal Authority Shield SVG */}
               <svg viewBox="0 0 24 24" fill="none" className="w-full h-full text-accent-400" stroke="currentColor">
                 <path
@@ -63,33 +57,25 @@ export const Navbar: React.FC = () => {
                 {t(
                   'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን',
                   'Addis Ababa City Law Enforcement Authority',
-                  'Abbaa Taayitaa Dambii Finfinnee'
+                  'Abbaa Taayitaa Dambii Magaalaa Finfinnee'
                 )}
-              </div>
-              <div className="text-xs sm:text-xs text-neutral-500 font-medium tracking-wide">
-                {locale === 'am'
-                  ? 'Addis Ababa City Law Enforcement Authority'
-                  : 'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን'}
               </div>
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
+          {/* Desktop Navigation Links (Single Language Only - No Overlay) */}
           <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex flex-col items-center ${
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive(link.href)
                     ? 'bg-primary-50 text-primary-900 font-semibold'
                     : 'text-neutral-600 hover:text-primary-800 hover:bg-neutral-50'
                 }`}
               >
-                <span>{getPrimaryLabel(link)}</span>
-                <span className="text-[11px] font-ethiopic text-neutral-500 font-normal leading-none mt-0.5">
-                  {getSecondaryLabel(link)}
-                </span>
+                <span>{getLabel(link)}</span>
               </Link>
             ))}
           </nav>
@@ -137,7 +123,7 @@ export const Navbar: React.FC = () => {
                 <svg className="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
-                <span>{t('ይግቡ / Login', 'Login', 'Seeni')}</span>
+                <span>{t('ይግቡ', 'Login', 'Seeni')}</span>
               </Link>
             )}
 
@@ -175,13 +161,13 @@ export const Navbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Navigation Dropdown */}
+      {/* Mobile Navigation Dropdown (Single Language Only - No Overlay) */}
       {isMobileMenuOpen && (
         <div className="lg:hidden border-t border-neutral-200 bg-white px-4 pt-2 pb-6 space-y-2 shadow-lg animate-in slide-in-from-top-2 duration-150">
           {/* Mobile Language Selector */}
           <div className="py-2 border-b border-neutral-100">
             <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1.5 px-1">
-              ቋንቋ / Language
+              {t('ቋንቋ', 'Language', 'Afaan')}
             </div>
             <LanguageSwitcher variant="mobile" />
           </div>
@@ -197,8 +183,7 @@ export const Navbar: React.FC = () => {
                   : 'text-neutral-700 hover:bg-neutral-100'
               }`}
             >
-              <span>{getPrimaryLabel(link)}</span>
-              <span className="text-xs font-ethiopic text-neutral-500">{getSecondaryLabel(link)}</span>
+              <span>{getLabel(link)}</span>
             </Link>
           ))}
 

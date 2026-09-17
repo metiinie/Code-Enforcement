@@ -1,12 +1,20 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function HomePage() {
+  const { t } = useLanguage();
+
   const violationCategories = [
     {
-      titleAm: 'ህገ-ወጥ ግንባታ',
-      titleEn: 'Illegal Construction',
-      desc: 'ያለ ፈቃድ የሚካሄዱ የመኖሪያ ወይም የንግድ ቤት ግንባታዎች',
+      title: t('ህገ-ወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa'),
+      desc: t(
+        'ያለ ፈቃድ የሚካሄዱ የመኖሪያ ወይም የንግድ ቤት ግንባታዎች',
+        'Unpermitted residential or commercial building works',
+        'Ijaarsa manneen jireenyaafi daldalaa eeyyama malee gaggeeffamu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -14,9 +22,12 @@ export default function HomePage() {
       ),
     },
     {
-      titleAm: 'የመሬት ወረራ',
-      titleEn: 'Land Encroachment',
-      desc: 'የመንግስት ወይም የጋራ ይዞታ መሬቶችን ያለ አግባብ መያዝና ማጠር',
+      title: t('የመሬት ወረራ', 'Land Encroachment', 'Qubannaafi Dhaqqabiinsa Lafa Seeraan Alaa'),
+      desc: t(
+        'የመንግስት ወይም የጋራ ይዞታ መሬቶችን ያለ አግባብ መያዝና ማጠር',
+        'Unlawful occupation or fencing of public or communal land',
+        'Lafa mootummaa ykn waliinii seeraan ala qabachuufi daangeffachuu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -24,9 +35,12 @@ export default function HomePage() {
       ),
     },
     {
-      titleAm: 'ህገ-ወጥ ቆሻሻ ማስወገድ',
-      titleEn: 'Illegal Waste Disposal',
-      desc: 'ደረቅና ፍሳሽ ቆሻሻን ባልተፈቀደ ቦታ መጣል ወይም መድፋት',
+      title: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Gataansa Kosii Seeraan Alaa'),
+      desc: t(
+        'ደረቅና ፍሳሽ ቆሻሻን ባልተፈቀደ ቦታ መጣል ወይም መድፋት',
+        'Dumping solid or liquid refuse in non-designated spots',
+        'Kosii gogaafi dhangala\'aa iddoo hin eeyyamamnetti gatuu ykn dhangalaasuu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -34,9 +48,12 @@ export default function HomePage() {
       ),
     },
     {
-      titleAm: 'የመንገድ ደህንነት እና እገዳ',
-      titleEn: 'Road Obstruction',
-      desc: 'የእግረኛና የተሽከርካሪ መንገዶችን በዕቃዎችና በእንቅስቃሴ መዝጋት',
+      title: t('የመንገድ ደህንነት እና እገዳ', 'Road Obstruction', 'Daandii Cufuu fi Nageenya Daandii'),
+      desc: t(
+        'የእግረኛና የተሽከርካሪ መንገዶችን በዕቃዎችና በእንቅስቃሴ መዝጋት',
+        'Blocking public pedestrian and vehicle right-of-ways with goods or structures',
+        'Daandii miilaafi konkolaataa meeshaadhaan cufuu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -44,9 +61,12 @@ export default function HomePage() {
       ),
     },
     {
-      titleAm: 'ህገ-ወጥ ንግድ እና ዝውውር',
-      titleEn: 'Illegal Trade',
-      desc: 'ያለ ፈቃድ በሚካሄዱ የንግድ ስራዎችና ያልተፈቀደ የእንስሳት ዕርድ',
+      title: t('ህገ-ወጥ ንግድ እና ዝውውር', 'Illegal Trade', 'Daldala Seeraan Alaa'),
+      desc: t(
+        'ያለ ፈቃድ በሚካሄዱ የንግድ ስራዎችና ያልተፈቀደ የእንስሳት ዕርድ',
+        'Unlicensed trade operations and unauthorized animal slaughter',
+        'Hojii daldalaafi qalaama beeyladaa eeyyama malee gaggeeffamu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -54,9 +74,12 @@ export default function HomePage() {
       ),
     },
     {
-      titleAm: 'የህዝብ ሰላም ማወክ / ጫጫታ',
-      titleEn: 'Noise & Public Disturbance',
-      desc: 'ከሚፈቀደው ድምፅ በላይ ማሰማትና የማህበረሰብ ፀጥታን ማወክ',
+      title: t('የህዝብ ሰላም ማወክ እና ጫጫታ', 'Noise & Public Disturbance', 'Jeeqama Sagaleefi Nageenya Hawaasaa'),
+      desc: t(
+        'ከሚፈቀደው ድምፅ በላይ ማሰማትና የማህበረሰብ ፀጥታን ማወክ',
+        'Excessive decibel sound levels and community peace disturbance',
+        'Sagalee olkaasuun nagaa hawaasaa jeequu'
+      ),
       icon: (
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
@@ -69,26 +92,34 @@ export default function HomePage() {
     <div className="space-y-16">
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-950 via-primary-900 to-primary-800 text-white pt-16 pb-24 px-4 sm:px-6 lg:px-8">
-        {/* Subtle Background Geometric Glow */}
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#e8b84b_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
         <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-accent-500/10 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 -left-24 w-96 h-96 rounded-full bg-primary-600/20 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-5xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-800/80 border border-primary-700 text-accent-300 text-xs font-semibold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-800/80 border border-primary-700 text-accent-300 text-xs font-semibold tracking-wide">
             <span className="w-2 h-2 rounded-full bg-accent-400 animate-pulse" />
-            የአዲስ አበባ ከተማ አስተዳደር ህጋዊ ፖርታል
+            {t(
+              'የአዲስ አበባ ከተማ አስተዳደር ህጋዊ ፖርታል',
+              'Official Addis Ababa City Administration Portal',
+              'Poortaalii Seera Qabeessa Bulchiinsa Magaalaa Finfinnee'
+            )}
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight font-ethiopic text-white">
-            የከተማችንን ህግና ስርዓት <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-300 via-accent-400 to-accent-500">
-              በጋራ እናስከብር
-            </span>
+            {t(
+              'የከተማችንን ህግና ስርዓት በጋራ እናስከብር',
+              'Enforcing Public Order and Compliance Together',
+              'Seeraafi Dambii Magaalaa Keenyaa Waliin Haa Kabajnu'
+            )}
           </h1>
 
           <p className="text-base sm:text-lg text-neutral-300 max-w-3xl mx-auto leading-relaxed">
-            ህገ-ወጥ የመሬት ወረራ፣ ግንባታ፣ ያልተፈቀደ ቆሻሻ መጣል እና ሌሎች የደንብ ጥሰቶችን በቀላሉ ይጠቁሙ፤ አቤቱታዎን በቅጽበት በማስገባት የክትትል ሂደቱን በቀጥታ ይከታተሉ።
+            {t(
+              'ህገ-ወጥ የመሬት ወረራ፣ ግንባታ፣ ያልተፈቀደ ቆሻሻ መጣል እና ሌሎች የደንብ ጥሰቶችን በቀላሉ ይጠቁሙ፤ አቤቱታዎን በቅጽበት በማስገባት የክትትል ሂደቱን በቀጥታ ይከታተሉ።',
+              'Easily report illegal land encroachment, unauthorized construction, improper waste dumping, and other code violations. Track investigation updates in real time.',
+              'Qubannaafi ijaarsa seeraan alaa, kosii seeraan alaa gatuufi dambii darbaa kamiyyuu salphaatti eeraa; adeemsa qorannoo dhimma keessanii hordofaa.'
+            )}
           </p>
 
           {/* Quick Tracking Search Form */}
@@ -106,7 +137,11 @@ export default function HomePage() {
               <input
                 type="text"
                 name="q"
-                placeholder="የቲኬት ቁጥር ወይም የጥቆማ ኮድ (e.g. CMP-2026...)"
+                placeholder={t(
+                  'የቲኬት ቁጥር ወይም የጥቆማ ኮድ (ምሳሌ፡ CMP-2026...)',
+                  'Ticket number or secret tip code (e.g. CMP-2026...)',
+                  'Lakk. tikkeettii ykn koodii eeruu (fakkeenyaaf: CMP-2026...)'
+                )}
                 required
                 className="w-full bg-transparent text-white placeholder-neutral-300 text-sm focus:outline-none px-2 py-1.5 font-sans"
               />
@@ -114,17 +149,21 @@ export default function HomePage() {
                 type="submit"
                 className="bg-accent-500 hover:bg-accent-400 text-primary-950 font-bold px-5 py-2.5 rounded-xl text-sm transition-all shadow-md flex-shrink-0 cursor-pointer"
               >
-                ይከታተሉ
+                {t('ይከታተሉ', 'Track', 'Hordofaa')}
               </button>
             </form>
             <p className="text-[11px] text-neutral-400 mt-2">
-              ምሳሌ፡ <span className="font-mono text-neutral-300">CMP-20260916-123456</span> ወይም የሚስጥር ቶከን
+              {t(
+                'ምሳሌ፡ CMP-20260916-123456 ወይም የሚስጥር ቶከን',
+                'Example: CMP-20260916-123456 or secret token',
+                'Fakkeenya: CMP-20260916-123456 ykn koodii iccitii'
+              )}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Primary Action Cards */}
+      {/* Primary Action Cards (Single Language Only - No Subtitle Overlay) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
           {/* Card 1: Submit Complaint */}
@@ -136,13 +175,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-neutral-900 font-ethiopic">
-                አቤቱታ ማቅረቢያ
-                <span className="block text-xs font-sans text-neutral-500 font-normal mt-0.5">
-                  Official Citizen Complaint
-                </span>
+                {t('አቤቱታ ማቅረቢያ', 'File Formal Complaint', 'Koomii Dhiyeessuu')}
               </h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                በቀጥታ በደረሰብዎት የደንብ ጥሰት ወይም ቅሬታ ላይ ማስረጃዎችን በማያያዝ ህጋዊ የክርክር አቤቱታ ያስገቡ። የቲኬት ቁጥር ወዲያውኑ ይሰጥዎታል።
+                {t(
+                  'በቀጥታ በደረሰብዎት የደንብ ጥሰት ወይም ቅሬታ ላይ ማስረጃዎችን በማያያዝ ህጋዊ የክርክር አቤቱታ ያስገቡ። የቲኬት ቁጥር ወዲያውኑ ይሰጥዎታል።',
+                  'Submit a formal grievance or code violation dispute with attached photo evidence. A ticket number will be issued immediately.',
+                  'Ragaa suuraa waliin qabsiisuun koomii ykn dambii darbaa dhiyeessaa. Lakk. tikkeettii battalumatti ni kennama.'
+                )}
               </p>
             </div>
 
@@ -151,7 +191,7 @@ export default function HomePage() {
                 href="/complaints/new"
                 className="w-full inline-flex items-center justify-center gap-2 bg-primary-800 hover:bg-primary-900 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors shadow-xs"
               >
-                <span>አቤቱታ ያስገቡ</span>
+                <span>{t('አቤቱታ ያስገቡ', 'Submit Complaint', 'Koomii Dhiyeessi')}</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -169,13 +209,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-neutral-900 font-ethiopic">
-                ሚስጥራዊ ጥቆማ
-                <span className="block text-xs font-sans text-neutral-500 font-normal mt-0.5">
-                  100% Anonymous Tip
-                </span>
+                {t('ሚስጥራዊ ጥቆማ', 'Anonymous Tip', 'Eeruu Iccitii')}
               </h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                ስምዎን እና ማንነትዎን ሳይገልጹ በማህበረሰብዎ ውስጥ የታዩ ህገ-ወጥ ድርጊቶችን ይጠቁሙ። ሚስጥራዊ የክትትል ኮድ ብቻ ይሰጥዎታል።
+                {t(
+                  'ስምዎን እና ማንነትዎን ሳይገልጹ በማህበረሰብዎ ውስጥ የታዩ ህገ-ወጥ ድርጊቶችን ይጠቁሙ። ሚስጥራዊ የክትትል ኮድ ብቻ ይሰጥዎታል።',
+                  'Report municipal violations in your community without disclosing your identity. Only a confidential tracking token is issued.',
+                  'Eenyummaa keessan utuu hin ibsin gochoota seeraan alaa eeraa. Koodii iccitii qofatu kennama.'
+                )}
               </p>
             </div>
 
@@ -184,7 +225,7 @@ export default function HomePage() {
                 href="/tips/new"
                 className="w-full inline-flex items-center justify-center gap-2 bg-accent-500 hover:bg-accent-600 text-primary-950 font-bold text-sm py-2.5 px-4 rounded-xl transition-colors shadow-xs"
               >
-                <span>ጥቆማ ይስጡ</span>
+                <span>{t('ጥቆማ ይስጡ', 'Submit Tip', 'Eeruu Kenni')}</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -201,13 +242,14 @@ export default function HomePage() {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-neutral-900 font-ethiopic">
-                የጉዳዩ ሁኔታ መከታተያ
-                <span className="block text-xs font-sans text-neutral-500 font-normal mt-0.5">
-                  Real-time Case Tracker
-                </span>
+                {t('የጉዳዩ ሁኔታ መከታተያ', 'Case Status Tracker', 'Hordoffii Dhimmaa')}
               </h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                ቀደም ሲል ያስገቡትን አቤቱታ ወይም ጥቆማ አሁን የደረሰበትን ደረጃ፣ የተመደበለትን ክፍል እና የተወሰደውን እርምጃ ይመልከቱ።
+                {t(
+                  'ቀደም ሲል ያስገቡትን አቤቱታ ወይም ጥቆማ አሁን የደረሰበትን ደረጃ፣ የተመደበለትን ክፍል እና የተወሰደውን እርምጃ ይመልከቱ።',
+                  'Check real-time investigation stages, assigned enforcement units, and verified resolutions for your case.',
+                  'Sadarkaa dhimmi keessan irra jiru, ogeessa ramadameefi tarkaanfii fudhatame hordofaa.'
+                )}
               </p>
             </div>
 
@@ -216,7 +258,7 @@ export default function HomePage() {
                 href="/track"
                 className="w-full inline-flex items-center justify-center gap-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors border border-neutral-200 shadow-xs"
               >
-                <span>ሁኔታውን ይመልከቱ</span>
+                <span>{t('ሁኔታውን ይመልከቱ', 'View Status', 'Sadarkaa Ilaali')}</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -226,40 +268,48 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Metrics Bar */}
+      {/* Metrics Bar (Single Language Only - No Secondary Overlay) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-primary-900 text-white rounded-2xl p-8 shadow-md grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div>
             <div className="text-3xl font-extrabold text-accent-400 font-mono">11</div>
-            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">ክፍለ ከተሞች</div>
-            <div className="text-[11px] text-neutral-400">All Sub-Cities Active</div>
+            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">
+              {t('ክፍለ ከተሞች', 'Active Sub-Cities', 'Kutaalee Magaalaa')}
+            </div>
           </div>
           <div>
             <div className="text-3xl font-extrabold text-accent-400 font-mono">120+</div>
-            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">ወረዳዎች</div>
-            <div className="text-[11px] text-neutral-400">Woredas Covered</div>
+            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">
+              {t('ወረዳዎች', 'Covered Woredas', 'Wordaalee')}
+            </div>
           </div>
           <div>
             <div className="text-3xl font-extrabold text-accent-400 font-mono">24/7</div>
-            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">የጥቆማ መቀበያ</div>
-            <div className="text-[11px] text-neutral-400">Intake System</div>
+            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">
+              {t('የጥቆማ መቀበያ', 'Intake Active', 'Eeruu Fudhatamaa')}
+            </div>
           </div>
           <div>
             <div className="text-3xl font-extrabold text-accent-400 font-mono">100%</div>
-            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">ሚስጥራዊነት</div>
-            <div className="text-[11px] text-neutral-400">Strict Anonymity</div>
+            <div className="text-xs text-neutral-300 mt-1 font-ethiopic">
+              {t('ሚስጥራዊነት', 'Strict Anonymity', 'Iccitii Eegame')}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Violation Categories Section */}
+      {/* Violation Categories Section (Single Language Only - No Secondary Overlay) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left">
         <div className="text-center max-w-3xl mx-auto space-y-2 mb-12">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-primary-950 font-ethiopic">
-            የደንብ ጥሰት ዘርፎችና ዓይነቶች
+            {t('የደንብ ጥሰት ዘርፎችና ዓይነቶች', 'Code Violation Categories', 'Gosa Dambii Darbiitiifi Dameewwan')}
           </h2>
           <p className="text-sm text-neutral-600">
-            Common municipal code violations regulated by the Addis Ababa Law Enforcement Authority
+            {t(
+              'በአዲስ አበባ ደንብ ማስከበር ባለስልጣን ቁጥጥር የሚደረግባቸው ዋና ዋና የህግ ጥሰቶች',
+              'Common municipal code violations regulated by the Addis Ababa Law Enforcement Authority',
+              'Dameewwan dambii darbaa hordoffiin irratti taasifamu'
+            )}
           </p>
         </div>
 
@@ -273,8 +323,7 @@ export default function HomePage() {
                 {cat.icon}
               </div>
               <div className="space-y-1">
-                <h4 className="text-base font-bold text-neutral-900 font-ethiopic">{cat.titleAm}</h4>
-                <p className="text-xs font-semibold text-primary-700">{cat.titleEn}</p>
+                <h4 className="text-base font-bold text-neutral-900 font-ethiopic">{cat.title}</h4>
                 <p className="text-xs text-neutral-500 leading-relaxed pt-1">{cat.desc}</p>
               </div>
             </div>
@@ -282,14 +331,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4-Step Process Section */}
+      {/* 4-Step Process Section (Single Language Only - No Secondary Overlay) */}
       <section className="bg-neutral-100/70 border-y border-neutral-200 py-16 px-4 sm:px-6 lg:px-8 text-left">
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-3xl mx-auto space-y-2 mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-primary-950 font-ethiopic">
-              የአቤቱታና የጥቆማ አፈታት ሂደት
+              {t('የአቤቱታና የጥቆማ አፈታት ሂደት', 'Investigation & Enforcement Process', 'Adeemsa Furmaata Koomiifi Eeruu')}
             </h2>
-            <p className="text-sm text-neutral-600">How your reported cases are processed and enforced</p>
+            <p className="text-sm text-neutral-600">
+              {t(
+                'የቀረቡ አቤቱታዎች የሚስተናገዱበትና እርምጃ የሚወሰድበት ቅደም ተከተል',
+                'How your reported cases are processed, dispatched, and enforced',
+                'Akkaataa dhimmoonni dhiyaatan qoratamuufi tarkaanfiin fudhatamu'
+              )}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -297,9 +352,15 @@ export default function HomePage() {
               <span className="w-8 h-8 rounded-full bg-primary-800 text-white font-bold text-sm flex items-center justify-center font-mono">
                 1
               </span>
-              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">ሪፖርት ማስገባት</h4>
+              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">
+                {t('ሪፖርት ማስገባት', 'Submit Report', 'Gabaasa Dhiyeessuu')}
+              </h4>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                በፖርታሉ አማካኝነት አቤቱታዎን ወይም ሚስጥራዊ ጥቆማዎን በማስረጃ ፎቶዎች አስደግፈው ያቀርባሉ።
+                {t(
+                  'በፖርታሉ አማካኝነት አቤቱታዎን ወይም ሚስጥራዊ ጥቆማዎን በማስረጃ ፎቶዎች አስደግፈው ያቀርባሉ።',
+                  'Submit your complaint or confidential tip accompanied by photo evidence.',
+                  'Ragaa suuraadhaan deeggaruun koomii ykn eeruu keessan dhiyeessaa.'
+                )}
               </p>
             </div>
 
@@ -307,9 +368,15 @@ export default function HomePage() {
               <span className="w-8 h-8 rounded-full bg-primary-800 text-white font-bold text-sm flex items-center justify-center font-mono">
                 2
               </span>
-              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">ግምገማ እና ምደባ</h4>
+              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">
+                {t('ግምገማ እና ምደባ', 'Assessment & Dispatch', 'Gamaaggamuufi Ramaduu')}
+              </h4>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                ጥቆማው ለሚመለከተው ክፍለ ከተማና ወረዳ አስተባባሪ በሲስተም ወዲያውኑ ይመደባል።
+                {t(
+                  'ጥቆማው ለሚመለከተው ክፍለ ከተማና ወረዳ አስተባባሪ በሲስተም ወዲያውኑ ይመደባል።',
+                  'The case is promptly reviewed and dispatched to the relevant sub-city and woreda unit.',
+                  'Qorannoodhaaf kutaa magaalaafi aanaatti hatattamaan ramadama.'
+                )}
               </p>
             </div>
 
@@ -317,9 +384,15 @@ export default function HomePage() {
               <span className="w-8 h-8 rounded-full bg-primary-800 text-white font-bold text-sm flex items-center justify-center font-mono">
                 3
               </span>
-              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">የመስክ ቁጥጥር</h4>
+              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">
+                {t('የመስክ ቁጥጥር', 'Field Inspection', 'Hordoffii Dirree')}
+              </h4>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                የደንብ አስከባሪ ባለሙያዎች ቦታው ድረስ በመሄድ ማጣራት እና ህጋዊ የማስከበር እርምጃ ይወስዳሉ።
+                {t(
+                  'የደንብ አስከባሪ ባለሙያዎች ቦታው ድረስ በመሄድ ማጣራት እና ህጋዊ የማስከበር እርምጃ ይወስዳሉ።',
+                  'Field enforcement officers conduct on-site inspections and enforce municipal law.',
+                  'Ogeessonni dambii iddootti argamuun tarkaanfii seeraa fudhatu.'
+                )}
               </p>
             </div>
 
@@ -327,24 +400,34 @@ export default function HomePage() {
               <span className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center font-mono">
                 4
               </span>
-              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">ውሳኔ እና ማሳወቂያ</h4>
+              <h4 className="font-bold text-sm text-neutral-900 font-ethiopic">
+                {t('ውሳኔ እና ማሳወቂያ', 'Resolution & Notification', 'Murtii fi Beeksisuu')}
+              </h4>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                የተወሰደው እርምጃ በሲስተሙ ይመዘገባል፤ አቤቱታ አቅራቢው በኤስኤምኤስ እና በፖርታሉ ያረጋግጣል።
+                {t(
+                  'የተወሰደው እርምጃ በሲስተሙ ይመዘገባል፤ አቤቱታ አቅራቢው በኤስኤምኤስ እና በፖርታሉ ያረጋግጣል።',
+                  'The resolution is logged in the system, and the reporting citizen is notified via SMS.',
+                  'Tarkaanfiin fudhatame ni galmaa\'a; namni gabaase SMS dhaan beeksifama.'
+                )}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Emergency Call to Action */}
+      {/* Emergency Call to Action (Single Language Only - No Secondary Overlay) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div className="bg-gradient-to-r from-primary-950 via-primary-900 to-primary-950 rounded-2xl p-8 sm:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-8 text-left border border-primary-800 shadow-xl">
           <div className="space-y-3 max-w-2xl">
             <h3 className="text-2xl sm:text-3xl font-extrabold font-ethiopic text-white">
-              አስቸኳይ የደንብ ጥሰት አጋጥሞዎታል?
+              {t('አስቸኳይ የደንብ ጥሰት አጋጥሞዎታል?', 'Facing an Urgent Code Violation?', 'Dambii darbaan hatattamaa isin mudateeraa?')}
             </h3>
             <p className="text-sm text-neutral-300 leading-relaxed">
-              የህዝብ ደህንነትን፣ የትራፊክ እንቅስቃሴን ወይም የመንግስት ይዞታን አደጋ ላይ የሚጥል ክስተት ሲያጋጥም ወዲያውኑ በነጻ ጥሪ መስመር ያሳውቁን።
+              {t(
+                'የህዝብ ደህንነትን፣ የትራፊክ እንቅስቃሴን ወይም የመንግስት ይዞታን አደጋ ላይ የሚጥል ክስተት ሲያጋጥም ወዲያውኑ በነጻ ጥሪ መስመር ያሳውቁን።',
+                'Promptly report incidents threatening public safety, traffic movement, or municipal property through our hotline.',
+                'Dhimmoota nageenya hawaasaa ykn qabeenya mootummaa miidhan hatattamaan sarara bilbilaan nu beeksisaa.'
+              )}
             </p>
           </div>
 
@@ -356,14 +439,14 @@ export default function HomePage() {
               <svg className="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
-              <span>991 ይደውሉ</span>
+              <span>{t('991 ይደውሉ', 'Call 991', '991 Bilbilaa')}</span>
             </a>
 
             <Link
               href="/tips/new"
               className="inline-flex items-center justify-center gap-2 bg-accent-500 hover:bg-accent-400 text-primary-950 font-bold px-6 py-3.5 rounded-xl text-base shadow-lg transition-all"
             >
-              <span>ሚስጥራዊ ጥቆማ ይስጡ</span>
+              <span>{t('ሚስጥራዊ ጥቆማ ይስጡ', 'Submit Anonymous Tip', 'Eeruu Iccitii Kenni')}</span>
             </Link>
           </div>
         </div>

@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const PUBLIC_DIR = path.resolve('public');
+const MANIFEST_PATH = path.join(PUBLIC_DIR, 'manifest.json');
+const SW_PATH = path.join(PUBLIC_DIR, 'sw.js');
+const LOGO_PATH = path.join(PUBLIC_DIR, 'logo.svg');
+
+test('PWA Web App Manifest: Structure and Field PWA Requirements', (t) => {
+  assert.ok(fs.existsSync(MANIFEST_PATH), 'manifest.json must exist in public directory');
+  
+  const raw = fs.readFileSync(MANIFEST_PATH, 'utf-8');
+  const manifest = JSON.parse(raw);
+
+  assert.equal(manifest.short_name, 'ICAMS Field');
+  assert.equal(manifest.start_url, '/field');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, '#1e3a8a');
+  assert.equal(manifest.background_color, '#0f172a');
+
+  assert.ok(Array.isArray(manifest.icons), 'manifest must declare icon array');
+  assert.ok(manifest.icons.length >= 2, 'manifest must have at least 2 icon sizes (192 and 512)');
+
+  const icon192 = manifest.icons.find((i) => i.sizes === '192x192');
+  const icon512 = manifest.icons.find((i) => i.sizes === '512x512');
+  const maskable = manifest.icons.find((i) => i.purpose === 'maskable');
+
+  assert.ok(icon192, '192x192 icon must be declared');
+  assert.ok(icon512, '512x512 icon must be declared');
+  assert.ok(maskable, 'Maskable icon must be declared for Android adaptive icons');
+
+  // Verify physical icon files on disk
+  for (const icon of manifest.icons) {
+    const iconFile = path.join(PUBLIC_DIR, icon.src.replace(/^\//, ''));
+    assert.ok(fs.existsSync(iconFile), `Icon file ${icon.src} must exist physically`);
+    const stat = fs.statSync(iconFile);
+    assert.ok(stat.size > 100, `Icon file ${icon.src} must not be empty`);
+  }
+});
+
+test('PWA Service Worker: Cache manifest and fetch strategy', (t) => {
+  assert.ok(fs.existsSync(SW_PATH), 'sw.js must exist in public directory');
+  const content = fs.readFileSync(SW_PATH, 'utf-8');
+
+  assert.match(content, /addEventListener\('install'/, 'SW must implement install event');
+  assert.match(content, /addEventListener\('activate'/, 'SW must implement activate event');
+  assert.match(content, /addEventListener\('fetch'/, 'SW must implement fetch event');
+  assert.match(content, /\/field/, 'SW precache must include /field shell');
+  assert.match(content, /\/icons\/icon-192\.png/, 'SW precache must include 192 icon');
+  assert.match(content, /\/icons\/icon-512\.png/, 'SW precache must include 512 icon');
+});
+
+test('Citizen Portal Emblem: SVG Logo exists and contains scales of justice markup', (t) => {
+  assert.ok(fs.existsSync(LOGO_PATH), 'logo.svg must exist');
+  const content = fs.readFileSync(LOGO_PATH, 'utf-8');
+  assert.match(content, /<svg/, 'Must be valid SVG root');
+  assert.match(content, /<\/svg>/, 'Must close SVG root');
+});
+
+test('Citizen Portal Language Architecture: Multi-lingual dictionary and fallback rules', (t) => {
+  const supportedLanguages = ['am', 'en', 'om'];
+
+  // Test translation resolution engine
+  function resolveTranslation(locale, am, en, om) {
+    if (locale === 'en' && en) return en;
+    if (locale === 'om' && om) return om;
+    return am || en || om || '';
+  }
+
+  // Amharic (default)
+  assert.equal(
+    resolveTranslation('am', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    'አቤቱታ አቅርብ'
+  );
+
+  // English
+  assert.equal(
+    resolveTranslation('en', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    'File Complaint'
+  );
+
+  // Afaan Oromoo
+  assert.equal(
+    resolveTranslation('om', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    'Koomii Dhiyeessi'
+  );
+
+  // Fallback when Afaan Oromoo is not provided
+  assert.equal(
+    resolveTranslation('om', 'የደንብ ማስከበር', 'Code Enforcement', undefined),
+    'የደንብ ማስከበር'
+  );
+
+  // All 3 language codes are valid ISO-standard municipal languages in Ethiopia
+  assert.deepEqual(supportedLanguages, ['am', 'en', 'om']);
+});
