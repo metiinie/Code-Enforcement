@@ -35,32 +35,57 @@ writer.js
 # Test artifacts in public
 /public/test.txt
 /public/test-create.txt
+backend/public/test.txt
+backend/public/test-create.txt
 
 # Archive files
 *.zip
 
 # Forked sub-project (should be its own repo)
 /hr-callcenter-system/
+
+# Environment files
 .env
 .env.backup
 .env.production
+backend/.env
+backend/.env.backup
+backend/.env.production
+frontend/**/.env
+frontend/**/.env.local
+
+# IDE & Editor files
 .phpactor.json
 .phpunit.result.cache
+backend/.phpunit.result.cache
 /.fleet
 /.idea
 /.nova
 /.phpunit.cache
+backend/.phpunit.cache
 /.vscode
 /.zed
 /auth.json
-node_modules/
-dist/
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Dependencies & Build artifacts
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+frontend/**/.next/
+frontend/citizen/.next/
+
+# Backend specific artifacts
+backend/vendor/
+backend/public/build
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/storage/pail
+backend/storage/logs/*.log
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*

@@ -372,7 +372,7 @@ class FieldApiController extends Controller
         ]);
 
         // 2. High-priority complaints assigned to user or unassigned pending
-        $complaintsQuery = \App\Models\Complaint::where('status', 'pending')
+        $complaintsQuery = \App\Models\Complaint::whereIn('status', ['pending', 'assigned'])
             ->whereIn('priority', ['high', 'urgent'])
             ->latest()
             ->limit(10);
