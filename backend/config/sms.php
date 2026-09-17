@@ -8,6 +8,8 @@ return [
 
     'dry_run' => env('SMS_DRY_RUN', false),
 
+    'queue' => env('SMS_QUEUE', 'default'),
+
     'drivers' => [
 
         'log' => [

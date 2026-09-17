@@ -235,4 +235,17 @@ class NotificationDeliveryTest extends TestCase
 
         $this->assertGreaterThanOrEqual(1, $res->json('data.total_alerts'));
     }
+
+    public function test_notification_listeners_implement_should_queue(): void
+    {
+        $complaintListener = app(\App\Domain\Complaints\Listeners\SendComplaintStatusNotification::class);
+        $this->assertInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, $complaintListener);
+        $this->assertEquals(config('sms.queue', 'default'), $complaintListener->queue);
+        $this->assertEquals(3, $complaintListener->tries);
+
+        $tipListener = app(\App\Domain\Tips\Listeners\SendTipStatusNotification::class);
+        $this->assertInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class, $tipListener);
+        $this->assertEquals(config('sms.queue', 'default'), $tipListener->queue);
+        $this->assertEquals(3, $tipListener->tries);
+    }
 }

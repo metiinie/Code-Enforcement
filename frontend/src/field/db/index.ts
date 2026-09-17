@@ -71,7 +71,7 @@ export interface OfflineVolunteerTip {
 
 export interface OfflineAttachment {
   local_uuid: string;
-  entity_type: 'awareness_engagement' | 'volunteer_tip';
+  entity_type: 'awareness_engagement' | 'volunteer_tip' | 'confiscated_asset' | 'violation_record' | 'complaint';
   entity_uuid: string;
   blob_data: string; // base64 Data URL for preview and transmission
   mime_type: string;
@@ -80,6 +80,8 @@ export interface OfflineAttachment {
   caption?: string;
   sync_status: 'pending' | 'syncing' | 'synced' | 'failed';
   sync_error?: string;
+  server_url?: string;
+  blob_evicted?: boolean;
   created_at: string;
   synced_at?: string;
 }
@@ -221,4 +223,60 @@ export async function clearOfficerCache() {
   await db.transaction('rw', [db.engagements, db.tips, db.attachments, db.officer_session], async () => {
     await db.officer_session.clear();
   });
+}
+
+/**
+ * Storage Eviction: Purges heavy base64 blobs of synced attachments older than retention period
+ * to prevent browser storage quota saturation and protect sensitive evidence offline.
+ */
+export async function purgeEvictedAttachments(retentionDays = 7): Promise<number> {
+  const cutoff = new Date(Date.now() - retentionDays * 86400 * 1000).toISOString();
+  const oldSynced = await db.attachments
+    .where('sync_status')
+    .equals('synced')
+    .filter((att) => (att.synced_at || att.created_at) < cutoff)
+    .primaryKeys();
+
+  if (oldSynced.length > 0) {
+    await db.attachments.bulkDelete(oldSynced);
+  }
+  return oldSynced.length;
+}
+
+/**
+ * Log Maintenance: Purges sync logs older than retention period
+ */
+export async function purgeOldSyncLogs(retentionDays = 14): Promise<number> {
+  const cutoff = new Date(Date.now() - retentionDays * 86400 * 1000).toISOString();
+  const oldLogs = await db.sync_logs
+    .filter((log) => log.timestamp < cutoff)
+    .primaryKeys();
+
+  if (oldLogs.length > 0) {
+    await db.sync_logs.bulkDelete(oldLogs);
+  }
+  return oldLogs.length;
+}
+
+export async function getStorageMetrics() {
+  const [engagements, tips, attachments, logs, confiscations] = await Promise.all([
+    db.engagements.count(),
+    db.tips.count(),
+    db.attachments.count(),
+    db.sync_logs.count(),
+    db.confiscations.count(),
+  ]);
+
+  const pendingAttachments = await db.attachments.where('sync_status').equals('pending').count();
+  const syncedAttachments = await db.attachments.where('sync_status').equals('synced').count();
+
+  return {
+    engagements,
+    tips,
+    attachments,
+    pendingAttachments,
+    syncedAttachments,
+    logs,
+    confiscations,
+  };
 }

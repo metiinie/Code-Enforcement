@@ -375,7 +375,7 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             ->assertJsonPath('success', true);
         $assetId = $res1->json('data.id');
 
-        $this->assertDatabaseCount('confiscated_assets', 1);
+        $this->assertEquals(1, ConfiscatedAsset::where('seizure_receipt_number', $receiptNumber)->count());
 
         // 2. Second submission (simulating mobile network retry with identical local_uuid and receipt)
         $res2 = $this->postJson('/api/v1/field/confiscations', $payload);
@@ -384,8 +384,8 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             ->assertJsonPath('idempotent', true)
             ->assertJsonPath('data.id', $assetId);
 
-        // Ensure database still contains strictly 1 record
-        $this->assertDatabaseCount('confiscated_assets', 1);
+        // Ensure database still contains strictly 1 record for this receipt
+        $this->assertEquals(1, ConfiscatedAsset::where('seizure_receipt_number', $receiptNumber)->count());
     }
 
     public function test_batch_sync_supports_offline_confiscations_idempotently(): void
@@ -442,7 +442,8 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('results.0.status', 'synced');
 
-        $this->assertDatabaseCount('confiscated_assets', 1);
+        // Ensure database still contains strictly 1 record for this receipt
+        $this->assertEquals(1, ConfiscatedAsset::where('seizure_receipt_number', $receiptNumber)->count());
     }
 
     public function test_internal_affairs_complaints_are_isolated_from_field_officer_alerts(): void

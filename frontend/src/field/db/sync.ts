@@ -1,4 +1,4 @@
-import { db } from './index';
+import { db, purgeEvictedAttachments, purgeOldSyncLogs } from './index';
 
 export interface SyncStats {
   synced: number;
@@ -334,10 +334,16 @@ export async function syncPendingRecords(
           });
 
           if (attRes.ok) {
+            const attJson = await attRes.json().catch(() => ({}));
+            const serverUrl = attJson.data?.url || attJson.data?.file_path;
+
             attachmentsSynced++;
             await db.attachments.update(att.local_uuid, {
               sync_status: 'synced',
               synced_at: nowIso,
+              blob_data: '', // Evict raw heavy base64 data to free IndexedDB memory
+              blob_evicted: true,
+              server_url: serverUrl,
             });
           } else {
             const errJson = await attRes.json().catch(() => ({}));
@@ -364,6 +370,10 @@ export async function syncPendingRecords(
       records_count: syncedCount + attachmentsSynced,
       details: `Pushed ${syncedCount} records, ${attachmentsSynced} attachments, ${skippedCount} skipped, ${failedCount} errors/conflicts`,
     });
+
+    // Background maintenance: Purge expired logs and evicted attachment metadata
+    purgeEvictedAttachments(7).catch(() => {});
+    purgeOldSyncLogs(14).catch(() => {});
 
     return {
       synced: syncedCount,

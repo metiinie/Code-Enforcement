@@ -27,6 +27,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
   const engagements = useLiveQuery(() => db.engagements.toArray(), [], []);
   const tips = useLiveQuery(() => db.tips.toArray(), [], []);
   const attachments = useLiveQuery(() => db.attachments.toArray(), [], []);
+  const confiscations = useLiveQuery(() => db.confiscations.toArray(), [], []);
   const syncLogs = useLiveQuery(() => db.sync_logs.orderBy('timestamp').reverse().limit(15).toArray(), [], []);
 
   const [activeTab, setActiveTab] = useState<'queue' | 'logs'>('queue');
@@ -61,18 +62,31 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
       serverId: t.server_id,
       thumbnail: undefined,
     })),
+    ...(confiscations ?? []).map((c) => ({
+      id: c.local_uuid,
+      type: 'confiscation' as const,
+      title: `የተወረሰ ንብረት: ${c.description}`,
+      detail: `${c.quantity} ${c.unit} • ደረሰኝ: ${c.seizure_receipt_number} • ግምት: ${c.estimated_value} ብር`,
+      date: c.created_at,
+      status: c.sync_status,
+      conflictState: undefined,
+      serverVersion: undefined,
+      error: undefined,
+      serverId: undefined,
+      thumbnail: undefined,
+    })),
     ...(attachments ?? []).map((a) => ({
       id: a.local_uuid,
       type: 'attachment' as const,
       title: `ፎቶ ማስረጃ: ${a.file_name}`,
-      detail: `${Math.round(a.file_size / 1024)} KB ${a.caption ? `• ${a.caption}` : ''}`,
+      detail: `${Math.round(a.file_size / 1024)} KB ${a.caption ? `• ${a.caption}` : ''}${a.blob_evicted ? ' (ክላውድ ተልኳል / Synced)' : ''}`,
       date: a.created_at,
       status: a.sync_status,
       conflictState: undefined,
       serverVersion: undefined,
       error: a.sync_error,
       serverId: undefined,
-      thumbnail: a.blob_data,
+      thumbnail: a.blob_data || a.server_url,
     })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
