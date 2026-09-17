@@ -130,8 +130,8 @@ export const CaseManagement: React.FC = () => {
 
         await db.confiscations.put(confiscationRecord);
 
-        if (isOnline && officer?.token) {
-          fieldApi.setToken(officer.token);
+        if (isOnline && session?.token) {
+          fieldApi.setToken(session.token);
           await fieldApi.recordConfiscation({
             description: confiscationRecord.description,
             quantity: confiscationRecord.quantity,
@@ -145,7 +145,23 @@ export const CaseManagement: React.FC = () => {
         }
       }
 
-      // 2. Record complaint action
+      // 2. Save captured photo attachment if present
+      if (capturedPhoto) {
+        await db.attachments.put({
+          local_uuid: crypto.randomUUID(),
+          entity_type: 'volunteer_tip',
+          entity_uuid: selectedCase.ticket_number,
+          blob_data: capturedPhoto,
+          mime_type: 'image/jpeg',
+          file_name: `evidence-${selectedCase.ticket_number}.jpg`,
+          file_size: Math.round(capturedPhoto.length * 0.75),
+          caption: `On-site evidence: ${selectedCase.ticket_number}`,
+          sync_status: 'pending',
+          created_at: new Date().toISOString(),
+        });
+      }
+
+      // 3. Record complaint action
       await db.assigned_complaints.update(selectedCase.id, {
         status: 'resolved',
         local_action_taken: actionType,
@@ -153,8 +169,8 @@ export const CaseManagement: React.FC = () => {
         sync_status: isOnline ? 'synced' : 'pending',
       });
 
-      if (isOnline && officer?.token) {
-        fieldApi.setToken(officer.token);
+      if (isOnline && session?.token) {
+        fieldApi.setToken(session.token);
         await fieldApi.recordComplaintAction(selectedCase.id, {
           action_type: actionType,
           investigation_notes: investigationNotes,
@@ -486,7 +502,7 @@ export const CaseManagement: React.FC = () => {
                   <Camera className="w-3.5 h-3.5 text-slate-500" />
                   የማስረጃ ፎቶ (አማራጭ) / Evidence Photo
                 </label>
-                <PhotoCapture onPhotoCaptured={(b64) => setCapturedPhoto(b64)} />
+                <PhotoCapture onPhotoChange={(photo) => setCapturedPhoto(photo?.dataUrl ?? null)} />
               </div>
 
               {/* Action Buttons */}
