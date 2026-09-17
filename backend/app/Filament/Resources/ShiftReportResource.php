@@ -248,7 +248,7 @@ class ShiftReportResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->can('view_shift_reports') || $user->can('submit_shift_report'));
+        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shift_reports') || $user->can('submit_shift_report'));
     }
 
     public static function canCreate(): bool

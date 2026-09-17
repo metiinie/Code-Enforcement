@@ -663,20 +663,21 @@ class TipResource extends Resource
             return 0;
         }
 
-        $query = Tip::query()->where('tip_source', Tip::SOURCE_CALL_CENTER);
+        return (int) cache()->remember('tip_nav_pending_count_' . $user->id, 60, function () use ($user) {
+            $query = Tip::query()->where('tip_source', Tip::SOURCE_CALL_CENTER);
 
-        if ($user->hasRole('admin') || $user->can('manage_call_tip_workflow')) {
-            return $query
-                ->whereIn('status', [
-                    Tip::STATUS_PENDING_SUPERVISOR_REVIEW,
-                    Tip::STATUS_PENDING_DIRECTOR_REVIEW,
-                    Tip::STATUS_DISPATCHED,
-                    Tip::STATUS_UNDER_INVESTIGATION,
-                    Tip::STATUS_ESCALATED_TO_SUB_CITY,
-                    Tip::STATUS_ESCALATED_TO_HEAD_OFFICE,
-                ])
-                ->count();
-        }
+            if ($user->hasRole('admin') || $user->can('manage_call_tip_workflow')) {
+                return $query
+                    ->whereIn('status', [
+                        Tip::STATUS_PENDING_SUPERVISOR_REVIEW,
+                        Tip::STATUS_PENDING_DIRECTOR_REVIEW,
+                        Tip::STATUS_DISPATCHED,
+                        Tip::STATUS_UNDER_INVESTIGATION,
+                        Tip::STATUS_ESCALATED_TO_SUB_CITY,
+                        Tip::STATUS_ESCALATED_TO_HEAD_OFFICE,
+                    ])
+                    ->count();
+            }
 
         if ($user->can('review_supervisor_call_tips')) {
             return $query
@@ -740,7 +741,8 @@ class TipResource extends Resource
                 ->count();
         }
 
-        return 0;
+            return 0;
+        });
     }
 
     private static function isAdmin(): bool

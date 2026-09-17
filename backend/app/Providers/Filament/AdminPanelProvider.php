@@ -40,6 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             // Client-side navigations without link prefetch congestion
             ->spa(condition: true, hasPrefetching: false)
+            ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -77,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
                 \Filament\View\PanelsRenderHook::HEAD_END,
                 function (): string {
                     $html = '
-                    <link rel="manifest" href="/manifest.json">
+                    <link rel="manifest" href="/manifest.json" data-navigate-track>
                     <meta name="theme-color" content="#3b82f6">
                     <meta name="mobile-web-app-capable" content="yes">
                     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -88,7 +89,7 @@ class AdminPanelProvider extends PanelProvider
                     if (!request()->routeIs('filament.admin.auth.login')) {
                         $version = file_exists(public_path('filament.css')) ? filemtime(public_path('filament.css')) : '1.0';
                         $html .= '
-                        <link rel="stylesheet" href="/filament.css?v=' . $version . '">';
+                        <link rel="stylesheet" href="/filament.css?v=' . $version . '" data-navigate-track>';
                     }
 
                     return $html;

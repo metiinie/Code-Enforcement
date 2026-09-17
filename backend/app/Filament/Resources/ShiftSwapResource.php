@@ -178,7 +178,7 @@ class ShiftSwapResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('approve_shift_swap');
+        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
     }
 
     /** Only supervisors/admins create and approve swaps; officers can only view. */

@@ -162,7 +162,8 @@ class ShiftResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (bool) auth()->user()?->can('view_shifts');
+        $user = auth()->user();
+        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shifts'));
     }
 
     public static function canCreate(): bool

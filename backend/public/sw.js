@@ -7,30 +7,24 @@
 const CACHE_VERSION = 'denb-v6';
 const OFFLINE_URL   = '/offline.html';
 
-// Assets to pre-cache on install (fully confirmed items)
+// Assets to pre-cache on install (static shell only)
 const PRECACHE_ASSETS = [
-    '/',
     '/offline.html',
     '/manifest.json',
     '/favicon.ico',
-    '/admin/volunteer-tips/create',
-    '/admin/awareness-engagements/create',
 ];
 
 // ─────────────────────────────────────────
 // INSTALL — Force immediate takeover
 // ─────────────────────────────────────────
 self.addEventListener('install', (event) => {
-    console.log('[SW] Installing v4...');
     self.skipWaiting(); // Force active immediately
     
     event.waitUntil(
         caches.open(CACHE_VERSION).then(async (cache) => {
-            console.log('[SW] Pre-caching shell...');
             for (const asset of PRECACHE_ASSETS) {
                 try {
                     await cache.add(asset);
-                    console.log(`[SW] Cached: ${asset}`);
                 } catch (err) {
                     console.warn(`[SW] Skip caching: ${asset}`, err);
                 }
@@ -63,8 +57,14 @@ self.addEventListener('fetch', (event) => {
     // Skip non-GET and cross-origin requests
     if (request.method !== 'GET' || url.origin !== location.origin) return;
 
-    // Skip API POST calls (handled separately via background sync)
-    if (url.pathname.startsWith('/api/')) return;
+    // Do not intercept API, Admin panel, or Livewire requests (prevents single-thread deadlock)
+    if (
+        url.pathname.startsWith('/api/') ||
+        url.pathname.startsWith('/admin') ||
+        url.pathname.includes('/livewire')
+    ) {
+        return;
+    }
 
     event.respondWith(
         fetch(request)

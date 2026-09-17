@@ -1208,7 +1208,7 @@ class ShiftAssignmentResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('view_shifts');
+        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shifts'));
     }
 
     public static function canCreate(): bool

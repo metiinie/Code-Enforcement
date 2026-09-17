@@ -6,8 +6,6 @@
  * =====================================================================
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 /* ── 1. GLOBAL BASE ──────────────────────────────────────────────────── */
 body,
 .fi-body {
@@ -322,6 +320,42 @@ div.fi-section {
 .dark .fi-wi-account p,
 .dark .fi-wi-account span {
     color: #f8fafc !important;
+}
+
+/* ── 5b. ACCOUNT WELCOME BANNER ───────────────────────────────────────── */
+.fi-account-widget {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+}
+
+.fi-account-widget .fi-section-content {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+    padding: 1.25rem 1.5rem !important;
+}
+
+.fi-account-widget .fi-account-widget-heading {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+}
+
+.dark .fi-account-widget .fi-account-widget-heading {
+    color: #f8fafc !important;
+}
+
+.fi-account-widget .fi-account-widget-user-name {
+    font-size: 0.875rem !important;
+    color: #64748b !important;
+    margin: 0.125rem 0 0 0 !important;
+}
+
+.dark .fi-account-widget .fi-account-widget-user-name {
+    color: #94a3b8 !important;
 }
 
 /* Stat Card Outer Box */
