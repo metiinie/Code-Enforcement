@@ -3,6 +3,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { PortalShell } from '@/components/PortalShell';
+import { PwaRegister } from '@/components/PwaRegister';
 
 export const viewport: Viewport = {
   themeColor: '#1e3a8a',
@@ -58,6 +59,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-sans selection:bg-accent-400 selection:text-neutral-950">
         <AuthProvider>
           <LanguageProvider>
+            <PwaRegister />
             <PortalShell>{children}</PortalShell>
           </LanguageProvider>
         </AuthProvider>
