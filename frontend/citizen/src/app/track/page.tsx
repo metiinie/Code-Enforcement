@@ -17,6 +17,43 @@ function TrackContent() {
 
   const [complaintData, setComplaintData] = useState<ComplaintStatusDetail | null>(null);
   const [tipData, setTipData] = useState<TipStatusDetail | null>(null);
+  const [isLiveActive, setIsLiveActive] = useState(false);
+  const [lastLiveCheck, setLastLiveCheck] = useState<string | null>(null);
+  const [liveBanner, setLiveBanner] = useState<string | null>(null);
+
+  // Real-time background polling for complaint live status
+  useEffect(() => {
+    if (!complaintData || !complaintData.ticket_number) {
+      setIsLiveActive(false);
+      return;
+    }
+
+    setIsLiveActive(true);
+    const interval = setInterval(async () => {
+      try {
+        const checkSince = complaintData.updated_at || complaintData.created_at || new Date().toISOString();
+        const liveRes = await portalApi.getLiveComplaintStatus(complaintData.ticket_number, checkSince);
+        setLastLiveCheck(new Date().toLocaleTimeString());
+
+        if (liveRes.success && !liveRes.not_modified && liveRes.data) {
+          const newData = liveRes.data;
+          if (newData.status !== complaintData.status) {
+            setLiveBanner(`የአቤቱታው ሁኔታ ወደ "${newData.status}" ተቀይሯል / Status updated in real-time to "${newData.status}"`);
+            setComplaintData((prev) => prev ? {
+              ...prev,
+              status: newData.status as any,
+              resolved_at: newData.resolved_at ?? prev.resolved_at,
+              updated_at: newData.updated_at ?? prev.updated_at,
+            } : null);
+          }
+        }
+      } catch {
+        // Silently preserve current state on transient network hiccup
+      }
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, [complaintData?.ticket_number, complaintData?.status, complaintData?.updated_at]);
 
   // Auto-detect and trigger search if query string is present
   useEffect(() => {
@@ -41,6 +78,7 @@ function TrackContent() {
     setErrorMessage(null);
     setComplaintData(null);
     setTipData(null);
+    setLiveBanner(null);
 
     try {
       if (activeTab === 'complaint') {
@@ -159,7 +197,13 @@ function TrackContent() {
 
       {/* Complaint Result Detail */}
       {complaintData && (
-        <div className="space-y-8 animate-in fade-in duration-300">
+        <div className="space-y-6 animate-in fade-in duration-300">
+          {liveBanner && (
+            <Alert type="success" title="የቀጥታ ዝመና / Real-time Update" onDismiss={() => setLiveBanner(null)}>
+              {liveBanner}
+            </Alert>
+          )}
+
           <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-neutral-100">
               <div>
@@ -170,7 +214,17 @@ function TrackContent() {
                   {complaintData.ticket_number}
                 </h2>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                {isLiveActive && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span>ቀጥታ ክትትል / Live</span>
+                    {lastLiveCheck && <span className="text-emerald-600/70 text-[10px] hidden sm:inline">({lastLiveCheck})</span>}
+                  </div>
+                )}
                 <Badge variant={complaintData.priority === 'critical' ? 'critical' : 'medium'} size="md">
                   Priority: {complaintData.priority?.toUpperCase()}
                 </Badge>

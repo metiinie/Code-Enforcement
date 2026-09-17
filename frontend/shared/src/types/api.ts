@@ -566,6 +566,8 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             resolved_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
             resolution?: string | null;
             public_updates?: {
                 id?: number;

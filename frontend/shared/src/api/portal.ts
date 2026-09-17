@@ -8,6 +8,7 @@ import type {
   TipSubmissionRequest,
   TipSubmissionResponse,
   TipStatusDetail,
+  LiveComplaintTrackingResponse,
 } from '../types/index.js';
 
 /**
@@ -61,6 +62,18 @@ export class PortalApi {
   async getComplaintStatus(ticket: string): Promise<ApiResponse<ComplaintStatusDetail>> {
     const cleanTicket = encodeURIComponent(ticket.trim());
     return this.client.get<ApiResponse<ComplaintStatusDetail>>(`/portal/complaints/${cleanTicket}`);
+  }
+
+  /**
+   * Check live updates for a complaint ticket with optional conditional caching (?since=)
+   */
+  async getLiveComplaintStatus(
+    ticket: string,
+    since?: string
+  ): Promise<LiveComplaintTrackingResponse> {
+    const cleanTicket = encodeURIComponent(ticket.trim());
+    const query = since ? `?since=${encodeURIComponent(since)}` : '';
+    return this.client.get<LiveComplaintTrackingResponse>(`/portal/complaints/${cleanTicket}/live${query}`);
   }
 
   /**
