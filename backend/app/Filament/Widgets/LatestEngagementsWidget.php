@@ -25,7 +25,7 @@ class LatestEngagementsWidget extends BaseWidget
         } elseif ($user->hasRole('woreda_coordinator')) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
             $query->where('woreda_id', $woredaId);
-        } elseif ($user->hasRole('paramilitary')) {
+        } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             $query->where('created_by', $user->id);
         }
 

@@ -56,12 +56,12 @@ class AwarenessStatsOverview extends BaseWidget
             } elseif ($user->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
                 $reachQuery->where('woreda_id', $woredaId);
-            } elseif ($user->hasRole('paramilitary')) {
+            } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
                 $reachQuery->where('created_by', $user->id);
             }
             $totalReach = (clone $reachQuery)->select(\Illuminate\Support\Facades\DB::raw('SUM(COALESCE(headcount, 0) + COALESCE(org_headcount_male, 0) + COALESCE(org_headcount_female, 0)) as total'))->first()->total ?? 0;
 
-            // 4. Personal Contributions (Paramilitary)
+            // 4. Personal Contributions (Field Officer)
             $personalLogs = AwarenessEngagement::where('created_by', $user->id)->count();
 
             $stats = [
@@ -81,7 +81,7 @@ class AwarenessStatsOverview extends BaseWidget
                     ->color('success'),
             ];
 
-            if ($user->hasRole('paramilitary')) {
+            if ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
                 $stats[] = Stat::make(__('My Contributions'), $personalLogs)
                     ->description(__('Your logged awareness sessions'))
                     ->descriptionIcon('heroicon-m-user')

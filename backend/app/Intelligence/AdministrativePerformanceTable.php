@@ -22,7 +22,7 @@ class AdministrativePerformanceTable extends BaseWidget
         if ($user->hasRole('super_admin'))        return 'Administrative Performance by Sub-City';
         if ($user->hasRole('admin')) return 'Administrative Performance by Woreda';
         if ($user->hasRole('woreda_coordinator'))  return 'Block & Officer Performance (My Woreda)';
-        if ($user->hasRole('paramilitary'))         return 'My Latest Engagements';
+        if ($user->hasAnyRole(['field_officer', 'paramilitary']))         return 'My Latest Engagements';
         return 'Administrative Performance';
     }
 
