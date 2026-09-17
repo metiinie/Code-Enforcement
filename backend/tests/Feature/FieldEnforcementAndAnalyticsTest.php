@@ -118,9 +118,49 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
     {
         Sanctum::actingAs($this->officer);
 
+        $schedule = PenaltySchedule::first() ?? PenaltySchedule::create([
+            'code'           => 'SCHED-TEST',
+            'name_am'        => 'የሙከራ ቅጣት መደብ',
+            'name_en'        => 'Test Schedule',
+            'effective_from' => now()->subYear()->toDateString(),
+            'is_active'      => true,
+        ]);
+
+        $violator = Violator::create([
+            'id_number'    => 'ID-TEST-' . random_int(1000, 9999),
+            'type'         => 'individual',
+            'full_name_am' => 'ሙከራ ተከሳሽ',
+            'full_name_en' => 'Test Offender',
+            'sub_city_id'  => $this->subCity->id,
+            'woreda_id'    => $this->woreda->id,
+            'phone'        => '0911999888',
+        ]);
+
+        $violationType = ViolationType::first() ?? ViolationType::create([
+            'penalty_schedule_id' => $schedule->id,
+            'code'                => 'VT-PLASTIC',
+            'name_am'             => 'የፕላስቲክ ከረጢት ደንብ ጥሰት',
+            'name_en'             => 'Plastic Bag Ban Violation',
+            'fine_amount'         => 1500,
+            'is_active'           => true,
+        ]);
+
+        $vr = ViolationRecord::create([
+            'violator_id'         => $violator->id,
+            'violation_type_id'   => $violationType->id,
+            'sub_city_id'         => $this->subCity->id,
+            'woreda_id'           => $this->woreda->id,
+            'violation_date'      => now()->toDateString(),
+            'reported_by'         => $this->officer->id,
+            'status'              => 'open',
+            'action_taken'        => 'confiscation',
+            'investigation_notes' => 'On-site contraband plastic bag inspection at Merkato',
+        ]);
+
         $receiptNumber = 'REC-TEST-' . random_int(100000, 999999);
 
         $response = $this->postJson('/api/v1/field/confiscations', [
+            'violation_record_id'    => $vr->id,
             'description'            => 'Contraband non-biodegradable thin plastic bags',
             'quantity'               => 50,
             'unit'                   => 'bundles',
@@ -137,9 +177,92 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
 
         $this->assertDatabaseHas('confiscated_assets', [
             'seizure_receipt_number' => $receiptNumber,
+            'violation_record_id'    => $vr->id,
             'seized_by'              => $this->officer->id,
             'status'                 => 'seized',
         ]);
+    }
+
+    public function test_confiscation_without_violation_or_case_is_rejected_with_422(): void
+    {
+        Sanctum::actingAs($this->officer);
+
+        $receiptNumber = 'REC-ORPHAN-' . random_int(100000, 999999);
+
+        $response = $this->postJson('/api/v1/field/confiscations', [
+            'description'            => 'Orphaned contraband item without violation reference',
+            'quantity'               => 10,
+            'unit'                   => 'boxes',
+            'is_perishable'          => false,
+            'seizure_receipt_number' => $receiptNumber,
+            'estimated_value'        => 1200.00,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error', 'A seizure receipt cannot be generated without an active, verified Violation Record or Case/Complaint ID.');
+
+        $this->assertDatabaseMissing('confiscated_assets', [
+            'seizure_receipt_number' => $receiptNumber,
+        ]);
+    }
+
+    public function test_analytics_returns_insufficient_data_when_no_tips_exist_instead_of_fake_85(): void
+    {
+        $response = $this->getJson('/api/v1/analytics/correlation');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonStructure([
+                'data' => [
+                    'summary' => [
+                        'total_awareness_sessions',
+                        'total_citizens_educated',
+                        'total_enforcement_actions',
+                        'overall_compliance_rate',
+                        'data_status',
+                    ],
+                ],
+            ]);
+
+        $rate = $response->json('data.summary.overall_compliance_rate');
+        $this->assertNotEquals(85.0, $rate, 'Analytics must never return fabricated 85.0% compliance rate.');
+    }
+
+    public function test_officer_can_upload_attachment_for_complaints_and_confiscations(): void
+    {
+        Storage::fake('public');
+        Sanctum::actingAs($this->officer);
+
+        $complaint = Complaint::create([
+            'full_name'         => 'Test Complainant',
+            'email'             => 'testcomplainant@example.com',
+            'phone'             => '0911999777',
+            'priority'          => 'medium',
+            'complaint_type'    => 'illegal_dumping',
+            'description'       => 'Test waste dumping',
+            'incident_location' => 'Merkato',
+            'status'            => 'assigned',
+            'assigned_to'       => $this->officer->id,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        $file = UploadedFile::fake()->image('evidence.jpg', 640, 480);
+
+        $response = $this->postJson('/api/v1/field/attachments', [
+            'file'        => $file,
+            'local_uuid'  => (string) \Illuminate\Support\Str::uuid(),
+            'entity_type' => 'complaint',
+            'entity_uuid' => $complaint->ticket_number,
+            'caption'     => 'On-site illegal dumping proof',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('success', true);
+
+        $complaint->refresh();
+        $this->assertNotEmpty($complaint->attachments);
     }
 
     public function test_analytics_heatmap_returns_subcity_coordinates(): void
