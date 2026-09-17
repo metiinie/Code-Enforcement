@@ -64,6 +64,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->belongsTo(SubCity::class);
     }
 
+    public function officer()
+    {
+        return $this->hasOne(Officer::class);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         // For this HR system, all authenticated users with roles can access the panel.

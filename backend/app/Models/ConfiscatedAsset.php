@@ -25,6 +25,7 @@ class ConfiscatedAsset extends Model
         'is_perishable',
         'seized_date',
         'seizure_receipt_number',
+        'local_uuid',
         'seized_by',
         'handover_date',
         'received_by',

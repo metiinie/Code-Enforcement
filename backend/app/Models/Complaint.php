@@ -133,6 +133,53 @@ class Complaint extends Model
         return $query->where('ticket_number', $ticketNumber);
     }
 
+    public function scopeInternalAffairs($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereIn('complaint_type', ['corruption', 'misconduct', 'harassment'])
+              ->orWhereNotNull('officer_badge')
+              ->orWhereNotNull('officer_name');
+        });
+    }
+
+    public function scopePublicEnforcement($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNotIn('complaint_type', ['corruption', 'misconduct', 'harassment'])
+              ->whereNull('officer_badge')
+              ->whereNull('officer_name');
+        });
+    }
+
+    public function isInternalAffairs(): bool
+    {
+        return in_array($this->complaint_type, ['corruption', 'misconduct', 'harassment'])
+            || !empty($this->officer_badge)
+            || !empty($this->officer_name);
+    }
+
+    public function canBeInvestigatedBy(User $user): bool
+    {
+        // Conflict of Interest: Accused officer can NEVER investigate themselves
+        if (!empty($this->officer_name) && stripos($user->name, $this->officer_name) !== false) {
+            return false;
+        }
+
+        if (!empty($this->officer_badge)) {
+            $officerBadge = $user->officer?->badge_number;
+            if ($user->username === $this->officer_badge || ($officerBadge && $officerBadge === $this->officer_badge)) {
+                return false;
+            }
+        }
+
+        // Internal affairs grievances require supervisory/internal affairs oversight
+        if ($this->isInternalAffairs()) {
+            return $user->hasAnyRole(['super_admin', 'admin', 'call_center_manager', 'supervisor']);
+        }
+
+        return true;
+    }
+
     // Accessors
     public function getStatusNameAttribute()
     {
