@@ -6,7 +6,7 @@ import { useLanguage, type SupportedLocale } from '@/context/LanguageContext';
 export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compact' }> = ({
   variant = 'header',
 }) => {
-  const { locale, setLocale, languages, currentLanguage } = useLanguage();
+  const { locale, setLocale, languages, currentLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +50,7 @@ export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compa
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white/90 hover:bg-neutral-50 text-neutral-700 text-xs font-semibold shadow-2xs hover:shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-primary-500"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        title="ቋንቋ ይቀይሩ / Change Language"
+        title={t('ቋንቋ ይቀይሩ', 'Change Language', 'Afaan Jijjiiri')}
       >
         {/* Globe icon */}
         <svg
@@ -89,7 +89,7 @@ export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compa
           aria-orientation="vertical"
         >
           <div className="px-2.5 py-1 text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-            ቋንቋ ይምረጡ / Select Language
+            {t('ቋንቋ ይምረጡ', 'Select Language', 'Afaan Filadhaa')}
           </div>
           {languages.map((lang) => (
             <button

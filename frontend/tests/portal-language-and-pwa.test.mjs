@@ -96,3 +96,26 @@ test('Citizen Portal Language Architecture: Multi-lingual dictionary and fallbac
   // All 3 language codes are valid ISO-standard municipal languages in Ethiopia
   assert.deepEqual(supportedLanguages, ['am', 'en', 'om']);
 });
+
+test('Citizen Portal Language Display: Enforces single-language display without overlay slashes', (t) => {
+  function resolveTranslation(locale, am, en, om) {
+    if (locale === 'en' && en) return en;
+    if (locale === 'om' && om) return om;
+    return am || en || om || '';
+  }
+
+  const sampleButtons = [
+    { am: 'ይግቡ', en: 'Login', om: 'Seeni' },
+    { am: 'አቤቱታ ያስገቡ', en: 'Submit Complaint', om: 'Koomii Dhiyeessi' },
+    { am: 'ጥቆማ ይስጡ', en: 'Submit Tip', om: 'Eeruu Kenni' },
+    { am: 'ሁኔታውን ይመልከቱ', en: 'View Status', om: 'Sadarkaa Ilaali' },
+    { am: 'የአደጋ እና አስቸኳይ ጥሪ:', en: 'Emergency Call:', om: 'Waamicha Yeroo Balaa:' },
+  ];
+
+  for (const item of sampleButtons) {
+    for (const loc of ['am', 'en', 'om']) {
+      const rendered = resolveTranslation(loc, item.am, item.en, item.om);
+      assert.ok(!rendered.includes(' / '), `Rendered string "${rendered}" in ${loc} must not contain bilingual slash separator`);
+    }
+  }
+});

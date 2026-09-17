@@ -1,11 +1,16 @@
+'use client';
+
 import React from 'react';
 import { Badge, type BadgeVariant } from '@icams/shared';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface TimelineStep {
   titleEn: string;
   titleAm: string;
+  titleOm: string;
   descriptionEn: string;
   descriptionAm: string;
+  descriptionOm: string;
   status: 'completed' | 'current' | 'upcoming';
   date?: string;
 }
@@ -23,42 +28,54 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
   resolvedDate,
   publicUpdates = [],
 }) => {
+  const { locale, t } = useLanguage();
+
   const isResolved = status === 'resolved' || status === 'closed';
   const isRejected = status === 'rejected' || status === 'dismissed';
   const isInProgress = status === 'in_progress' || status === 'under_investigation';
 
   const steps: TimelineStep[] = [
     {
-      titleEn: 'Ticket Registered',
       titleAm: 'አቤቱታው ተመዝግቧል',
-      descriptionEn: 'Case was received by the city intake center and assigned a tracking ticket.',
+      titleEn: 'Ticket Registered',
+      titleOm: 'Koomiin Galmaa\'eera',
       descriptionAm: 'አቤቱታው በከተማው የመረጃ ቋት ተመዝግቦ የክትትል ቁጥር ተሰጥቶታል።',
+      descriptionEn: 'Case was received by the city intake center and assigned a tracking ticket.',
+      descriptionOm: 'Dhimmi keessan galmaa\'ee lakk. tikkeettii hordoffii kennameeraafi.',
       status: 'completed',
       date: createdDate,
     },
     {
-      titleEn: 'Department Review & Assignment',
       titleAm: 'በግምገማ እና በክፍለ ከተማ ምደባ ላይ',
-      descriptionEn: 'Jurisdiction and violation classification verified by woreda coordinator.',
+      titleEn: 'Department Review & Assignment',
+      titleOm: 'Gamaaggamaafi Ramaddii Irratti',
       descriptionAm: 'የደንብ ጥሰቱ አይነት እና የቦታው ስልጣን በወረዳ አስተባባሪ ተረጋግጧል።',
+      descriptionEn: 'Jurisdiction and violation classification verified by woreda coordinator.',
+      descriptionOm: 'Gosti dambii darbiitiifi aangoon iddoo qorannoo aanaadhaan mirkanaa\'eera.',
       status: isRejected ? 'upcoming' : isInProgress || isResolved ? 'completed' : 'current',
     },
     {
-      titleEn: 'Field Enforcement Action',
       titleAm: 'የመስክ የቁጥጥር እርምጃ',
-      descriptionEn: 'Field officers deployed for on-site inspection and compliance enforcement.',
+      titleEn: 'Field Enforcement Action',
+      titleOm: 'Tarkaanfii Hordoffii Dirree',
       descriptionAm: 'የደንብ ማስከበር ባለሙያዎች በመስክ ተገኝተው የማጣራት እና የማስከበር ስራ እያከናወኑ ነው።',
+      descriptionEn: 'Field officers deployed for on-site inspection and compliance enforcement.',
+      descriptionOm: 'Ogeessonni dambii iddootti argamuun qorannoofi tarkaanfii seeraa fudhachaa jiru.',
       status: isResolved ? 'completed' : isInProgress ? 'current' : 'upcoming',
     },
     {
-      titleEn: isRejected ? 'Case Dismissed' : 'Resolution & Closure',
       titleAm: isRejected ? 'ውድቅ ተደርጓል' : 'እርምጃ ተጠናቆ ተዘግቷል',
-      descriptionEn: isRejected
-        ? 'The reported complaint does not fall under municipal code jurisdiction.'
-        : 'Appropriate corrective or legal action has been executed and confirmed.',
+      titleEn: isRejected ? 'Case Dismissed' : 'Resolution & Closure',
+      titleOm: isRejected ? 'Koomiin Kufaa Ta\'eera' : 'Tarkaanfiin Xumuramee Cufameera',
       descriptionAm: isRejected
         ? 'የቀረበው አቤቱታ በባለስልጣኑ የደንብ ህግ ስር የማይሸፈን በመሆኑ ውድቅ ተደርጓል።'
         : 'ተገቢው የህግና የደንብ እርምጃ ተወስዶ ጉዳዩ በይፋ ተዘግቷል።',
+      descriptionEn: isRejected
+        ? 'The reported complaint does not fall under municipal code jurisdiction.'
+        : 'Appropriate corrective or legal action has been executed and confirmed.',
+      descriptionOm: isRejected
+        ? 'Dhimmi dhiyaate dambii abbaa taayitaa jalatti kan hin hammatamne waan ta\'eef kufaa ta\'eera.'
+        : 'Tarkaanfiin seeraa barbaachisaa ta\'e fudhatamee dhimmi xumurameera.',
       status: isResolved || isRejected ? 'completed' : 'upcoming',
       date: resolvedDate || undefined,
     },
@@ -82,12 +99,32 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
     }
   };
 
+  const getStepTitle = (step: TimelineStep) => {
+    if (locale === 'en') return step.titleEn;
+    if (locale === 'om') return step.titleOm;
+    return step.titleAm;
+  };
+
+  const getStepDescription = (step: TimelineStep) => {
+    if (locale === 'en') return step.descriptionEn;
+    if (locale === 'om') return step.descriptionOm;
+    return step.descriptionAm;
+  };
+
   return (
     <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs text-left">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-neutral-100 mb-6">
         <div>
-          <h3 className="text-base font-bold text-neutral-900">የጉዳዩ ሂደት / Case Progression</h3>
-          <p className="text-xs text-neutral-500">Live operational status tracked by the municipal system</p>
+          <h3 className="text-base font-bold text-neutral-900">
+            {t('የጉዳዩ ሂደት', 'Case Progression', 'Adeemsa Dhimmaa')}
+          </h3>
+          <p className="text-xs text-neutral-500">
+            {t(
+              'በማዘጋጃ ቤት ሲስተም በቀጥታ የተመዘገበ የስራ ሂደት',
+              'Live operational status tracked by the municipal system',
+              'Sadarkaa dhimmi keessan irra jiru'
+            )}
+          </p>
         </div>
 
         <Badge variant={mapStatusToVariant(status)} size="md">
@@ -95,7 +132,7 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
         </Badge>
       </div>
 
-      {/* Vertical Stepper */}
+      {/* Vertical Stepper (Single Language Only - No Overlay) */}
       <div className="relative pl-6 sm:pl-8 space-y-8 before:absolute before:left-[11px] sm:before:left-[15px] before:top-2 before:bottom-2 before:w-0.5 before:bg-neutral-200">
         {steps.map((step, index) => {
           const isCompleted = step.status === 'completed';
@@ -132,9 +169,8 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
                       isCompleted ? 'text-neutral-900' : isCurrent ? 'text-primary-900 font-bold' : 'text-neutral-400'
                     }`}
                   >
-                    {step.titleEn}
+                    {getStepTitle(step)}
                   </h4>
-                  <span className="text-xs font-ethiopic text-neutral-500 font-medium">({step.titleAm})</span>
                   {step.date && (
                     <span className="text-[11px] text-neutral-400 font-mono ml-auto">
                       {new Date(step.date).toLocaleDateString()}
@@ -142,28 +178,29 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
                   )}
                 </div>
 
-                <p className="text-xs text-neutral-600 mt-1 leading-relaxed">{step.descriptionEn}</p>
-                <p className="text-[11px] text-neutral-500 font-ethiopic mt-0.5">{step.descriptionAm}</p>
+                <p className="text-xs text-neutral-600 mt-1 leading-relaxed">{getStepDescription(step)}</p>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Public Updates Log (if any) */}
+      {/* Public Updates Ledger */}
       {publicUpdates.length > 0 && (
-        <div className="mt-8 pt-6 border-t border-neutral-100">
-          <h4 className="text-xs font-bold text-neutral-800 uppercase tracking-wider mb-3">
-            የቅርብ ጊዜ ማስታወሻዎች / Public Progress Notes
+        <div className="mt-8 pt-6 border-t border-neutral-100 space-y-3">
+          <h4 className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
+            {t('ይፋዊ የሂደት ማስታወሻዎች', 'Official Public Notes', 'Yaadannoo Uummataa')}
           </h4>
-          <div className="space-y-2.5">
-            {publicUpdates.map((update, idx) => (
-              <div key={update.id ?? idx} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200/80 text-xs">
-                <div className="flex justify-between items-center mb-1">
-                  <span className="font-semibold text-neutral-900">{update.title || 'Update'}</span>
-                  <span className="text-[10px] text-neutral-400 font-mono">
-                    {update.created_at ? new Date(update.created_at).toLocaleDateString() : ''}
-                  </span>
+          <div className="space-y-2">
+            {publicUpdates.map((update, uIdx) => (
+              <div key={uIdx} className="bg-neutral-50 p-3 rounded-lg border border-neutral-200/80 text-xs">
+                <div className="flex items-center justify-between font-semibold text-neutral-800 mb-1">
+                  <span>{update.title}</span>
+                  {update.created_at && (
+                    <span className="text-[10px] text-neutral-400 font-mono">
+                      {new Date(update.created_at).toLocaleDateString()}
+                    </span>
+                  )}
                 </div>
                 <p className="text-neutral-600 leading-relaxed">{update.notes}</p>
               </div>
