@@ -1,0 +1,127 @@
+name: ICAMS Continuous Integration & Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================================
+  # Job 1: Backend PHPUnit Tests & Domain Verification
+  # ============================================================================
+  backend-ci:
+    name: Backend Test Suite (PHP 8.3 & MySQL 8)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_password_ci
+          MYSQL_DATABASE: callcenter
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+      redis:
+        image: redis:7.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3 Environment
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, fileinfo, mysql, pdo_mysql, bcmath, intl, zip, opcache, gd, redis
+          coverage: none
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Composer Dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Configure Test Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=mysql/' .env
+          sed -i 's/DB_HOST=.*/DB_HOST=127.0.0.1/' .env
+          sed -i 's/DB_PORT=.*/DB_PORT=3306/' .env
+          sed -i 's/DB_DATABASE=.*/DB_DATABASE=callcenter/' .env
+          sed -i 's/DB_USERNAME=.*/DB_USERNAME=root/' .env
+          sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=root_password_ci/' .env
+          sed -i 's/REDIS_HOST=.*/REDIS_HOST=127.0.0.1/' .env
+
+      - name: Run Database Migrations
+        run: php artisan migrate --force
+
+      - name: Execute PHPUnit Suite
+        run: php vendor/bin/phpunit --display-deprecations=false
+
+  # ============================================================================
+  # Job 2: Frontend Workspaces Unit Tests & Production Compilation
+  # ============================================================================
+  frontend-ci:
+    name: Frontend Test Suite & Multi-App Build (Node 20)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Workspace Dependencies
+        run: npm ci
+
+      - name: Execute Frontend Tests (@icams/shared, citizen, field)
+        run: npm test
+
+      - name: Compile All Production Builds (Next.js & Vite)
+        run: npm run build:all
+
+  # ============================================================================
+  # Job 3: Docker Composition & Containerfile Linter
+  # ============================================================================
+  docker-validation:
+    name: Dockerfile & Compose Schema Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Configuration
+        run: docker compose config --quiet
+
+      - name: Validate Backend Dockerfile Syntax
+        run: docker build --target vendor -f backend/Dockerfile backend/
+
+      - name: Validate Field PWA Dockerfile Build
+        run: docker build --target builder -f frontend/field/Dockerfile frontend/

@@ -1,0 +1,132 @@
+services:
+  # ==============================================================================
+  # Database Service: MySQL 8.0
+  # ==============================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: icams-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-callcenter}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root_password_2026}
+      MYSQL_USER: ${DB_USERNAME:-icams_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-root_password_2026}
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p${DB_PASSWORD:-root_password_2026} || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - icams-network
+
+  # ==============================================================================
+  # In-Memory Cache & Queue Broker: Redis 7.2
+  # ==============================================================================
+  redis:
+    image: redis:7.2-alpine
+    container_name: icams-redis
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - icams-network
+
+  # ==============================================================================
+  # Backend API Tier: Laravel 11/12 + Filament 3 + Nginx + Supervisord
+  # ==============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: icams-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: "ICAMS"
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${APP_KEY:-base64:XG8d2LqH3Y7kQ9zM1vW5eR8tU2iO4pA6sD0fG9jK2lM=}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-callcenter}
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-root_password_2026}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+    ports:
+      - "${FORWARD_BACKEND_PORT:-8000}:8000"
+    volumes:
+      - storage_uploads:/var/www/html/storage/app/public
+    networks:
+      - icams-network
+
+  # ==============================================================================
+  # Citizen Portal: Next.js 16 (Standalone Output)
+  # ==============================================================================
+  citizen:
+    build:
+      context: ./frontend
+      dockerfile: citizen/Dockerfile
+    container_name: icams-citizen
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      BACKEND_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "${FORWARD_CITIZEN_PORT:-3000}:3000"
+    networks:
+      - icams-network
+
+  # ==============================================================================
+  # Field Officer Operations: React + Vite PWA (Nginx Static + Reverse Proxy)
+  # ==============================================================================
+  field:
+    build:
+      context: ./frontend
+      dockerfile: field/Dockerfile
+    container_name: icams-field
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FORWARD_FIELD_PORT:-3001}:3001"
+    networks:
+      - icams-network
+
+networks:
+  icams-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  storage_uploads:
+    driver: local
