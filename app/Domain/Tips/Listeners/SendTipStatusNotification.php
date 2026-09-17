@@ -4,14 +4,10 @@ namespace App\Domain\Tips\Listeners;
 
 use App\Domain\Tips\Events\TipStatusUpdated;
 use App\Services\Sms\CitizenNotifier;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 
-class SendTipStatusNotification implements ShouldQueue
+class SendTipStatusNotification
 {
-    use InteractsWithQueue;
-
     public function __construct(protected CitizenNotifier $notifier)
     {
     }

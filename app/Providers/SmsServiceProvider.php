@@ -19,6 +19,10 @@ class SmsServiceProvider extends ServiceProvider
         $this->app->bind(ViolatorNotifier::class, function ($app) {
             return new ViolatorNotifier($app->make(SmsManager::class));
         });
+
+        $this->app->bind(CitizenNotifier::class, function ($app) {
+            return new CitizenNotifier($app->make(SmsManager::class));
+        });
     }
 
     public function boot(): void

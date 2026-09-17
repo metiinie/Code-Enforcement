@@ -5,14 +5,10 @@ namespace App\Domain\Complaints\Listeners;
 use App\Domain\Complaints\Events\ComplaintAssigned;
 use App\Domain\Complaints\Events\ComplaintStatusUpdated;
 use App\Services\Sms\CitizenNotifier;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 
-class SendComplaintStatusNotification implements ShouldQueue
+class SendComplaintStatusNotification
 {
-    use InteractsWithQueue;
-
     public function __construct(protected CitizenNotifier $notifier)
     {
     }

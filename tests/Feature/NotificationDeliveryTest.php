@@ -154,6 +154,7 @@ class NotificationDeliveryTest extends TestCase
             'ticket_number' => 'CMP-' . now()->format('Ymd') . '-9999',
             'full_name' => 'ማርታ ኃይሌ',
             'phone' => '0944556677',
+            'email' => 'marta@example.com',
             'subject' => 'የጫጫታ አቤቱታ',
             'priority' => 'medium',
             'complaint_type' => 'harassment',
