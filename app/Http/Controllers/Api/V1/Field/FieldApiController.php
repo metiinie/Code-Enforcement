@@ -343,4 +343,65 @@ class FieldApiController extends Controller
             'data' => $engagements,
         ]);
     }
+
+    public function alerts(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // 1. High-urgency volunteer tips in user's jurisdiction
+        $tipsQuery = VolunteerTip::whereIn('urgency_level', ['high', 'immediate'])
+            ->with(['subCity:id,name_am', 'woreda:id,name_am'])
+            ->latest()
+            ->limit(10);
+
+        if ($user && $user->woreda_id) {
+            $tipsQuery->where('woreda_id', $user->woreda_id);
+        } elseif ($user && $user->sub_city_id) {
+            $tipsQuery->where('sub_city_id', $user->sub_city_id);
+        }
+
+        $tips = $tipsQuery->get()->map(fn($t) => [
+            'id'             => $t->id,
+            'type'           => 'urgent_tip',
+            'title'          => 'አስቸኳይ ጥቆማ: ' . ($t->violation_type ?? 'የደንብ ጥሰት'),
+            'location'       => $t->violation_location,
+            'urgency'        => $t->urgency_level,
+            'date'           => $t->reported_date?->toDateString(),
+            'sub_city_name'  => $t->subCity?->name_am,
+            'woreda_name'    => $t->woreda?->name_am,
+        ]);
+
+        // 2. High-priority complaints in user's jurisdiction
+        $complaintsQuery = \App\Models\Complaint::where('status', 'pending')
+            ->whereIn('priority', ['high', 'urgent'])
+            ->with(['subCity:id,name_am', 'woreda:id,name_am'])
+            ->latest()
+            ->limit(10);
+
+        if ($user && $user->woreda_id) {
+            $complaintsQuery->where('woreda_id', $user->woreda_id);
+        } elseif ($user && $user->sub_city_id) {
+            $complaintsQuery->where('sub_city_id', $user->sub_city_id);
+        }
+
+        $complaints = $complaintsQuery->get()->map(fn($c) => [
+            'id'            => $c->id,
+            'type'          => 'pending_complaint',
+            'ticket_number' => $c->ticket_number,
+            'title'         => 'አዲስ አቤቱታ: ' . ($c->subject ?? $c->complaint_type),
+            'location'      => $c->incident_location,
+            'priority'      => $c->priority,
+            'date'          => $c->created_at?->toDateString(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'total_alerts' => $tips->count() + $complaints->count(),
+                'tips'         => $tips,
+                'complaints'   => $complaints,
+                'checked_at'   => now()->toIso8601String(),
+            ],
+        ]);
+    }
 }

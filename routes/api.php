@@ -20,6 +20,7 @@ Route::prefix('v1')->group(function () {
         // Complaints
         Route::post('/complaints', [\App\Http\Controllers\Api\V1\Portal\ComplaintApiController::class, 'store'])->name('api.v1.portal.complaints.store');
         Route::get('/complaints/{ticket}', [\App\Http\Controllers\Api\V1\Portal\ComplaintApiController::class, 'show'])->name('api.v1.portal.complaints.show');
+        Route::get('/complaints/{ticket}/live', [\App\Http\Controllers\Api\V1\Portal\ComplaintApiController::class, 'live'])->name('api.v1.portal.complaints.live');
         
         // Tips
         Route::post('/tips', [\App\Http\Controllers\Api\V1\Portal\TipApiController::class, 'store'])->name('api.v1.portal.tips.store');
@@ -43,6 +44,7 @@ Route::prefix('v1')->group(function () {
     // ── Authenticated Field Operations Endpoints ──
     Route::middleware(['auth:sanctum'])->prefix('field')->group(function () {
         Route::get('/master-data', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'masterData'])->name('api.v1.field.master-data');
+        Route::get('/alerts', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'alerts'])->name('api.v1.field.alerts');
         Route::post('/sync', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'sync'])->name('api.v1.field.sync');
         Route::post('/attachments', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'uploadAttachment'])->name('api.v1.field.attachments');
         Route::get('/my-engagements', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'myEngagements'])->name('api.v1.field.my-engagements');
