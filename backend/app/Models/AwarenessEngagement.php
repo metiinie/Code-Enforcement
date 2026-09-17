@@ -66,7 +66,7 @@ class AwarenessEngagement extends Model
     // Block-level scope — Paramilitary sees only their woreda
     public function scopeForUser($q, User $user)
     {
-        if ($user->hasRole('paramilitary')) {
+        if ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             return $q->where('created_by', $user->id);
         }
         if ($user->hasRole('woreda_coordinator')) {

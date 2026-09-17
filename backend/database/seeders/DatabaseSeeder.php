@@ -49,10 +49,10 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Officer Test',
                 'username' => 'officer_test',
-                'password' => bcrypt('password'),
+                'password' => bcrypt('123456'),
             ]
         );
-        $officerUser->syncRoles(['officer']);
+        $officerUser->syncRoles(['field_officer']);
 
         // Seed shift types (Morning, Afternoon, Night). Run after migrations.
         $this->call(ShiftsSeeder::class);

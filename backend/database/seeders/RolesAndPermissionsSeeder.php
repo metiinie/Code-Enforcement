@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Facades\Hash;
 
 class RolesAndPermissionsSeeder extends Seeder
@@ -13,45 +14,61 @@ class RolesAndPermissionsSeeder extends Seeder
     public function run(): void
     {
         // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Create Permissions
+        // 1. Define all application permissions
         $permissions = [
-            // Existing
+            // System Administration
             'manage_users',
             'manage_roles',
+            'manage_settings',
+
+            // Campaigns (Information & Awareness)
+            'create_campaigns',
+            'view_campaigns',
+            'edit_campaigns',
+            'delete_campaigns',
+
+            // Awareness Engagement Logs
+            'create_engagements',
+            'view_engagements',
+            'edit_engagements',
+            'delete_engagements',
+            'approve_engagements',
+            'reject_engagements',
+            'verify_tips',
+
+            // Complaints & Grievances
             'view_complaints',
             'manage_complaints',
+            'delete_complaints',
             'assign_cases',
+
+            // Whistleblowing & Hotline Intake
             'report_tips',
             'create_call_tips',
             'view_own_call_tips',
             'review_supervisor_call_tips',
             'review_director_call_tips',
-            'manage_sub_city_call_tips',
-            'manage_woreda_call_tips',
             'manage_call_tip_workflow',
+
+            // Violations, Sanctions & Assets
+            'create_violation_records',
+            'view_violation_records',
+            'edit_violation_records',
+            'issue_penalty_receipts',
+            'issue_warning_letters',
+            'seize_assets',
+            'verify_violations',
+            'manage_violators',
+            'manage_penalty_schedules',
+            'manage_confiscated_assets',
+            'track_payments',
+            'escalate_to_court',
+            'escalate_to_task_force',
             'manage_penalty_action',
-            'view_reports',
-            'manage_inventory',
 
-            // Penalty & Action – granular
-            'create_violation_records',       // officer: record violations on the street
-            'view_violation_records',         // view violation records
-            'edit_violation_records',         // edit/update violation records
-            'issue_penalty_receipts',         // officer: issue penalty receipts to violators
-            'issue_warning_letters',          // officer: issue 3-day and 24-hour warnings
-            'seize_assets',                   // officer: confiscate assets from violators
-            'verify_violations',              // supervisor: verify/approve violation records
-            'manage_violators',               // register and manage violator records
-            'manage_penalty_schedules',       // admin: configure tariff levels and violation types
-            'manage_confiscated_assets',      // manage full asset lifecycle (handover, estimate, transfer, sell, dispose)
-            'track_payments',                 // track penalty payment status, escalate to court
-            'escalate_to_court',              // file court cases for non-payment
-            'escalate_to_task_force',         // escalate warning letters to task force for demolition
-            'view_sub_city_violations',       // sub-city officer: view violations in their sub-city
-
-            // Shift Management
+            // Paramilitary Shift & Attendance
             'view_shifts',
             'manage_shifts',
             'assign_shifts',
@@ -62,31 +79,83 @@ class RolesAndPermissionsSeeder extends Seeder
             'approve_shift_swap',
             'submit_shift_report',
             'view_shift_reports',
+
+            // Logistics & Inventory
+            'manage_inventory',
+
+            // Reports & Observability
+            'view_reports',
+            'view_all_reports',
         ];
 
         foreach ($permissions as $permission) {
-            Permission::findOrCreate($permission);
+            Permission::findOrCreate($permission, 'web');
         }
 
-        // Create Roles and assign permissions
-        $roleAdmin = Role::findOrCreate('admin');
-        $roleAdmin->givePermissionTo(Permission::all());
+        // 2. Create the 8 Core Target Roles
+        $superAdmin = Role::findOrCreate('super_admin', 'web');
+        $superAdmin->syncPermissions(Permission::all());
 
-        $roleSupervisor = Role::findOrCreate('supervisor');
-        $roleSupervisor->givePermissionTo([
+        $admin = Role::findOrCreate('admin', 'web');
+        $admin->syncPermissions([
+            'manage_users',
+            'manage_settings',
+            'create_campaigns',
+            'view_campaigns',
+            'edit_campaigns',
+            'delete_campaigns',
+            'view_engagements',
+            'delete_engagements',
+            'view_reports',
+            'view_all_reports',
+            'view_complaints',
+            'manage_complaints',
+            'delete_complaints',
+            'assign_cases',
+            'manage_penalty_schedules',
+            'manage_inventory',
+        ]);
+
+        $callCenterAgent = Role::findOrCreate('call_center_agent', 'web');
+        $callCenterAgent->syncPermissions([
+            'create_call_tips',
+            'view_own_call_tips',
+        ]);
+
+        $callCenterManager = Role::findOrCreate('call_center_manager', 'web');
+        $callCenterManager->syncPermissions([
+            'create_call_tips',
+            'view_own_call_tips',
+            'review_director_call_tips',
+            'review_supervisor_call_tips',
+            'manage_call_tip_workflow',
+        ]);
+
+        $woredaCoordinator = Role::findOrCreate('woreda_coordinator', 'web');
+        $woredaCoordinator->syncPermissions([
+            'view_campaigns',
+            'create_engagements',
+            'view_engagements',
+            'edit_engagements',
+            'delete_engagements',
+            'approve_engagements',
+            'reject_engagements',
+            'verify_tips',
+            'view_reports',
+        ]);
+
+        $supervisor = Role::findOrCreate('supervisor', 'web');
+        $supervisor->syncPermissions([
             'view_complaints',
             'manage_complaints',
             'assign_cases',
             'view_reports',
-            'review_supervisor_call_tips',
-            // Shift management – supervisors oversee but don't override locks.
             'view_shifts',
             'assign_shifts',
             'view_attendance',
             'verify_attendance',
             'approve_shift_swap',
             'view_shift_reports',
-            // Penalty & Action – supervisors verify, escalate, and manage assets.
             'view_violation_records',
             'edit_violation_records',
             'verify_violations',
@@ -97,37 +166,25 @@ class RolesAndPermissionsSeeder extends Seeder
             'escalate_to_task_force',
         ]);
 
-        $roleOfficer = Role::findOrCreate('officer');
-        $roleOfficer->givePermissionTo([
+        $fieldOfficer = Role::findOrCreate('field_officer', 'web');
+        $fieldOfficer->syncPermissions([
+            'view_campaigns',
+            'create_engagements',
+            'view_engagements',
+            'edit_engagements',
             'view_complaints',
             'manage_complaints',
-            // Shift management – front-line officers record attendance & reports.
             'view_shifts',
             'manage_attendance',
             'submit_shift_report',
-            // Penalty & Action – officers detect violations and take action on the street.
             'create_violation_records',
             'view_violation_records',
-            'issue_penalty_receipts',
             'issue_warning_letters',
-            'seize_assets',
             'manage_violators',
         ]);
 
-        $callRecordOfficer = Role::findOrCreate('call_record_officer');
-        $callRecordOfficer->givePermissionTo(['create_call_tips', 'view_own_call_tips']);
-
-        $callCenterDirector = Role::findOrCreate('call_center_director');
-        $callCenterDirector->givePermissionTo(['review_director_call_tips']);
-
-        $subCityOfficer = Role::findOrCreate('sub_city_officer');
-        $subCityOfficer->givePermissionTo(['manage_sub_city_call_tips']);
-
-        $woredaOfficer = Role::findOrCreate('woreda_officer');
-        $woredaOfficer->givePermissionTo(['manage_woreda_call_tips']);
-
-        $penaltyActionOfficer = Role::findOrCreate('penalty_action_officer');
-        $penaltyActionOfficer->givePermissionTo([
+        $enforcementOfficer = Role::findOrCreate('enforcement_officer', 'web');
+        $enforcementOfficer->syncPermissions([
             'manage_penalty_action',
             'create_violation_records',
             'view_violation_records',
@@ -142,29 +199,93 @@ class RolesAndPermissionsSeeder extends Seeder
             'escalate_to_task_force',
         ]);
 
-        $subCityOfficer = Role::findOrCreate('sub_city_officer');
-        // sub_city_officer already exists — add penalty permissions scoped to sub-city
-        $subCityOfficer->givePermissionTo(array_merge(
-            $subCityOfficer->permissions->pluck('name')->toArray(),
+        // 3. Seed Default Demo Users with @gmail.com and password "123456"
+        $demoUsers = [
             [
-                'view_violation_records',
-                'view_sub_city_violations',
-                'manage_confiscated_assets',
-                'track_payments',
-            ]
-        ));
-
-        // Create Super Admin User
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@aalea.gov.et'],
+                'name'     => 'Super Admin',
+                'email'    => 'superadmin@gmail.com',
+                'username' => 'superadmin',
+                'password' => '123456',
+                'role'     => 'super_admin',
+            ],
             [
-                'name' => 'Super Admin',
-                'username' => 'Super Admin',
-                'password' => Hash::make('admin123'),
-            ]
-        );
-        $admin->assignRole($roleAdmin);
+                'name'     => 'City Admin',
+                'email'    => 'admin@gmail.com',
+                'username' => 'admin',
+                'password' => '123456',
+                'role'     => 'admin',
+            ],
+            [
+                'name'     => 'Call Center Agent',
+                'email'    => 'callcenter.agent@gmail.com',
+                'username' => 'callcenter.agent',
+                'password' => '123456',
+                'role'     => 'call_center_agent',
+            ],
+            [
+                'name'     => 'Call Center Manager',
+                'email'    => 'callcenter.manager@gmail.com',
+                'username' => 'callcenter.manager',
+                'password' => '123456',
+                'role'     => 'call_center_manager',
+            ],
+            [
+                'name'        => 'Woreda Coordinator',
+                'email'       => 'coordinator@gmail.com',
+                'username'    => 'coordinator',
+                'password'    => '123456',
+                'role'        => 'woreda_coordinator',
+                'sub_city_id' => 4,
+                'woreda_id'   => 36,
+            ],
+            [
+                'name'        => 'Operations Supervisor',
+                'email'       => 'supervisor@gmail.com',
+                'username'    => 'supervisor',
+                'password'    => '123456',
+                'role'        => 'supervisor',
+                'sub_city_id' => 4,
+                'woreda_id'   => 36,
+            ],
+            [
+                'name'        => 'Field Patrol Officer',
+                'email'       => 'field.officer@gmail.com',
+                'username'    => 'field.officer',
+                'password'    => '123456',
+                'role'        => 'field_officer',
+                'sub_city_id' => 4,
+                'woreda_id'   => 36,
+            ],
+            [
+                'name'        => 'Enforcement & Seizures Officer',
+                'email'       => 'enforcement.officer@gmail.com',
+                'username'    => 'enforcement.officer',
+                'password'    => '123456',
+                'role'        => 'enforcement_officer',
+                'sub_city_id' => 4,
+                'woreda_id'   => 36,
+            ],
+        ];
 
-        echo "RBAC Seeded successfully! Login: admin@aalea.gov.et / admin123\n";
+        foreach ($demoUsers as $data) {
+            $user = User::updateOrCreate(
+                ['email' => $data['email']],
+                [
+                    'name'        => $data['name'],
+                    'username'    => $data['username'],
+                    'password'    => Hash::make($data['password']),
+                    'sub_city_id' => $data['sub_city_id'] ?? null,
+                    'woreda_id'   => $data['woreda_id'] ?? null,
+                ]
+            );
+
+            $user->syncRoles([$data['role']]);
+        }
+
+        // Clean up legacy roles if they still linger in memory/cache
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        echo "✅ 8 Core Roles & Permissions Seeded Successfully!\n";
+        echo "   All demo accounts seeded with password: '123456'\n";
     }
 }

@@ -58,7 +58,7 @@ class AttendanceResource extends Resource
         }
 
         // Officers should only ever see their own attendance.
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'officer', 'enforcement_officer'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             return $employee
@@ -75,7 +75,7 @@ class AttendanceResource extends Resource
             }
 
             return $query->whereHas('employee', function (Builder $employeeQuery) use ($supervisor) {
-                $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
+                $employeeQuery->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
 
                 if ($supervisor->woreda_id) {
                     $employeeQuery->where('woreda_id', $supervisor->woreda_id);

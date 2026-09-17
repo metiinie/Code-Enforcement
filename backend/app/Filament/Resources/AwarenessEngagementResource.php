@@ -57,12 +57,12 @@ class AwarenessEngagementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'paramilitary']);
+        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer', 'paramilitary']);
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasRole('paramilitary');
+        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary']);
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
