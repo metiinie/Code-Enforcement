@@ -9,8 +9,14 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class EmployeeUniformStatsWidget extends BaseWidget
 {
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
     protected int | array | null $columns = 4;
+
+    public static function canView(): bool
+    {
+        return false;
+    }
     protected function getStats(): array
     {
         $activeEmployees = Employee::active()->count();

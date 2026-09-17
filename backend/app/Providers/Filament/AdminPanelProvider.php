@@ -6,14 +6,17 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
+use App\Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use App\Filament\Widgets\AwarenessStatsOverview;
 use App\Filament\Widgets\LatestEngagementsWidget;
+use App\Filament\Widgets\OfficerActionSummaryWidget;
+use App\Filament\Widgets\ViolationHeatmapWidget;
+use App\Filament\Widgets\EngagementByTypeChart;
+use App\Widgets\CaseManagementWidget;
 
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -47,14 +50,14 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
                 \App\Intelligence\AwarenessLogAnalytic::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AwarenessStatsOverview::class,
-                LatestEngagementsWidget::class,
-                \App\Intelligence\StrategyEfficiencyVisual::class,
-                \App\Widgets\CaseManagementWidget::class,
                 AccountWidget::class,
-                FilamentInfoWidget::class,
+                AwarenessStatsOverview::class,
+                CaseManagementWidget::class,
+                OfficerActionSummaryWidget::class,
+                ViolationHeatmapWidget::class,
+                EngagementByTypeChart::class,
+                LatestEngagementsWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

@@ -4,8 +4,9 @@ use App\Models\AwarenessEngagement;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 class StrategyEfficiencyVisual extends ChartWidget {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected ?string $heading = "Strategy Efficiency";
+    public static function canView(): bool { return false; }
     protected function getData(): array {
         $user = auth()->user();
         $query = AwarenessEngagement::where("status", "approved");

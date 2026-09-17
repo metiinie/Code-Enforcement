@@ -8,7 +8,13 @@ use Filament\Widgets\Widget;
 class CaseManagementWidget extends Widget
 {
     protected string $view = 'filament.widgets.case-management';
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
+    protected int | string | array $columnSpan = 'full';
+
+    public static function canView(): bool
+    {
+        return auth()->check();
+    }
 
     protected function getCounts(): array
     {

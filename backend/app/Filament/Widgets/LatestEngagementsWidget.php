@@ -9,9 +9,14 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class LatestEngagementsWidget extends BaseWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 'full';
+
+    public static function canView(): bool
+    {
+        return auth()->check();
+    }
 
     public function table(Table $table): Table
     {
@@ -21,10 +26,14 @@ class LatestEngagementsWidget extends BaseWidget
 
         if ($user->hasRole('admin')) {
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-            $query->where('sub_city_id', $subCityId);
+            if ($subCityId) {
+                $query->where('sub_city_id', $subCityId);
+            }
         } elseif ($user->hasRole('woreda_coordinator')) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-            $query->where('woreda_id', $woredaId);
+            if ($woredaId) {
+                $query->where('woreda_id', $woredaId);
+            }
         } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             $query->where('created_by', $user->id);
         }

@@ -11,9 +11,15 @@ use Illuminate\Database\Eloquent\Builder;
 
 class UniformDistributionStats extends BaseWidget
 {
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
     protected int | array | null $columns = 4;
     use InteractsWithPageTable;
+
+    public static function canView(): bool
+    {
+        return false;
+    }
 
     protected static string $resource = ListUniformDistributions::class;
 

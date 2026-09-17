@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\DB;
 
 class UniformSizeDistributionChart extends ChartWidget
 {
+    protected static bool $isLazy = false;
+
+    public static function canView(): bool
+    {
+        return false;
+    }
+
     public function getHeading(): string
     {
         return 'Employee Size Distribution';

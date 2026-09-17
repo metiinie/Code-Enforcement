@@ -3,6 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Support\Filament\PanelAccess;
+use App\Filament\Widgets\AwarenessStatsOverview;
+use App\Filament\Widgets\EngagementByTypeChart;
+use App\Filament\Widgets\LatestEngagementsWidget;
+use App\Filament\Widgets\OfficerActionSummaryWidget;
+use App\Filament\Widgets\ViolationHeatmapWidget;
 use App\Widgets\CaseManagementWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
@@ -17,35 +22,29 @@ class Dashboard extends BaseDashboard
         $user = PanelAccess::user();
 
         if (! $user) {
-            return 'Dashboard';
+            return 'ዳሽቦርድ';
         }
 
         if (PanelAccess::hasRole('admin')) {
-            return 'Admin Dashboard';
+            return 'የአስተዳዳሪ ዳሽቦርድ (Admin Dashboard)';
         }
 
         if (PanelAccess::hasRole('supervisor')) {
-            return 'Supervisor Dashboard';
+            return 'የተቆጣጣሪ ዳሽቦርድ (Supervisor Dashboard)';
         }
 
         if (PanelAccess::hasRole('officer')) {
-            return 'Officer Dashboard';
+            return 'የደንብ አስከባሪ ዳሽቦርድ (Officer Dashboard)';
         }
 
         $role = $user->getRoleNames()->first();
 
-        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' Dashboard' : 'Dashboard';
+        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' Dashboard' : 'ዳሽቦርድ';
     }
 
     public function getSubheading(): ?string
     {
-        $user = PanelAccess::user();
-
-        if (! $user) {
-            return null;
-        }
-
-        return 'Only features allowed for your role are shown in the sidebar and dashboard.';
+        return 'የተቀናጀ የደንብ ማስከበር ባለስልጣን አስተዳደር መቆጣጠሪያ ማዕከል';
     }
 
     public function getWidgets(): array
@@ -54,8 +53,28 @@ class Dashboard extends BaseDashboard
             AccountWidget::class,
         ];
 
+        if (AwarenessStatsOverview::canView()) {
+            $widgets[] = AwarenessStatsOverview::class;
+        }
+
         if (CaseManagementWidget::canView()) {
             $widgets[] = CaseManagementWidget::class;
+        }
+
+        if (OfficerActionSummaryWidget::canView()) {
+            $widgets[] = OfficerActionSummaryWidget::class;
+        }
+
+        if (ViolationHeatmapWidget::canView()) {
+            $widgets[] = ViolationHeatmapWidget::class;
+        }
+
+        if (EngagementByTypeChart::canView()) {
+            $widgets[] = EngagementByTypeChart::class;
+        }
+
+        if (LatestEngagementsWidget::canView()) {
+            $widgets[] = LatestEngagementsWidget::class;
         }
 
         return $widgets;
@@ -63,6 +82,9 @@ class Dashboard extends BaseDashboard
 
     public function getColumns(): int | array
     {
-        return 1;
+        return [
+            'md' => 2,
+            'xl' => 2,
+        ];
     }
 }

@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class ViolationHeatmapWidget extends ChartWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected ?string $heading = 'Violations Addressed (የተዳሰሱ ጥሰቶች)';
     protected static ?int $sort = 3;
     protected int | string | array $columnSpan = 1;
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator', 'officer', 'field_officer', 'enforcement_officer']);
+        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'supervisor', 'woreda_coordinator', 'officer', 'field_officer', 'enforcement_officer']);
     }
 
     protected function getData(): array
@@ -35,10 +35,14 @@ class ViolationHeatmapWidget extends ChartWidget
 
             if ($user?->hasRole('admin')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                $query->where('sub_city_id', $subCityId);
+                if ($subCityId) {
+                    $query->where('sub_city_id', $subCityId);
+                }
             } elseif ($user?->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                $query->where('woreda_id', $woredaId);
+                if ($woredaId) {
+                    $query->where('woreda_id', $woredaId);
+                }
             }
 
             $data = $query->get()->sortByDesc('total');

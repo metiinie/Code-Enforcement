@@ -9,7 +9,13 @@ use Filament\Tables\Table;
 
 class RecentUniformDistributionsTable extends TableWidget
 {
+    protected static bool $isLazy = false;
     protected static ?string $heading = 'Recent Paramilitary Uniform Distributions';
+
+    public static function canView(): bool
+    {
+        return false;
+    }
 
     public function table(Table $table): Table
     {

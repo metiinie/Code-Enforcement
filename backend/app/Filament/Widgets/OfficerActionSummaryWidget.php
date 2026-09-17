@@ -9,14 +9,14 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class OfficerActionSummaryWidget extends BaseWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
     protected int | array | null $columns = 4;
     protected static ?int $sort = 5;
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'officer', 'field_officer', 'enforcement_officer']);
+        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'supervisor', 'officer', 'field_officer', 'enforcement_officer']);
     }
 
     protected function getStats(): array
@@ -34,10 +34,14 @@ class OfficerActionSummaryWidget extends BaseWidget
 
             if ($user?->hasRole('admin')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                $tipQuery->where('sub_city_id', $subCityId);
+                if ($subCityId) {
+                    $tipQuery->where('sub_city_id', $subCityId);
+                }
             } elseif ($user?->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                $tipQuery->where('woreda_id', $woredaId);
+                if ($woredaId) {
+                    $tipQuery->where('woreda_id', $woredaId);
+                }
             } elseif ($user?->hasAnyRole(['field_officer', 'officer', 'enforcement_officer'])) {
                 // Enforcement officers see tips in their assigned jurisdiction
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);

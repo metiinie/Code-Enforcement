@@ -10,14 +10,17 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class AwarenessStatsOverview extends BaseWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
     protected int | array | null $columns = 4;
     protected static ?int $sort = 1;
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator', 'paramilitary']);
+        return auth()->check() && auth()->user()->hasAnyRole([
+            'super_admin', 'admin', 'woreda_coordinator', 'paramilitary',
+            'supervisor', 'officer', 'field_officer', 'enforcement_officer'
+        ]);
     }
 
     protected function getStats(): array
@@ -30,10 +33,14 @@ class AwarenessStatsOverview extends BaseWidget
             $campaignQuery = \App\Models\Campaign::active();
             if ($user->hasRole('admin')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                $campaignQuery->where('sub_city_id', $subCityId);
+                if ($subCityId) {
+                    $campaignQuery->where('sub_city_id', $subCityId);
+                }
             } elseif ($user->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                $campaignQuery->where('woreda_id', $woredaId);
+                if ($woredaId) {
+                    $campaignQuery->where('woreda_id', $woredaId);
+                }
             }
             $campaignCount = $campaignQuery->count();
 
@@ -41,10 +48,14 @@ class AwarenessStatsOverview extends BaseWidget
             $pendingQuery = AwarenessEngagement::where('status', 'submitted');
             if ($user->hasRole('admin')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                $pendingQuery->where('sub_city_id', $subCityId);
+                if ($subCityId) {
+                    $pendingQuery->where('sub_city_id', $subCityId);
+                }
             } elseif ($user->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                $pendingQuery->where('woreda_id', $woredaId);
+                if ($woredaId) {
+                    $pendingQuery->where('woreda_id', $woredaId);
+                }
             }
             $pendingApprovals = $pendingQuery->count();
 
@@ -52,10 +63,14 @@ class AwarenessStatsOverview extends BaseWidget
             $reachQuery = AwarenessEngagement::where('status', 'approved');
             if ($user->hasRole('admin')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                $reachQuery->where('sub_city_id', $subCityId);
+                if ($subCityId) {
+                    $reachQuery->where('sub_city_id', $subCityId);
+                }
             } elseif ($user->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                $reachQuery->where('woreda_id', $woredaId);
+                if ($woredaId) {
+                    $reachQuery->where('woreda_id', $woredaId);
+                }
             } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
                 $reachQuery->where('created_by', $user->id);
             }

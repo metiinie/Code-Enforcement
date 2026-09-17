@@ -8,14 +8,17 @@ use Illuminate\Support\Facades\DB;
 
 class EngagementByTypeChart extends ChartWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected ?string $heading = 'Engagement Strategies Used (የግንዛቤ አይነቶች)';
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 1;
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator']);
+        return auth()->check() && auth()->user()->hasAnyRole([
+            'super_admin', 'admin', 'woreda_coordinator',
+            'supervisor', 'officer', 'field_officer', 'enforcement_officer'
+        ]);
     }
 
     protected function getData(): array
