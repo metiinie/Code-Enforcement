@@ -16,6 +16,7 @@ export class ApiClient {
   private authToken: string | null = null;
   private readonly baseUrl: string;
 
+  constructor(config: ApiClientConfig = {}) {
     this.baseUrl =
       config.baseURL ||
       process.env.NEXT_PUBLIC_API_URL ||
