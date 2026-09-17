@@ -15,6 +15,14 @@ class WidgetCacheManager
     }
 
     /**
+     * Alias for getVersion.
+     */
+    public static function version(string $group): int
+    {
+        return self::getVersion($group);
+    }
+
+    /**
      * Invalidate one or more widget cache groups by bumping generation.
      */
     public static function invalidate(string ...$groups): void

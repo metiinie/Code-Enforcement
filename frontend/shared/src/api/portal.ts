@@ -9,6 +9,8 @@ import type {
   TipSubmissionResponse,
   TipStatusDetail,
   LiveComplaintTrackingResponse,
+  SystemHealthReport,
+  SystemMetricsReport,
 } from '../types/index.js';
 
 /**

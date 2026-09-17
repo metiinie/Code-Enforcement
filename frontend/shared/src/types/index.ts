@@ -63,6 +63,65 @@ export interface LiveComplaintTrackingResponse {
   data?: LiveComplaintTrackingData;
 }
 
+// System Health & Observability
+export interface SystemCheckDetail {
+  status: 'ok' | 'degraded' | 'failed';
+  latency_ms?: number;
+  driver?: string;
+  error?: string;
+  [key: string]: unknown;
+}
+
+export interface SystemHealthReport {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  timestamp: string;
+  environment: string;
+  checks: {
+    database: SystemCheckDetail;
+    cache: SystemCheckDetail;
+    storage: SystemCheckDetail;
+    queue: SystemCheckDetail;
+  };
+  system: {
+    php_version: string;
+    laravel_version: string;
+    memory_usage_mb: number;
+    memory_peak_mb: number;
+    server_timezone: string;
+  };
+}
+
+export interface SystemMetricsReport {
+  timestamp: string;
+  complaints: {
+    total: number;
+    by_status?: Record<string, number>;
+    by_priority?: Record<string, number>;
+  };
+  tips: {
+    total: number;
+    by_status?: Record<string, number>;
+    by_urgency?: Record<string, number>;
+    volunteer_tips_total?: number;
+  };
+  engagements: {
+    total: number;
+    total_headcount: number;
+    by_type?: Record<string, number>;
+  };
+  enforcement: Record<string, unknown>;
+  sms: {
+    total: number;
+    by_status?: Record<string, number>;
+  };
+  cache_tokens: Record<string, number>;
+  performance: {
+    memory_usage_mb: number;
+    memory_peak_mb: number;
+  };
+}
+
 export * from './auth.js';
+
 
 

@@ -12,6 +12,9 @@ use App\Http\Controllers\Api\MasterDataController;
 */
 
 Route::prefix('v1')->group(function () {
+    // ── Observability & Health Monitoring ──
+    Route::get('/health', [\App\Http\Controllers\Api\V1\Observability\ObservabilityController::class, 'health'])->name('api.v1.health');
+    Route::get('/metrics', [\App\Http\Controllers\Api\V1\Observability\ObservabilityController::class, 'metrics'])->name('api.v1.metrics');
 
     // ── Public Citizen Portal Endpoints ──
     Route::prefix('portal')->group(function () {
