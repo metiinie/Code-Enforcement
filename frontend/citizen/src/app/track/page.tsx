@@ -29,10 +29,11 @@ function TrackContent() {
     }
 
     setIsLiveActive(true);
+    const ticketNumber = complaintData.ticket_number;
     const interval = setInterval(async () => {
       try {
         const checkSince = complaintData.updated_at || complaintData.created_at || new Date().toISOString();
-        const liveRes = await portalApi.getLiveComplaintStatus(complaintData.ticket_number, checkSince);
+        const liveRes = await portalApi.getLiveComplaintStatus(ticketNumber, checkSince);
         setLastLiveCheck(new Date().toLocaleTimeString());
 
         if (liveRes.success && !liveRes.not_modified && liveRes.data) {
