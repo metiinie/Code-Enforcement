@@ -18,6 +18,10 @@ class DatabaseSeeder extends Seeder
     {
         // Make sure roles & permissions exist.
         $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(ModuleOneRolesSeeder::class);
+
+        // Seed municipal site settings.
+        $this->call(SiteSettingSeeder::class);
 
         // Create test users for main roles.
         $adminUser = User::updateOrCreate(

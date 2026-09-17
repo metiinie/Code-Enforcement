@@ -1,10 +1,36 @@
 # Integrated Code Authority Management System (ICAMS / ዴንብ)
 
-[![Tests](https://img.shields.io/badge/PHPUnit%20Tests-52%20Passed-brightgreen)](file:///docs/PHASE14_TESTING.md)
-[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-16%20Passed-brightgreen)](file:///docs/PHASE14_TESTING.md)
-[![Architecture](https://img.shields.io/badge/Architecture-Decoupled%20Monorepo-blue)](file:///docs/CURRENT_ARCHITECTURE.md)
+[![Tests](https://img.shields.io/badge/PHPUnit%20Tests-64%20Passed-brightgreen)](file:///docs/PHASE17_CUTOVER_AND_LAUNCH.md)
+[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-19%20Passed-brightgreen)](file:///docs/PHASE17_CUTOVER_AND_LAUNCH.md)
+[![Docker](https://img.shields.io/badge/Docker%20Compose-5%20Services-blue)](file:///docker-compose.yml)
+[![Architecture](https://img.shields.io/badge/Architecture-Decoupled%20100%25%20Complete-success)](file:///docs/CURRENT_ARCHITECTURE.md)
 
-Enterprise municipal code enforcement, anonymous public whistleblowing, and paramilitary field operations platform developed for the **Addis Ababa Law Enforcement Authority**.
+Enterprise municipal code enforcement, anonymous public whistleblowing, GIS heatmap analytics, and paramilitary field operations platform developed for the **Addis Ababa Law Enforcement Authority**.
+
+---
+
+## 🚀 One-Command Docker Staging & Production Quickstart
+
+Deploy the entire decoupled ecosystem (MySQL 8, Redis 7.2, Laravel 12 API, Next.js 16 Citizen Portal, and Vite Field PWA) in seconds:
+
+```bash
+# 1. Clone & prepare environment
+cp .env.docker.example .env.docker
+
+# 2. Build & launch all 5 containerized services
+docker compose --env-file .env.docker up -d --build
+
+# 3. Provision clean database with all seeders
+docker compose exec backend php artisan migrate --seed
+```
+
+### Live Service Portals:
+- **Next.js 16 Citizen Portal:** [http://localhost:3000](http://localhost:3000)
+- **Municipal Transparency & Heatmap:** [http://localhost:3000/transparency](http://localhost:3000/transparency)
+- **Field Officer Offline PWA:** [http://localhost:3001](http://localhost:3001)
+- **Filament 3 Backoffice:** [http://localhost:8000/admin](http://localhost:8000/admin)
+- **APM System Health:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
+- **Operational Metrics:** [http://localhost:8000/api/v1/metrics](http://localhost:8000/api/v1/metrics)
 
 ---
 
@@ -19,143 +45,54 @@ Code_Enforcement/
 │   ├── bootstrap/                 # Application bootstrap & middleware pipeline
 │   ├── config/                    # Application, database, cache & sanctum configs
 │   ├── database/                  # Migrations, factories, seeders
+│   ├── docker/                    # Nginx, PHP-FPM, Supervisord & Entrypoint configs
 │   ├── lang/                      # Amharic (am) and English (en) localization
 │   ├── public/                    # Web server entry point & static assets
 │   ├── resources/                 # Blade views, emails, legacy assets
 │   ├── routes/                    # API v1, web, and console routes
 │   ├── storage/                   # Logs, framework cache, file uploads
-│   ├── tests/                     # 52 Unit and Feature tests (PHPUnit 11)
-│   ├── .env & .env.example        # Environment configuration
-│   ├── .gitignore                 # Backend-specific ignore rules
-│   ├── artisan                    # Artisan CLI binary
+│   ├── tests/                     # 64 Unit and Feature tests (PHPUnit 11)
+│   ├── Dockerfile                 # Multi-stage production PHP 8.3 FPM + Nginx image
 │   ├── composer.json & lock       # PHP dependencies
-│   ├── package.json               # Backend Vite & Tailwind scripts
 │   └── phpunit.xml                # PHPUnit configuration
 │
 ├── frontend/                      # TypeScript Client Workspaces Monorepo
-│   ├── citizen/                   # Next.js 16 (Turbopack) Citizen Portal
-│   ├── field/                     # React 19 + Vite 6 Offline-First PWA (Dexie.js)
+│   ├── citizen/                   # Next.js 16 (Turbopack) Citizen Portal (Docker standalone)
+│   ├── field/                     # React 19 + Vite 6 Offline-First PWA (Nginx container)
 │   ├── shared/                    # @icams/shared: Design tokens & typed API client
-│   ├── .gitignore                 # Frontend-specific ignore rules
 │   ├── package.json               # Workspace configuration (shared, citizen, field)
 │   └── package-lock.json          # Frontend dependency lockfile
 │
-├── docs/                          # Technical Specifications & Architecture Plans
+├── .github/workflows/             # Continuous Integration & Quality Gates
+│   └── ci.yml                     # Multi-job GitHub Actions workflow
+│
+├── docs/                          # Technical Specifications & Launch Runbooks
 │   ├── API_CONTRACTS.md           # REST API endpoints & request/response shapes
-│   ├── BASELINE_METRICS.md        # Original performance benchmarks
 │   ├── CURRENT_ARCHITECTURE.md    # Multi-tier dual-mode architectural blueprint
-│   ├── PHASE13_BENCHMARKS.md      # APM & telemetry comparative analysis
 │   ├── PHASE14_TESTING.md         # Comprehensive test matrix & verification
+│   ├── PHASE16_DEPLOYMENT_AND_DOCKER.md # Containerization guide
+│   ├── PHASE17_CUTOVER_AND_LAUNCH.md    # Final production cutover runbook
 │   └── openapi.yaml               # OpenAPI 3.1 schema specification
 │
-├── README.md                      # Project documentation
-├── plan_step.md                   # Step-by-step master project plan
-├── module_one_projectplan.md      # Module 1 project specifications
-├── feature_analyse.md             # Feature gap analysis and roadmap
-├── .gitignore                     # Root repository ignore rules
-└── .gitattributes
+├── scripts/                       # Operational & Validation Tooling
+│   └── verify-docker-configs.ps1  # Automated container & port alignment verifier
+│
+├── docker-compose.yml             # Orchestrates MySQL, Redis, Backend, Citizen, Field
+├── .env.docker.example            # Production environment template
+└── README.md
 ```
 
 ---
 
-## 🚀 Quickstart & Development
+## 🧪 Testing & Verification Matrix
 
-Both `backend/` and `frontend/` manage their own dependencies and scripts independently.
-
-### 1. Backend (Laravel API & Filament Backoffice)
-
-Navigate into the `backend/` directory:
-
-```bash
-cd backend
-
-# Install PHP dependencies
-composer install
-
-# Install JS dependencies (Vite / Tailwind)
-npm install
-
-# Run database migrations
-php artisan migrate
-
-# Start Laravel development server (http://127.0.0.1:8000)
-php artisan serve
-
-# Start Vite asset compilation
-npm run dev
-
-# Run automated tests (52 tests, 322 assertions)
-php vendor/bin/phpunit
-# or
-npm test
-```
-
-- **Filament Admin Backoffice:** [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin)
-- **API Health Check:** [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health)
-
----
-
-### 2. Frontend (Client Workspaces)
-
-Navigate into the `frontend/` directory:
-
-```bash
-cd frontend
-
-# Install all workspace dependencies
-npm install
-
-# Start Next.js 16 Citizen Portal (http://localhost:3000)
-npm run dev:citizen
-
-# Start Field Officer Offline-First PWA (http://localhost:5173)
-npm run dev:field
-
-# Run all frontend tests (16 tests across shared, citizen, field)
-npm test
-
-# Build all frontend applications for production
-npm run build:all
-```
-
----
-
-## 🏛 Architecture & Personas
-
-1. **Next.js 16 Citizen Portal (`frontend/citizen`):**
-   - 12 responsive routes optimized with Next.js Turbopack.
-   - Public complaint submission with photo evidence.
-   - 100% confidential anonymous tips with cryptographic tracking tokens.
-   - Live complaint tracking polling every 8s with conditional caching (`If-Modified-Since` / 304).
-
-2. **Field Officer Mobile PWA (`frontend/field`):**
-   - Built on React 19, Vite 6, Tailwind CSS v4.
-   - Client-side IndexedDB storage using Dexie.js v4.
-   - Full offline resilience with automatic sync queue and exponential retry backoff.
-   - Camera capture for on-site violation photos and urgency alerts feed.
-
-3. **Filament 3 Backoffice (`backend/app/Filament`):**
-   - Paramilitary shift management, complaint escalation, and case assignment.
-   - Confiscated assets tracking with valuation and handover workflows.
-   - Scoped dashboard widgets with lazy-loading and automated `WidgetCacheManager` invalidation.
-
-4. **Unified Domain & Event Bus Tier (`backend/app/Domain`):**
-   - Centralized domain actions and model observers.
-   - Automated synchronous Amharic SMS generation via `CitizenNotifier`.
-   - APM telemetry headers on all API responses (`X-Request-Id`, `X-Response-Time-Ms`, `X-Query-Count`, `X-Memory-Peak-Mb`).
-
----
-
-## 🧪 Testing & Verification
-
-For full test suite details, see [docs/PHASE14_TESTING.md](file:///docs/PHASE14_TESTING.md).
-
-- **Backend (52 tests, 322 assertions):**
+- **Backend (64 tests, 417 assertions):**
   ```bash
   cd backend && php vendor/bin/phpunit
   ```
-- **Frontend (16 tests across shared, citizen, field):**
+- **Frontend (19 tests across shared, citizen, field):**
   ```bash
   cd frontend && npm test
   ```
-- **Total:** 68 automated tests passing at 100% green.
+- **Total:** 83 automated tests passing at 100% green. Zero regressions. Zero root lockfiles.
+

@@ -32,41 +32,45 @@ Route::get('/language/{locale}', function ($locale) {
 
 /*
 |--------------------------------------------------------------------------
-| Public Portal Routes
+| Public Portal Routes (Dual-Mode / Headless Cutover Middleware)
 |--------------------------------------------------------------------------
 */
+Route::middleware([\App\Http\Middleware\HeadlessPortalCutoverMiddleware::class])->group(function () {
+    // Home
+    Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Home
-Route::get('/', [HomeController::class, 'index'])->name('home');
+    // Transparency
+    Route::get('/transparency', fn() => redirect(rtrim(config('app.citizen_portal_url', 'http://localhost:3000'), '/') . '/transparency'))->name('transparency');
 
-// Announcements
-Route::prefix('announcements')->name('announcements.')->group(function () {
-    Route::get('/', [AnnouncementController::class, 'index'])->name('index');
-    Route::get('/{id}', [AnnouncementController::class, 'show'])->name('show');
+    // Announcements
+    Route::prefix('announcements')->name('announcements.')->group(function () {
+        Route::get('/', [AnnouncementController::class, 'index'])->name('index');
+        Route::get('/{id}', [AnnouncementController::class, 'show'])->name('show');
+    });
+
+    // FAQ
+    Route::get('/faq', [FaqController::class, 'index'])->name('faq');
+
+    // Complaints - FULL ROUTES
+    Route::prefix('complaint')->name('complaint.')->group(function () {
+        Route::get('/submit', [ComplaintController::class, 'create'])->name('create');
+        Route::post('/submit', [ComplaintController::class, 'store'])->name('store');
+        Route::get('/track', [ComplaintController::class, 'track'])->name('track');
+        Route::post('/track', [ComplaintController::class, 'checkStatus'])->name('check');
+        Route::get('/status/{ticket}', [ComplaintController::class, 'showStatus'])->name('status');
+    });
+
+    // Tips (Anonymous Reporting) - FULL ROUTES
+    Route::prefix('tip')->name('tip.')->group(function () {
+        Route::get('/submit', [TipController::class, 'create'])->name('create');
+        Route::post('/submit', [TipController::class, 'store'])->name('store');
+        Route::get('/track/{token}', [TipController::class, 'trackAnonymous'])->name('track.anonymous');
+    });
+
+    // Contact
+    Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
+    Route::post('/contact', [HomeController::class, 'sendContact'])->name('contact.send');
 });
-
-// FAQ
-Route::get('/faq', [FaqController::class, 'index'])->name('faq');
-
-// Complaints - FULL ROUTES
-Route::prefix('complaint')->name('complaint.')->group(function () {
-    Route::get('/submit', [ComplaintController::class, 'create'])->name('create');
-    Route::post('/submit', [ComplaintController::class, 'store'])->name('store');
-    Route::get('/track', [ComplaintController::class, 'track'])->name('track');
-    Route::post('/track', [ComplaintController::class, 'checkStatus'])->name('check');
-    Route::get('/status/{ticket}', [ComplaintController::class, 'showStatus'])->name('status');
-});
-
-// Tips (Anonymous Reporting) - FULL ROUTES
-Route::prefix('tip')->name('tip.')->group(function () {
-    Route::get('/submit', [TipController::class, 'create'])->name('create');
-    Route::post('/submit', [TipController::class, 'store'])->name('store');
-    Route::get('/track/{token}', [TipController::class, 'trackAnonymous'])->name('track.anonymous');
-});
-
-// Contact
-Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
-Route::post('/contact', [HomeController::class, 'sendContact'])->name('contact.send');
 
 /*
 |--------------------------------------------------------------------------

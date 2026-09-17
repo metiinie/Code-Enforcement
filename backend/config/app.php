@@ -132,4 +132,12 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Headless Architecture & Citizen Portal Cutover
+    |--------------------------------------------------------------------------
+    */
+    'headless_portal' => (bool) env('HEADLESS_PORTAL', false),
+    'citizen_portal_url' => env('CITIZEN_PORTAL_URL', 'http://localhost:3000'),
+
 ];
