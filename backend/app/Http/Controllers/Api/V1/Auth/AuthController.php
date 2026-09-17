@@ -29,7 +29,28 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ];
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        $attempted = Auth::attempt($credentials, $request->boolean('remember'));
+
+        // Fallback for demo accounts if user entered underscore instead of dot or vice versa
+        if (!$attempted) {
+            $candidates = [
+                str_replace('_', '.', $login),
+                str_replace('.', '_', $login),
+                str_replace('_', '', $login),
+            ];
+
+            foreach ($candidates as $altLogin) {
+                if ($altLogin !== $login) {
+                    $altField = filter_var($altLogin, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+                    if (Auth::attempt([$altField => $altLogin, 'password' => $validated['password']], $request->boolean('remember'))) {
+                        $attempted = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!$attempted) {
             throw ValidationException::withMessages([
                 'login' => [__('auth.failed')],
             ]);

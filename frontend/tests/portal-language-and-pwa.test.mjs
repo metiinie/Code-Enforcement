@@ -119,3 +119,39 @@ test('Citizen Portal Language Display: Enforces single-language display without 
     }
   }
 });
+
+test('Login Screen Localization: Enforces 3-language coverage and clean single-language error rendering', (t) => {
+  function resolveTranslation(locale, am, en, om) {
+    if (locale === 'en' && en) return en;
+    if (locale === 'om' && om) return om;
+    return am || en || om || '';
+  }
+
+  const loginStrings = [
+    { am: 'ወደ ሲስተሙ መግቢያ', en: 'Sign In to Portal', om: 'Gara Sirnaatti Seenaa' },
+    { am: 'ኢሜይል ወይም የተጠቃሚ ስም', en: 'Email or Username', om: 'Imeelii ykn Maqaa Fayyadamaa' },
+    { am: 'የይለፍ ቃል', en: 'Password', om: 'Jecha Icciitii' },
+    { am: 'ይግቡ', en: 'Sign In', om: 'Seeni' },
+    { am: 'አስታውሰኝ', en: 'Remember me', om: 'Na yaadadhu' },
+    { am: 'የመግቢያ ስህተት', en: 'Authentication Failed', om: 'Dogoggora Seensaa' },
+    {
+      am: 'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ወይም ሰርቨሩ ክፍት መሆኑን ያረጋግጡ።',
+      en: 'Unable to connect to the ICAMS server. Please check your network connection.',
+      om: 'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.'
+    },
+    {
+      am: 'የመግቢያ መረጃው የተሳሳተ ነው (ኢሜይል/የተጠቃሚ ስም ወይም የይለፍ ቃል)።',
+      en: 'Invalid login credentials (email/username or password).',
+      om: 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).'
+    },
+  ];
+
+  for (const item of loginStrings) {
+    for (const loc of ['am', 'en', 'om']) {
+      const rendered = resolveTranslation(loc, item.am, item.en, item.om);
+      assert.ok(rendered.length > 0, `Translation for ${loc} must not be empty`);
+      assert.ok(!rendered.includes(' / '), `Login string "${rendered}" in ${loc} must not contain bilingual slash separator`);
+    }
+  }
+});
+

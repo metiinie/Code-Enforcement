@@ -16,8 +16,10 @@ export class ApiClient {
   private authToken: string | null = null;
   private readonly baseUrl: string;
 
-  constructor(config: ApiClientConfig = {}) {
-    this.baseUrl = config.baseURL || 'http://127.0.0.1:8000/api/v1';
+    this.baseUrl =
+      config.baseURL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      (typeof window !== 'undefined' ? '/api/v1' : 'http://127.0.0.1:8000/api/v1');
 
     this.http = axios.create({
       baseURL: this.baseUrl,
@@ -72,10 +74,12 @@ export class ApiClient {
    */
   async ensureCsrfCookie(): Promise<void> {
     try {
-      // Derive root origin from baseURL (strip /api/v1)
-      const url = new URL(this.baseUrl, typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:8000');
-      const origin = `${url.protocol}//${url.host}`;
-      await axios.get(`${origin}/sanctum/csrf-cookie`, {
+      let csrfUrl = '/sanctum/csrf-cookie';
+      if (this.baseUrl.startsWith('http://') || this.baseUrl.startsWith('https://')) {
+        const url = new URL(this.baseUrl);
+        csrfUrl = `${url.protocol}//${url.host}/sanctum/csrf-cookie`;
+      }
+      await axios.get(csrfUrl, {
         withCredentials: true,
       });
     } catch {
