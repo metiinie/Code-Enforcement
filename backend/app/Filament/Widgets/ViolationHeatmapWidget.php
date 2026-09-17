@@ -15,7 +15,7 @@ class ViolationHeatmapWidget extends ChartWidget
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator', 'officer']);
+        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator', 'officer', 'field_officer', 'enforcement_officer']);
     }
 
     protected function getData(): array

@@ -16,7 +16,7 @@ class OfficerActionSummaryWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'officer']);
+        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'officer', 'field_officer', 'enforcement_officer']);
     }
 
     protected function getStats(): array
@@ -38,7 +38,7 @@ class OfficerActionSummaryWidget extends BaseWidget
             } elseif ($user?->hasRole('woreda_coordinator')) {
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
                 $tipQuery->where('woreda_id', $woredaId);
-            } elseif ($user?->hasRole('officer')) {
+            } elseif ($user?->hasAnyRole(['field_officer', 'officer', 'enforcement_officer'])) {
                 // Enforcement officers see tips in their assigned jurisdiction
                 $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
                 if ($woredaId) {
