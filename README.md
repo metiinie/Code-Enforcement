@@ -1,59 +1,126 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Integrated Code Authority Management System (ICAMS / ዴንብ)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![Tests](https://img.shields.io/badge/PHPUnit%20Tests-52%20Passed-brightgreen)](file:///docs/PHASE14_TESTING.md)
+[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-16%20Passed-brightgreen)](file:///docs/PHASE14_TESTING.md)
+[![Architecture](https://img.shields.io/badge/Architecture-Decoupled%20Monorepo-blue)](file:///docs/CURRENT_ARCHITECTURE.md)
 
-## About Laravel
+Enterprise municipal code enforcement, anonymous public whistleblowing, and paramilitary field operations platform developed for the **Addis Ababa Law Enforcement Authority**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 📁 Monorepo Structure
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```text
+Code_Enforcement/
+├── backend/                       # Laravel 12 API, Filament 3 Admin & Event Tier
+│   ├── app/                       # Domain Actions, Models, Observers, Services
+│   ├── bootstrap/                 # Application bootstrap & middleware pipeline
+│   ├── config/                    # Application, database, cache & sanctum configs
+│   ├── database/                  # Migrations, factories, seeders
+│   ├── lang/                      # Amharic (am) and English (en) localization
+│   ├── public/                    # Web server entry point & static assets
+│   ├── resources/                 # Blade views, emails, legacy assets
+│   ├── routes/                    # API v1, web, and console routes
+│   ├── storage/                   # Logs, framework cache, file uploads
+│   ├── tests/                     # 52 Unit and Feature tests (PHPUnit 11)
+│   └── artisan                    # Artisan CLI binary
+│
+├── frontend/                      # Decoupled TypeScript Client Workspaces
+│   ├── citizen/                   # Next.js 16 (Turbopack) Citizen Portal
+│   ├── field/                     # React 19 + Vite 6 Offline-First PWA (Dexie.js)
+│   ├── shared/                    # @icams/shared: Design tokens & typed API client
+│   └── package.json               # Frontend workspace orchestrator
+│
+├── docs/                          # Technical Specifications & Architecture Plans
+│   ├── API_CONTRACTS.md           # REST API endpoints & request/response shapes
+│   ├── BASELINE_METRICS.md        # Original performance benchmarks
+│   ├── CURRENT_ARCHITECTURE.md    # Multi-tier dual-mode architectural blueprint
+│   ├── PHASE13_BENCHMARKS.md      # APM & telemetry comparative analysis
+│   ├── PHASE14_TESTING.md         # Comprehensive test matrix & verification
+│   └── openapi.yaml               # OpenAPI 3.1 schema specification
+│
+├── README.md                      # Monorepo documentation
+├── plan_step.md                   # Step-by-step master project plan
+├── module_one_projectplan.md      # Module 1 project specifications
+├── feature_analyse.md             # Feature gap analysis and roadmap
+└── package.json                   # Root monorepo orchestrator
+```
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 🚀 Quickstart & Development
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Unified Monorepo CLI (Root)
 
-## Laravel Sponsors
+Run commands directly from the root repository directory:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+# Run ALL tests across backend and frontend (52 backend + 16 frontend = 68 tests)
+npm run test
 
-### Premium Partners
+# Run backend test suite only
+npm run test:backend
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# Run frontend test suite only
+npm run test:frontend
 
-## Contributing
+# Build all 3 frontend workspaces (@icams/shared, citizen Next.js, field Vite PWA)
+npm run build:frontend
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 2. Development Servers
 
-## Code of Conduct
+To start the various services locally:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+# 1. Backend Laravel API & Filament Backoffice (port 8000)
+npm run dev:backend
+# Access admin panel: http://127.0.0.1:8000/admin
 
-## Security Vulnerabilities
+# 2. Next.js 16 Citizen Portal (port 3000)
+npm run dev:citizen
+# Access citizen portal: http://localhost:3000
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 3. Field Officer Offline-First PWA (port 5173)
+npm run dev:field
+# Access field PWA: http://localhost:5173
+```
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 🏛 Architecture & Personas
+
+1. **Next.js 16 Citizen Portal (`frontend/citizen`):**
+   - 12 responsive routes optimized with Next.js Turbopack.
+   - Public complaint submission with photo evidence.
+   - 100% confidential anonymous tips with cryptographic tracking tokens.
+   - Live complaint tracking polling every 8s with conditional caching (`If-Modified-Since` / 304).
+
+2. **Field Officer Mobile PWA (`frontend/field`):**
+   - Built on React 19, Vite 6, Tailwind CSS v4.
+   - Client-side IndexedDB storage using Dexie.js v4.
+   - Full offline resilience with automatic sync queue and exponential retry backoff.
+   - Camera capture for on-site violation photos and urgency alerts feed.
+
+3. **Filament 3 Backoffice (`backend/app/Filament`):**
+   - Paramilitary shift management, complaint escalation, and case assignment.
+   - Confiscated assets tracking with valuation and handover workflows.
+   - Scoped dashboard widgets with lazy-loading and automated `WidgetCacheManager` invalidation.
+
+4. **Unified Domain & Event Bus Tier (`backend/app/Domain`):**
+   - Centralized domain actions and model observers.
+   - Automated synchronous Amharic SMS generation via `CitizenNotifier`.
+   - APM telemetry headers on all API responses (`X-Request-Id`, `X-Response-Time-Ms`, `X-Query-Count`, `X-Memory-Peak-Mb`).
+
+---
+
+## 🧪 Testing & Verification
+
+For full test suite details, see [docs/PHASE14_TESTING.md](file:///docs/PHASE14_TESTING.md).
+
+```bash
+npm run test
+```
+
+- **Backend:** 52 tests, 322 assertions (100% passing)
+- **Frontend:** 16 tests across `@icams/shared`, `citizen`, and `field` (100% passing)

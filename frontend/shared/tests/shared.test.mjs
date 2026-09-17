@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { colors, typography } from '../dist/tokens/index.js';
 import { ApiError } from '../dist/api/error.js';
 import { ApiClient } from '../dist/api/client.js';
+import { portalApi } from '../dist/api/portal.js';
 
 test('Design Tokens: Municipal brand colors are correctly defined', () => {
   assert.equal(colors.primary[800], '#1e3a5f');
@@ -45,6 +46,9 @@ test('ApiError: flags auth and forbidden errors appropriately', () => {
 
   const forbiddenErr = ApiError.fromResponse(403, null);
   assert.equal(forbiddenErr.isForbidden, true);
+
+  const notFoundErr = ApiError.fromResponse(404, null);
+  assert.equal(notFoundErr.isNotFound, true);
 });
 
 test('ApiClient: handles auth token getter/setter', () => {
@@ -56,4 +60,12 @@ test('ApiClient: handles auth token getter/setter', () => {
 
   client.setAuthToken(null);
   assert.equal(client.getAuthToken(), null);
+});
+
+test('PortalApi: Live complaint and observability methods are present on client', () => {
+  assert.equal(typeof portalApi.getComplaintStatus, 'function');
+  assert.equal(typeof portalApi.getLiveComplaintStatus, 'function');
+  assert.equal(typeof portalApi.getTipStatus, 'function');
+  assert.equal(typeof portalApi.getSystemHealth, 'function');
+  assert.equal(typeof portalApi.getSystemMetrics, 'function');
 });
