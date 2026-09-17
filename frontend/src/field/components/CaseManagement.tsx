@@ -133,6 +133,7 @@ export const CaseManagement: React.FC = () => {
         if (isOnline && session?.token) {
           fieldApi.setToken(session.token);
           await fieldApi.recordConfiscation({
+            local_uuid: confiscationRecord.local_uuid,
             description: confiscationRecord.description,
             quantity: confiscationRecord.quantity,
             unit: confiscationRecord.unit,

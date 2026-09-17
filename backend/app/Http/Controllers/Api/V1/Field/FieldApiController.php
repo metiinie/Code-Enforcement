@@ -237,6 +237,142 @@ class FieldApiController extends Controller
                         'server_id'      => $tip->id,
                         'server_version' => 1,
                     ];
+                } elseif ($type === 'confiscation') {
+                    $validator = Validator::make($raw, [
+                        'local_uuid'             => 'required|uuid',
+                        'description'            => 'required|string|min:3',
+                        'quantity'               => 'required|integer|min:1',
+                        'unit'                   => 'required|string',
+                        'is_perishable'          => 'required|boolean',
+                        'seizure_receipt_number' => 'required|string',
+                        'estimated_value'        => 'required|numeric|min:0',
+                        'violation_record_id'    => 'nullable|integer|exists:violation_records,id',
+                        'complaint_id'           => 'nullable|integer|exists:complaints,id',
+                    ]);
+
+                    if ($validator->fails()) {
+                        DB::rollBack();
+                        $results[] = [
+                            'local_uuid' => $raw['local_uuid'] ?? 'unknown',
+                            'status'     => 'error',
+                            'reason'     => $validator->errors()->first(),
+                        ];
+                        continue;
+                    }
+
+                    if (empty($raw['violation_record_id']) && empty($raw['complaint_id'])) {
+                        DB::rollBack();
+                        $results[] = [
+                            'local_uuid' => $raw['local_uuid'] ?? 'unknown',
+                            'status'     => 'error',
+                            'reason'     => 'A seizure receipt cannot be generated without an active, verified Violation Record or Case/Complaint ID.',
+                        ];
+                        continue;
+                    }
+
+                    // Idempotency check: if local_uuid or receipt number was already recorded
+                    $existing = ConfiscatedAsset::where('local_uuid', $raw['local_uuid'])
+                        ->orWhere('seizure_receipt_number', $raw['seizure_receipt_number'])
+                        ->first();
+
+                    if ($existing) {
+                        DB::commit();
+                        $results[] = [
+                            'local_uuid'     => $raw['local_uuid'],
+                            'status'         => 'synced',
+                            'server_id'      => $existing->id,
+                            'server_version' => 1,
+                        ];
+                        continue;
+                    }
+
+                    $violationRecordId = $raw['violation_record_id'] ?? null;
+                    if ($violationRecordId) {
+                        $violationRecord = ViolationRecord::find($violationRecordId);
+                        if ($user->sub_city_id && $violationRecord && $violationRecord->sub_city_id && $user->sub_city_id !== $violationRecord->sub_city_id) {
+                            DB::rollBack();
+                            $results[] = [
+                                'local_uuid' => $raw['local_uuid'],
+                                'status'     => 'error',
+                                'reason'     => 'Unauthorized: You cannot attach a seizure to a violation outside your assigned sub-city jurisdiction.',
+                            ];
+                            continue;
+                        }
+                    } elseif (!empty($raw['complaint_id'])) {
+                        $complaint = Complaint::find($raw['complaint_id']);
+                        if ($complaint) {
+                            $existingVr = ViolationRecord::where('reported_by', $user->id)
+                                ->where('investigation_notes', 'like', "%{$complaint->ticket_number}%")
+                                ->latest()
+                                ->first();
+
+                            if ($existingVr) {
+                                $violationRecordId = $existingVr->id;
+                            } else {
+                                $violationType = ViolationType::first();
+                                $violator = Violator::firstOrCreate(
+                                    ['phone' => '0900000000', 'full_name_am' => "ተከሳሽ (የአቤቱታ ቁጥር {$complaint->ticket_number})"],
+                                    [
+                                        'type'         => 'individual',
+                                        'full_name_en' => "Offender (Case {$complaint->ticket_number})",
+                                        'sub_city_id'  => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
+                                        'woreda_id'    => $complaint->woreda_id ?? $user->woreda_id ?? 1,
+                                    ]
+                                );
+
+                                $vr = ViolationRecord::create([
+                                    'violator_id'         => $violator->id,
+                                    'violation_type_id'   => $violationType?->id ?? 1,
+                                    'sub_city_id'         => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
+                                    'woreda_id'           => $complaint->woreda_id ?? $user->woreda_id ?? 1,
+                                    'specific_location'   => $complaint->incident_location ?? 'On-site',
+                                    'violation_date'      => now()->toDateString(),
+                                    'reported_by'         => $user->id,
+                                    'status'              => 'open',
+                                    'action_taken'        => 'confiscation',
+                                    'investigation_notes' => "Confiscation enforcement on case {$complaint->ticket_number}: " . ($raw['notes'] ?? $raw['description']),
+                                ]);
+
+                                $violationRecordId = $vr->id;
+                            }
+                        }
+                    }
+
+                    $asset = ConfiscatedAsset::create([
+                        'local_uuid'                 => $raw['local_uuid'],
+                        'violation_record_id'        => $violationRecordId,
+                        'description'                => $raw['description'],
+                        'quantity'                   => $raw['quantity'],
+                        'unit'                       => $raw['unit'],
+                        'is_perishable'              => (bool) ($raw['is_perishable'] ?? false),
+                        'seizure_receipt_number'     => $raw['seizure_receipt_number'],
+                        'estimated_value'            => $raw['estimated_value'],
+                        'seized_date'                => now()->toDateString(),
+                        'seized_by'                  => $user->id,
+                        'transferred_to_sub_city_id' => $user->sub_city_id ?? 1,
+                        'status'                     => 'seized',
+                        'notes'                      => $raw['notes'] ?? null,
+                    ]);
+
+                    if (!empty($raw['complaint_id'])) {
+                        $complaint = Complaint::find($raw['complaint_id']);
+                        if ($complaint) {
+                            $existingItems = $complaint->confiscated_items ? "{$complaint->confiscated_items}, " : '';
+                            $complaint->update([
+                                'confiscated_items'     => "{$existingItems}{$raw['description']} ({$raw['quantity']} {$raw['unit']})",
+                                'confiscated_value'     => ($complaint->confiscated_value ?? 0) + $raw['estimated_value'],
+                                'confiscation_reason'   => $raw['notes'] ?? 'On-site illegal code violation enforcement',
+                                'confiscation_location' => $complaint->incident_location ?? 'On-site',
+                            ]);
+                        }
+                    }
+
+                    $results[] = [
+                        'local_uuid'     => $raw['local_uuid'],
+                        'status'         => 'synced',
+                        'server_id'      => $asset->id,
+                        'server_version' => 1,
+                    ];
                 }
 
                 DB::commit();
@@ -394,8 +530,10 @@ class FieldApiController extends Controller
             'woreda_name'    => $t->woreda?->name_am,
         ]);
 
-        // 2. High-priority complaints assigned to user or unassigned pending
-        $complaintsQuery = \App\Models\Complaint::whereIn('status', ['pending', 'assigned'])
+        // 2. High-priority public enforcement complaints assigned to user or unassigned pending
+        // (Internal affairs & officer grievances are strictly isolated from field alerts)
+        $complaintsQuery = \App\Models\Complaint::publicEnforcement()
+            ->whereIn('status', ['pending', 'assigned'])
             ->whereIn('priority', ['high', 'urgent'])
             ->latest()
             ->limit(10);
@@ -436,7 +574,8 @@ class FieldApiController extends Controller
     {
         $user = $request->user();
 
-        $complaints = Complaint::where('assigned_to', $user->id)
+        $complaints = Complaint::publicEnforcement()
+            ->where('assigned_to', $user->id)
             ->whereIn('status', ['assigned', 'in_progress', 'pending'])
             ->latest('assigned_at')
             ->get()
@@ -477,6 +616,29 @@ class FieldApiController extends Controller
                 'success' => false,
                 'error'   => 'Unauthorized to record action on this case.',
             ], 403);
+        }
+
+        // Segregation of Duties: Internal Affairs complaints cannot be actioned by field officers
+        if ($complaint->isInternalAffairs() && ! $user->hasAnyRole(['super_admin', 'admin', 'call_center_manager', 'supervisor'])) {
+            return response()->json([
+                'success' => false,
+                'error'   => 'Internal affairs and officer misconduct complaints cannot be resolved by field officers. These cases must be investigated by Internal Affairs / Administrative Oversight.',
+            ], 403);
+        }
+
+        // Idempotency: If already resolved by this user with the same outcome
+        if ($complaint->status === 'resolved' && $complaint->resolved_by === $user->id) {
+            return response()->json([
+                'success'    => true,
+                'idempotent' => true,
+                'message'    => 'Action already recorded on this case (idempotent replay).',
+                'data'       => [
+                    'id'            => $complaint->id,
+                    'ticket_number' => $complaint->ticket_number,
+                    'status'        => $complaint->status,
+                    'resolved_at'   => $complaint->resolved_at?->toIso8601String(),
+                ],
+            ], 200);
         }
 
         $validator = Validator::make($request->all(), [
@@ -528,7 +690,43 @@ class FieldApiController extends Controller
     {
         $user = $request->user();
 
+        // 1. Idempotency pre-flight: Return existing record on retry rather than crashing with 422
+        $existingAsset = null;
+        if ($request->filled('local_uuid')) {
+            $existingAsset = ConfiscatedAsset::where('local_uuid', $request->local_uuid)->first();
+        }
+        if (! $existingAsset && $request->filled('seizure_receipt_number')) {
+            $existingAsset = ConfiscatedAsset::where('seizure_receipt_number', $request->seizure_receipt_number)->first();
+        }
+
+        if ($existingAsset) {
+            if ($existingAsset->seized_by === $user->id || $existingAsset->local_uuid === $request->local_uuid) {
+                return response()->json([
+                    'success'    => true,
+                    'idempotent' => true,
+                    'message'    => 'Confiscated asset already registered (idempotent replay).',
+                    'data'       => [
+                        'id'                     => $existingAsset->id,
+                        'local_uuid'             => $existingAsset->local_uuid,
+                        'seizure_receipt_number' => $existingAsset->seizure_receipt_number,
+                        'description'            => $existingAsset->description,
+                        'quantity'               => $existingAsset->quantity,
+                        'estimated_value'        => (float) $existingAsset->estimated_value,
+                        'status'                 => $existingAsset->status,
+                        'created_at'             => $existingAsset->created_at?->toIso8601String(),
+                    ],
+                ], 200);
+            }
+
+            return response()->json([
+                'success' => false,
+                'error'   => 'The seizure receipt number has already been taken by another officer.',
+            ], 422);
+        }
+
         $validator = Validator::make($request->all(), [
+            'local_uuid'             => 'nullable|uuid|unique:confiscated_assets,local_uuid',
+            'client_operation_id'    => 'nullable|string',
             'violation_record_id'    => 'nullable|integer|exists:violation_records,id',
             'complaint_id'           => 'nullable|integer|exists:complaints,id',
             'description'            => 'required|string|min:3',
@@ -605,6 +803,7 @@ class FieldApiController extends Controller
         }
 
         $asset = ConfiscatedAsset::create([
+            'local_uuid'                 => $request->local_uuid,
             'violation_record_id'        => $violationRecordId,
             'description'                => $request->description,
             'quantity'                   => $request->quantity,

@@ -186,7 +186,12 @@ export async function syncPendingRecords(
     .anyOf(['pending', 'failed'])
     .toArray();
 
-  const total = pendingEngagements.length + pendingTips.length + pendingAttachments.length;
+  const pendingConfiscations = await db.confiscations
+    .where('sync_status')
+    .anyOf(['pending', 'failed'])
+    .toArray();
+
+  const total = pendingEngagements.length + pendingTips.length + pendingAttachments.length + pendingConfiscations.length;
 
   if (total === 0) {
     return {
@@ -239,6 +244,21 @@ export async function syncPendingRecords(
       client_updated_at: tip.last_modified_at || clientTimestamp,
       resolution_strategy: resolutionStrategy,
       is_update: !!tip.server_id,
+    });
+  }
+
+  for (const conf of pendingConfiscations) {
+    syncRecords.push({
+      record_type: 'confiscation',
+      local_uuid: conf.local_uuid,
+      complaint_id: conf.complaint_id,
+      description: conf.description,
+      quantity: conf.quantity,
+      unit: conf.unit,
+      is_perishable: conf.is_perishable,
+      seizure_receipt_number: conf.seizure_receipt_number,
+      estimated_value: conf.estimated_value,
+      notes: conf.notes || '',
     });
   }
 
@@ -407,6 +427,14 @@ async function updateLocalStatus(
       server_version: serverVersion ?? tip.server_version,
       conflict_state: conflictState,
       sync_error: error,
+    });
+    return;
+  }
+
+  const confiscation = await db.confiscations.get(uuid);
+  if (confiscation) {
+    await db.confiscations.update(uuid, {
+      sync_status: status,
     });
   }
 }

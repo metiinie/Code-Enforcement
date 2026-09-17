@@ -335,4 +335,215 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
         ]);
         $confiscateRes->assertStatus(401);
     }
+
+    public function test_confiscation_is_idempotent_when_resubmitted_with_same_receipt_or_local_uuid(): void
+    {
+        Sanctum::actingAs($this->officer);
+
+        $complaint = Complaint::create([
+            'full_name'         => 'Merchant Alpha',
+            'email'             => 'merchant@example.com',
+            'phone'             => '0911000111',
+            'priority'          => 'medium',
+            'complaint_type'    => 'illegal_trade',
+            'description'       => 'Sidewalk obstruction',
+            'incident_location' => 'Bole Medhanealem',
+            'status'            => 'assigned',
+            'assigned_to'       => $this->officer->id,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        $localUuid = (string) \Illuminate\Support\Str::uuid();
+        $receiptNumber = 'REC-IDEM-001';
+
+        $payload = [
+            'local_uuid'             => $localUuid,
+            'complaint_id'           => $complaint->id,
+            'description'            => '10 Cartons of contraband cigarettes',
+            'quantity'               => 10,
+            'unit'                   => 'cartons',
+            'is_perishable'          => false,
+            'seizure_receipt_number' => $receiptNumber,
+            'estimated_value'        => 15000,
+            'notes'                  => 'First submission',
+        ];
+
+        // 1. First submission (creates asset)
+        $res1 = $this->postJson('/api/v1/field/confiscations', $payload);
+        $res1->assertStatus(201)
+            ->assertJsonPath('success', true);
+        $assetId = $res1->json('data.id');
+
+        $this->assertDatabaseCount('confiscated_assets', 1);
+
+        // 2. Second submission (simulating mobile network retry with identical local_uuid and receipt)
+        $res2 = $this->postJson('/api/v1/field/confiscations', $payload);
+        $res2->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('idempotent', true)
+            ->assertJsonPath('data.id', $assetId);
+
+        // Ensure database still contains strictly 1 record
+        $this->assertDatabaseCount('confiscated_assets', 1);
+    }
+
+    public function test_batch_sync_supports_offline_confiscations_idempotently(): void
+    {
+        Sanctum::actingAs($this->officer);
+
+        $complaint = Complaint::create([
+            'full_name'         => 'Trader Beta',
+            'email'             => 'trader@example.com',
+            'phone'             => '0911000222',
+            'priority'          => 'high',
+            'complaint_type'    => 'illegal_trade',
+            'description'       => 'Unauthorized street vending',
+            'incident_location' => 'Merkato',
+            'status'            => 'assigned',
+            'assigned_to'       => $this->officer->id,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        $localUuid = (string) \Illuminate\Support\Str::uuid();
+        $receiptNumber = 'REC-SYNC-002';
+
+        $syncPayload = [
+            'records' => [
+                [
+                    'record_type'            => 'confiscation',
+                    'local_uuid'             => $localUuid,
+                    'complaint_id'           => $complaint->id,
+                    'description'            => '5 Sacks of coffee beans',
+                    'quantity'               => 5,
+                    'unit'                   => 'sacks',
+                    'is_perishable'          => false,
+                    'seizure_receipt_number' => $receiptNumber,
+                    'estimated_value'        => 25000,
+                ],
+            ],
+        ];
+
+        // First sync pass
+        $syncRes1 = $this->postJson('/api/v1/field/sync', $syncPayload);
+        $syncRes1->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('results.0.status', 'synced');
+
+        $this->assertDatabaseHas('confiscated_assets', [
+            'local_uuid'             => $localUuid,
+            'seizure_receipt_number' => $receiptNumber,
+        ]);
+
+        // Second sync pass (replaying sync queue)
+        $syncRes2 = $this->postJson('/api/v1/field/sync', $syncPayload);
+        $syncRes2->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('results.0.status', 'synced');
+
+        $this->assertDatabaseCount('confiscated_assets', 1);
+    }
+
+    public function test_internal_affairs_complaints_are_isolated_from_field_officer_alerts(): void
+    {
+        Sanctum::actingAs($this->officer);
+
+        // 1. Create a public municipal enforcement complaint (should appear in alerts)
+        $publicComplaint = Complaint::create([
+            'full_name'         => 'Citizen A',
+            'email'             => 'citizen.a@example.com',
+            'phone'             => '0911333444',
+            'priority'          => 'urgent',
+            'complaint_type'    => 'illegal_dumping',
+            'description'       => 'Public waste on road',
+            'incident_location' => 'Arada street',
+            'status'            => 'pending',
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        // 2. Create an internal affairs complaint (should be strictly excluded from field alerts)
+        $iaComplaint = Complaint::create([
+            'full_name'         => 'Citizen B',
+            'email'             => 'citizen.b@example.com',
+            'phone'             => '0911555666',
+            'priority'          => 'urgent',
+            'complaint_type'    => 'corruption',
+            'officer_name'      => 'Officer X',
+            'officer_badge'     => 'BADGE-999',
+            'description'       => 'Bribery accusation against municipal staff',
+            'incident_location' => 'Arada sub-city office',
+            'status'            => 'pending',
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        $response = $this->getJson('/api/v1/field/alerts');
+        $response->assertStatus(200);
+
+        $alertTickets = collect($response->json('data.complaints'))->pluck('ticket_number');
+
+        $this->assertTrue($alertTickets->contains($publicComplaint->ticket_number), 'Public complaint must appear in field alerts.');
+        $this->assertFalse($alertTickets->contains($iaComplaint->ticket_number), 'Internal affairs complaint must be isolated from field alerts.');
+    }
+
+    public function test_field_officer_cannot_resolve_internal_affairs_misconduct_complaint(): void
+    {
+        Sanctum::actingAs($this->officer);
+
+        // Create an internal affairs complaint
+        $iaComplaint = Complaint::create([
+            'full_name'         => 'Citizen C',
+            'email'             => 'citizen.c@example.com',
+            'phone'             => '0911777888',
+            'priority'          => 'high',
+            'complaint_type'    => 'misconduct',
+            'officer_name'      => 'Field Staff Member',
+            'description'       => 'Aggressive misconduct during inspection',
+            'incident_location' => 'Kirkos',
+            'status'            => 'assigned',
+            'assigned_to'       => $this->officer->id,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
+        ]);
+
+        $response = $this->postJson("/api/v1/field/complaints/{$iaComplaint->id}/action", [
+            'action_type'         => 'no_violation',
+            'investigation_notes' => 'Attempting to dismiss misconduct accusation.',
+        ]);
+
+        $response->assertStatus(403)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error', 'Internal affairs and officer misconduct complaints cannot be resolved by field officers. These cases must be investigated by Internal Affairs / Administrative Oversight.');
+    }
+
+    public function test_conflict_of_interest_prevents_assigning_complaint_to_accused_officer(): void
+    {
+        $accusedOfficer = User::create([
+            'name'     => 'Commander Dawit',
+            'email'    => 'dawit.cmd@example.com',
+            'username' => 'dawit.cmd',
+            'password' => bcrypt('password'),
+        ]);
+
+        $complaint = Complaint::create([
+            'full_name'         => 'Complainant Citizen',
+            'email'             => 'citizen@example.com',
+            'phone'             => '0911222333',
+            'priority'          => 'high',
+            'complaint_type'    => 'harassment',
+            'officer_name'      => 'Commander Dawit',
+            'description'       => 'Accusation against Dawit',
+            'incident_location' => 'Bole',
+            'status'            => 'pending',
+        ]);
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('Conflict of Interest: A complaint cannot be assigned to the officer named in the grievance.');
+
+        $complaint->update([
+            'assigned_to' => $accusedOfficer->id,
+        ]);
+    }
 }

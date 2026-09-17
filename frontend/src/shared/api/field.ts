@@ -50,6 +50,8 @@ export interface AssignedComplaint {
 }
 
 export interface ComplaintActionPayload {
+  local_uuid?: string;
+  client_operation_id?: string;
   action_type: 'warning' | 'fine' | 'confiscation' | 'no_violation' | 'investigating';
   investigation_notes: string;
   fine_amount?: number;
@@ -57,12 +59,15 @@ export interface ComplaintActionPayload {
 }
 
 export interface ConfiscationPayload {
+  local_uuid?: string;
+  client_operation_id?: string;
   description: string;
   quantity: number;
   unit: string;
   is_perishable: boolean;
   seizure_receipt_number: string;
   estimated_value: number;
+  violation_record_id?: number;
   complaint_id?: number;
   notes?: string;
 }
