@@ -4,26 +4,41 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
+  const { locale, t } = useLanguage();
 
   const navLinks = [
-    { href: '/', labelEn: 'Home', labelAm: 'ዋና ገጽ' },
-    { href: '/complaints/new', labelEn: 'File Complaint', labelAm: 'አቤቱታ ማቅረቢያ' },
-    { href: '/tips/new', labelEn: 'Anonymous Tip', labelAm: 'የጥቆማ መስጫ' },
-    { href: '/track', labelEn: 'Track Case', labelAm: 'ሁኔታ መከታተያ' },
-    { href: '/announcements', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች' },
-    { href: '/transparency', labelEn: 'Transparency', labelAm: 'ግልጽነት' },
-    { href: '/faqs', labelEn: 'FAQs', labelAm: 'ጥያቄዎች' },
-    { href: '/contact', labelEn: 'Contact', labelAm: 'አድራሻ' },
+    { href: '/', labelEn: 'Home', labelAm: 'ዋና ገጽ', labelOm: 'Fuula Duraa' },
+    { href: '/complaints/new', labelEn: 'File Complaint', labelAm: 'አቤቱታ ማቅረቢያ', labelOm: 'Koomii Dhiyeessi' },
+    { href: '/tips/new', labelEn: 'Anonymous Tip', labelAm: 'የጥቆማ መስጫ', labelOm: 'Eeruu Kenni' },
+    { href: '/track', labelEn: 'Track Case', labelAm: 'ሁኔታ መከታተያ', labelOm: 'Hordoffii Dhimmaa' },
+    { href: '/announcements', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች', labelOm: 'Beeksisa' },
+    { href: '/transparency', labelEn: 'Transparency', labelAm: 'ግልጽነት', labelOm: 'Iftoomina' },
+    { href: '/faqs', labelEn: 'FAQs', labelAm: 'ጥያቄዎች', labelOm: 'Gaaffilee' },
+    { href: '/contact', labelEn: 'Contact', labelAm: 'አድራሻ', labelOm: 'Quunnamtii' },
   ];
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
+  };
+
+  const getPrimaryLabel = (link: (typeof navLinks)[0]) => {
+    if (locale === 'en') return link.labelEn;
+    if (locale === 'om') return link.labelOm;
+    return link.labelAm;
+  };
+
+  const getSecondaryLabel = (link: (typeof navLinks)[0]) => {
+    if (locale === 'en') return link.labelAm;
+    if (locale === 'om') return link.labelAm;
+    return link.labelEn;
   };
 
   return (
@@ -45,10 +60,16 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <div className="text-base sm:text-lg font-bold text-primary-950 tracking-tight leading-tight font-ethiopic">
-                የአዲስ አበባ ደንብ ማስከበር ባለስልጣን
+                {t(
+                  'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን',
+                  'Addis Ababa City Law Enforcement Authority',
+                  'Abbaa Taayitaa Dambii Finfinnee'
+                )}
               </div>
               <div className="text-xs sm:text-xs text-neutral-500 font-medium tracking-wide">
-                Addis Ababa City Law Enforcement Authority
+                {locale === 'am'
+                  ? 'Addis Ababa City Law Enforcement Authority'
+                  : 'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን'}
               </div>
             </div>
           </Link>
@@ -65,16 +86,19 @@ export const Navbar: React.FC = () => {
                     : 'text-neutral-600 hover:text-primary-800 hover:bg-neutral-50'
                 }`}
               >
-                <span>{link.labelEn}</span>
+                <span>{getPrimaryLabel(link)}</span>
                 <span className="text-[11px] font-ethiopic text-neutral-500 font-normal leading-none mt-0.5">
-                  {link.labelAm}
+                  {getSecondaryLabel(link)}
                 </span>
               </Link>
             ))}
           </nav>
 
-          {/* CTA & Mobile Menu Button */}
-          <div className="flex items-center gap-3">
+          {/* CTA & Actions */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Language Switcher */}
+            <LanguageSwitcher variant="header" />
+
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
                 {user.roles?.some((r) => r === 'field_officer' || r === 'enforcement_officer') && (
@@ -82,7 +106,7 @@ export const Navbar: React.FC = () => {
                     href="/field"
                     className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
                   >
-                    <span>👮 የመስክ ስራ</span>
+                    <span>{t('👮 የመስክ ስራ', '👮 Field Work', '👮 Hojii Dirree')}</span>
                   </Link>
                 )}
                 {user.roles?.some((r) =>
@@ -113,7 +137,7 @@ export const Navbar: React.FC = () => {
                 <svg className="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
-                <span>ይግቡ / Login</span>
+                <span>{t('ይግቡ / Login', 'Login', 'Seeni')}</span>
               </Link>
             )}
 
@@ -129,7 +153,7 @@ export const Navbar: React.FC = () => {
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                 />
               </svg>
-              <span>Track Ticket</span>
+              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa')}</span>
             </Link>
 
             {/* Mobile Hamburger Button */}
@@ -153,7 +177,15 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Navigation Dropdown */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-neutral-200 bg-white px-4 pt-2 pb-6 space-y-1 shadow-lg animate-in slide-in-from-top-2 duration-150">
+        <div className="lg:hidden border-t border-neutral-200 bg-white px-4 pt-2 pb-6 space-y-2 shadow-lg animate-in slide-in-from-top-2 duration-150">
+          {/* Mobile Language Selector */}
+          <div className="py-2 border-b border-neutral-100">
+            <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1.5 px-1">
+              ቋንቋ / Language
+            </div>
+            <LanguageSwitcher variant="mobile" />
+          </div>
+
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -165,8 +197,8 @@ export const Navbar: React.FC = () => {
                   : 'text-neutral-700 hover:bg-neutral-100'
               }`}
             >
-              <span>{link.labelEn}</span>
-              <span className="text-xs font-ethiopic text-neutral-500">{link.labelAm}</span>
+              <span>{getPrimaryLabel(link)}</span>
+              <span className="text-xs font-ethiopic text-neutral-500">{getSecondaryLabel(link)}</span>
             </Link>
           ))}
 
@@ -184,7 +216,7 @@ export const Navbar: React.FC = () => {
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                 />
               </svg>
-              <span>Track Ticket / የጉዳዩ ሁኔታ</span>
+              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa')}</span>
             </Link>
           </div>
         </div>
