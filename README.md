@@ -8,12 +8,14 @@ Enterprise municipal code enforcement, anonymous public whistleblowing, and para
 
 ---
 
-## 📁 Monorepo Structure
+## 📁 Repository Structure
+
+The codebase is organized into cleanly isolated tiers with dedicated package management for each layer:
 
 ```text
 Code_Enforcement/
 ├── backend/                       # Laravel 12 API, Filament 3 Admin & Event Tier
-│   ├── app/                       # Domain Actions, Models, Observers, Services
+│   ├── app/                       # Domain Actions, Models, Observers, Services, Filament
 │   ├── bootstrap/                 # Application bootstrap & middleware pipeline
 │   ├── config/                    # Application, database, cache & sanctum configs
 │   ├── database/                  # Migrations, factories, seeders
@@ -23,13 +25,20 @@ Code_Enforcement/
 │   ├── routes/                    # API v1, web, and console routes
 │   ├── storage/                   # Logs, framework cache, file uploads
 │   ├── tests/                     # 52 Unit and Feature tests (PHPUnit 11)
-│   └── artisan                    # Artisan CLI binary
+│   ├── .env & .env.example        # Environment configuration
+│   ├── .gitignore                 # Backend-specific ignore rules
+│   ├── artisan                    # Artisan CLI binary
+│   ├── composer.json & lock       # PHP dependencies
+│   ├── package.json               # Backend Vite & Tailwind scripts
+│   └── phpunit.xml                # PHPUnit configuration
 │
-├── frontend/                      # Decoupled TypeScript Client Workspaces
+├── frontend/                      # TypeScript Client Workspaces Monorepo
 │   ├── citizen/                   # Next.js 16 (Turbopack) Citizen Portal
 │   ├── field/                     # React 19 + Vite 6 Offline-First PWA (Dexie.js)
 │   ├── shared/                    # @icams/shared: Design tokens & typed API client
-│   └── package.json               # Frontend workspace orchestrator
+│   ├── .gitignore                 # Frontend-specific ignore rules
+│   ├── package.json               # Workspace configuration (shared, citizen, field)
+│   └── package-lock.json          # Frontend dependency lockfile
 │
 ├── docs/                          # Technical Specifications & Architecture Plans
 │   ├── API_CONTRACTS.md           # REST API endpoints & request/response shapes
@@ -39,51 +48,74 @@ Code_Enforcement/
 │   ├── PHASE14_TESTING.md         # Comprehensive test matrix & verification
 │   └── openapi.yaml               # OpenAPI 3.1 schema specification
 │
-├── README.md                      # Monorepo documentation
+├── README.md                      # Project documentation
 ├── plan_step.md                   # Step-by-step master project plan
 ├── module_one_projectplan.md      # Module 1 project specifications
 ├── feature_analyse.md             # Feature gap analysis and roadmap
-└── package.json                   # Root monorepo orchestrator
+├── .gitignore                     # Root repository ignore rules
+└── .gitattributes
 ```
 
 ---
 
 ## 🚀 Quickstart & Development
 
-### 1. Unified Monorepo CLI (Root)
+Both `backend/` and `frontend/` manage their own dependencies and scripts independently.
 
-Run commands directly from the root repository directory:
+### 1. Backend (Laravel API & Filament Backoffice)
+
+Navigate into the `backend/` directory:
 
 ```bash
-# Run ALL tests across backend and frontend (52 backend + 16 frontend = 68 tests)
-npm run test
+cd backend
 
-# Run backend test suite only
-npm run test:backend
+# Install PHP dependencies
+composer install
 
-# Run frontend test suite only
-npm run test:frontend
+# Install JS dependencies (Vite / Tailwind)
+npm install
 
-# Build all 3 frontend workspaces (@icams/shared, citizen Next.js, field Vite PWA)
-npm run build:frontend
+# Run database migrations
+php artisan migrate
+
+# Start Laravel development server (http://127.0.0.1:8000)
+php artisan serve
+
+# Start Vite asset compilation
+npm run dev
+
+# Run automated tests (52 tests, 322 assertions)
+php vendor/bin/phpunit
+# or
+npm test
 ```
 
-### 2. Development Servers
+- **Filament Admin Backoffice:** [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin)
+- **API Health Check:** [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health)
 
-To start the various services locally:
+---
+
+### 2. Frontend (Client Workspaces)
+
+Navigate into the `frontend/` directory:
 
 ```bash
-# 1. Backend Laravel API & Filament Backoffice (port 8000)
-npm run dev:backend
-# Access admin panel: http://127.0.0.1:8000/admin
+cd frontend
 
-# 2. Next.js 16 Citizen Portal (port 3000)
+# Install all workspace dependencies
+npm install
+
+# Start Next.js 16 Citizen Portal (http://localhost:3000)
 npm run dev:citizen
-# Access citizen portal: http://localhost:3000
 
-# 3. Field Officer Offline-First PWA (port 5173)
+# Start Field Officer Offline-First PWA (http://localhost:5173)
 npm run dev:field
-# Access field PWA: http://localhost:5173
+
+# Run all frontend tests (16 tests across shared, citizen, field)
+npm test
+
+# Build all frontend applications for production
+npm run build:all
 ```
 
 ---
@@ -118,9 +150,12 @@ npm run dev:field
 
 For full test suite details, see [docs/PHASE14_TESTING.md](file:///docs/PHASE14_TESTING.md).
 
-```bash
-npm run test
-```
-
-- **Backend:** 52 tests, 322 assertions (100% passing)
-- **Frontend:** 16 tests across `@icams/shared`, `citizen`, and `field` (100% passing)
+- **Backend (52 tests, 322 assertions):**
+  ```bash
+  cd backend && php vendor/bin/phpunit
+  ```
+- **Frontend (16 tests across shared, citizen, field):**
+  ```bash
+  cd frontend && npm test
+  ```
+- **Total:** 68 automated tests passing at 100% green.

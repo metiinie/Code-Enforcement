@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/offline-sync.test.mjs"
   },
   "dependencies": {
     "@icams/shared": "*",
