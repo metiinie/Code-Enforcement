@@ -371,17 +371,17 @@ class FieldApiController extends Controller
             'woreda_name'    => $t->woreda?->name_am,
         ]);
 
-        // 2. High-priority complaints in user's jurisdiction
+        // 2. High-priority complaints assigned to user or unassigned pending
         $complaintsQuery = \App\Models\Complaint::where('status', 'pending')
             ->whereIn('priority', ['high', 'urgent'])
-            ->with(['subCity:id,name_am', 'woreda:id,name_am'])
             ->latest()
             ->limit(10);
 
-        if ($user && $user->woreda_id) {
-            $complaintsQuery->where('woreda_id', $user->woreda_id);
-        } elseif ($user && $user->sub_city_id) {
-            $complaintsQuery->where('sub_city_id', $user->sub_city_id);
+        if ($user && $user->id) {
+            $complaintsQuery->where(function ($q) use ($user) {
+                $q->whereNull('assigned_to')
+                  ->orWhere('assigned_to', $user->id);
+            });
         }
 
         $complaints = $complaintsQuery->get()->map(fn($c) => [

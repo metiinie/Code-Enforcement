@@ -45,5 +45,24 @@ export interface ApiValidationErrorPayload {
   errors: Record<string, string[]>;
 }
 
+// Live Complaint Tracking
+export interface LiveComplaintTrackingData {
+  ticket_number: string;
+  status: string;
+  priority: string;
+  assigned_to_name?: string | null;
+  resolved_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface LiveComplaintTrackingResponse {
+  success: boolean;
+  not_modified: boolean;
+  status?: string;
+  updated_at?: string;
+  data?: LiveComplaintTrackingData;
+}
+
 export * from './auth.js';
+
 

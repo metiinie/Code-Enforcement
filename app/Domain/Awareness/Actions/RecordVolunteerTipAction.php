@@ -36,6 +36,7 @@ class RecordVolunteerTipAction
             'block_number'             => $raw['block_number'] ?? null,
             'violation_date'           => $raw['violation_date'],
             'reported_date'            => $raw['reported_date'],
+            'urgency_level'            => $raw['urgency_level'] ?? 'medium',
             'volunteer_name'           => $raw['volunteer_name'] ?? null,
             'is_anonymous'             => (bool) ($raw['is_anonymous'] ?? false),
             'volunteer_signature_path' => $sigPath,
