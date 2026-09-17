@@ -55,8 +55,11 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             'assigned_to'       => $this->officer->id,
             'assigned_at'       => now(),
             'full_name'         => 'Abebe Kebede',
+            'email'             => 'abebe@example.com',
             'phone'             => '0911000001',
             'is_anonymous'      => false,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
         ]);
 
         $response = $this->getJson('/api/v1/field/complaints');
@@ -81,8 +84,11 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             'assigned_to'       => $this->officer->id,
             'assigned_at'       => now(),
             'full_name'         => 'Aster Bedane',
+            'email'             => 'aster@example.com',
             'phone'             => '0911000002',
             'is_anonymous'      => false,
+            'sub_city_id'       => $this->subCity->id,
+            'woreda_id'         => $this->woreda->id,
         ]);
 
         $response = $this->postJson("/api/v1/field/complaints/{$complaint->id}/action", [

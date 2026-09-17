@@ -12,7 +12,11 @@ use App\Models\Campaign;
 use App\Models\Complaint;
 use App\Models\ConfiscatedAsset;
 use App\Models\FieldAttachment;
+use App\Models\PenaltySchedule;
 use App\Models\SubCity;
+use App\Models\ViolationRecord;
+use App\Models\ViolationType;
+use App\Models\Violator;
 use App\Models\VolunteerTip;
 use App\Models\Woreda;
 use Illuminate\Http\JsonResponse;
@@ -526,7 +530,63 @@ class FieldApiController extends Controller
             ], 422);
         }
 
+        $violationRecordId = $request->violation_record_id;
+        if (! $violationRecordId) {
+            $existingVr = ViolationRecord::where('sub_city_id', $user->sub_city_id)->latest()->first()
+                ?? ViolationRecord::latest()->first();
+
+            if ($existingVr) {
+                $violationRecordId = $existingVr->id;
+            } else {
+                $schedule = PenaltySchedule::first() ?? PenaltySchedule::create([
+                    'code'           => 'SCHED-GEN',
+                    'name_am'        => 'ጠቅላላ የቅጣት መደብ',
+                    'name_en'        => 'General Penalty Schedule',
+                    'effective_from' => now()->subYear()->toDateString(),
+                    'is_active'      => true,
+                ]);
+
+                $violator = Violator::firstOrCreate(
+                    ['id_number' => 'ANON-FIELD-DEFAULT'],
+                    [
+                        'type'          => 'individual',
+                        'full_name_am'  => 'ያልታወቀ / በመስክ የተያዘ',
+                        'full_name_en'  => 'Unknown / Field Seizure',
+                        'sub_city_id'   => $user->sub_city_id ?? 1,
+                        'woreda_id'     => $user->woreda_id ?? 1,
+                        'phone'         => '0900000000',
+                    ]
+                );
+
+                $violationType = ViolationType::firstOrCreate(
+                    ['code' => 'VT-FIELD-DEFAULT'],
+                    [
+                        'penalty_schedule_id' => $schedule->id,
+                        'name_am'             => 'የመስክ ደንብ መተላለፍ',
+                        'name_en'             => 'Field Code Violation',
+                        'fine_amount'         => 500,
+                        'is_active'           => true,
+                    ]
+                );
+
+                $vr = ViolationRecord::create([
+                    'violator_id'         => $violator->id,
+                    'violation_type_id'   => $violationType->id,
+                    'sub_city_id'         => $user->sub_city_id ?? 1,
+                    'woreda_id'           => $user->woreda_id ?? 1,
+                    'violation_date'      => now()->toDateString(),
+                    'reported_by'         => $user->id,
+                    'status'              => 'open',
+                    'action_taken'        => 'confiscation',
+                    'investigation_notes' => 'Generated during field asset seizure: ' . ($request->notes ?? $request->description),
+                ]);
+
+                $violationRecordId = $vr->id;
+            }
+        }
+
         $asset = ConfiscatedAsset::create([
+            'violation_record_id'        => $violationRecordId,
             'description'                => $request->description,
             'quantity'                   => $request->quantity,
             'unit'                       => $request->unit,
