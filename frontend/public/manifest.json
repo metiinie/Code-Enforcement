@@ -1,0 +1,62 @@
+{
+  "name": "ICAMS - የአዲስ አበባ ደንብ ማስከበር ባለስልጣን",
+  "short_name": "ICAMS Field",
+  "description": "Integrated Code Authority Management System - Field Officer PWA for Addis Ababa City Administration",
+  "id": "/field",
+  "start_url": "/field",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#1e3a8a",
+  "categories": ["government", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/badge-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "badge"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "የዕለት ክንውን / Inspection Log",
+      "short_name": "Inspections",
+      "description": "Log new municipal inspection or engagement",
+      "url": "/field",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "ዕቃ መውረስ / Confiscation Ledger",
+      "short_name": "Confiscation",
+      "description": "Record seized inventory and evidence with tamper-proof chain of custody",
+      "url": "/field/confiscation",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "የመረጃ ማመሳሰል / Sync Queue",
+      "short_name": "Sync",
+      "description": "View and flush offline sync queue",
+      "url": "/field/sync",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
