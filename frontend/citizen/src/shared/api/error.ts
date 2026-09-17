@@ -1,0 +1,111 @@
+import type { ApiValidationErrorPayload } from '../types/index.js';
+
+/**
+ * Standardized API Error for ICAMS / Denb
+ * Maps HTTP status codes, error messages, and Laravel validation error dictionaries.
+ */
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly errors: Record<string, string[]>;
+  public readonly data: unknown;
+
+  constructor(
+    message: string,
+    status: number = 500,
+    errors: Record<string, string[]> = {},
+    data: unknown = null
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.errors = errors;
+    this.data = data;
+
+    // Restore prototype chain
+    Object.setPrototypeOf(this, ApiError.prototype);
+  }
+
+  /**
+   * Check if this error is a 422 Unprocessable Entity (form validation error)
+   */
+  get isValidationError(): boolean {
+    return this.status === 422;
+  }
+
+  /**
+   * Check if this error is a 401 Unauthorized or 419 CSRF Token Expired
+   */
+  get isAuthError(): boolean {
+    return this.status === 401 || this.status === 419;
+  }
+
+  /**
+   * Check if this error is a 403 Forbidden
+   */
+  get isForbidden(): boolean {
+    return this.status === 403;
+  }
+
+  /**
+   * Check if this error is a 404 Not Found
+   */
+  get isNotFound(): boolean {
+    return this.status === 404;
+  }
+
+  /**
+   * Check if this error represents network unreachable / offline state
+   */
+  get isNetworkError(): boolean {
+    return this.status === 0;
+  }
+
+  /**
+   * Check if a specific form field has a validation error
+   */
+  hasFieldError(field: string): boolean {
+    return Boolean(this.errors[field] && this.errors[field]!.length > 0);
+  }
+
+  /**
+   * Get the first validation message for a given field
+   */
+  getFieldError(field: string): string | undefined {
+    const messages = this.errors[field];
+    return messages && messages.length > 0 ? messages[0] : undefined;
+  }
+
+  /**
+   * Factory method to convert Axios or fetch responses into an ApiError
+   */
+  static fromResponse(status: number, data: unknown): ApiError {
+    let message = 'An unexpected server error occurred. Please try again.';
+    let errors: Record<string, string[]> = {};
+
+    if (data && typeof data === 'object') {
+      const payload = data as Partial<ApiValidationErrorPayload> & { error?: string };
+
+      if (payload.message) {
+        message = payload.message;
+      } else if (payload.error) {
+        message = payload.error;
+      }
+
+      if (payload.errors && typeof payload.errors === 'object') {
+        errors = payload.errors;
+      }
+    }
+
+    if (status === 401) {
+      message = 'Your session has expired. Please log in again.';
+    } else if (status === 403) {
+      message = 'You do not have permission to perform this action.';
+    } else if (status === 404) {
+      message = 'The requested resource was not found.';
+    } else if (status === 419) {
+      message = 'Your session CSRF token expired. Please refresh the page.';
+    }
+
+    return new ApiError(message, status, errors, data);
+  }
+}

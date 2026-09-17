@@ -39,7 +39,7 @@ class PortalAndApiSmokeTest extends TestCase
 
     public function test_offline_api_requires_authentication(): void
     {
-        $response = $this->getJson('/api/offline/master-data');
+        $response = $this->getJson('/api/v1/field/master-data');
 
         $response->assertStatus(401);
     }

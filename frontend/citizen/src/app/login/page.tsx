@@ -25,13 +25,27 @@ function LoginContent() {
     setErrorMessage(null);
 
     try {
-      await login({
+      const loggedInUser = await login({
         login: loginInput.trim(),
         password: password,
         remember: remember,
       });
 
-      router.push(redirectPath);
+      const roles = loggedInUser?.roles || [];
+      if (roles.includes('field_officer') || roles.includes('enforcement_officer')) {
+        router.push('/field');
+      } else if (
+        roles.includes('super_admin') ||
+        roles.includes('admin') ||
+        roles.includes('call_center_agent') ||
+        roles.includes('call_center_manager') ||
+        roles.includes('woreda_coordinator') ||
+        roles.includes('supervisor')
+      ) {
+        window.location.href = 'http://localhost:8000/admin';
+      } else {
+        router.push(redirectPath);
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMessage(
@@ -45,6 +59,11 @@ function LoginContent() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const fillDemoAccount = (email: string) => {
+    setLoginInput(email);
+    setPassword('123456');
   };
 
   return (
@@ -151,7 +170,44 @@ function LoginContent() {
             </Button>
           </form>
 
-          <div className="pt-4 border-t border-neutral-100 text-center space-y-3">
+          {/* Quick Demo Credentials */}
+          <div className="pt-4 border-t border-neutral-100">
+            <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-2">
+              ፈጣን መሞከሪያ መለያዎች / Quick Demo Accounts (Pass: 123456)
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('field_officer@gmail.com')}
+                className="text-[11px] px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-medium border border-emerald-200 cursor-pointer transition"
+              >
+                👮 Field Officer (→ /field)
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('enforcement_officer@gmail.com')}
+                className="text-[11px] px-2.5 py-1 rounded-md bg-teal-50 text-teal-800 hover:bg-teal-100 font-medium border border-teal-200 cursor-pointer transition"
+              >
+                🛡️ Enforcement (→ /field)
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('admin@gmail.com')}
+                className="text-[11px] px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 hover:bg-blue-100 font-medium border border-blue-200 cursor-pointer transition"
+              >
+                🏢 Admin (→ /admin)
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemoAccount('super_admin@gmail.com')}
+                className="text-[11px] px-2.5 py-1 rounded-md bg-purple-50 text-purple-800 hover:bg-purple-100 font-medium border border-purple-200 cursor-pointer transition"
+              >
+                ⚡ Super Admin (→ /admin)
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-neutral-100 text-center space-y-3">
             <p className="text-xs text-neutral-500">
               ሚስጥራዊ ጥቆማ ለመስጠት መለያ መፍጠር ወይም መግባት አያስፈልግዎትም።
             </p>

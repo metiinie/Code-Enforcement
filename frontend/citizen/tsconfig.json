@@ -19,7 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@icams/shared": ["./src/shared/index.ts"],
+      "@icams/shared/*": ["./src/shared/*"]
     }
   },
   "include": [

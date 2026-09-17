@@ -2,8 +2,6 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\SyncController;
-use App\Http\Controllers\Api\MasterDataController;
 
 /*
 |--------------------------------------------------------------------------
@@ -62,18 +60,4 @@ Route::prefix('v1')->group(function () {
         Route::get('/correlation', [\App\Http\Controllers\Api\V1\Analytics\AnalyticsApiController::class, 'correlation'])->name('api.v1.analytics.correlation');
         Route::get('/summary', [\App\Http\Controllers\Api\V1\Analytics\AnalyticsApiController::class, 'summary'])->name('api.v1.analytics.summary');
     });
-});
-
-/*
-|--------------------------------------------------------------------------
-| Legacy Offline Sync API Routes (Backwards Compatibility)
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware(['auth:sanctum'])->prefix('offline')->group(function () {
-    Route::get('/master-data', [MasterDataController::class, 'index'])
-        ->name('api.offline.master-data');
-
-    Route::post('/sync', [SyncController::class, 'sync'])
-        ->name('api.offline.sync');
 });
