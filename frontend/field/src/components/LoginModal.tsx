@@ -32,7 +32,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
 
   const handleQuickDemo = (roleUsername: string) => {
     setUsername(roleUsername);
-    setPassword('password');
+    setPassword('123456');
   };
 
   return (
@@ -118,10 +118,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
             </button>
             <button
               type="button"
-              onClick={() => handleQuickDemo('paramilitary')}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700 text-[11px] font-medium"
+              onClick={() => handleQuickDemo('field.officer@gmail.com')}
+              className="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 text-[11px] font-medium"
             >
-              ፓራሚሊተሪ (paramilitary)
+              የመስክ ኦፊሰር (field.officer@gmail.com)
             </button>
           </div>
         </div>
