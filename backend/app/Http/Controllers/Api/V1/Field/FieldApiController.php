@@ -6,8 +6,11 @@ use App\Domain\Awareness\Actions\RecordEngagementAction;
 use App\Domain\Awareness\Actions\RecordVolunteerTipAction;
 use App\Domain\Awareness\DTOs\EngagementData;
 use App\Http\Controllers\Controller;
+use App\Domain\Complaints\Events\ComplaintStatusUpdated;
 use App\Models\AwarenessEngagement;
 use App\Models\Campaign;
+use App\Models\Complaint;
+use App\Models\ConfiscatedAsset;
 use App\Models\FieldAttachment;
 use App\Models\SubCity;
 use App\Models\VolunteerTip;
@@ -403,5 +406,165 @@ class FieldApiController extends Controller
                 'checked_at'   => now()->toIso8601String(),
             ],
         ]);
+    }
+
+    /**
+     * GET /api/v1/field/complaints
+     * Returns active assigned complaints for the authenticated field officer.
+     */
+    public function assignedComplaints(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $complaints = Complaint::where('assigned_to', $user->id)
+            ->whereIn('status', ['assigned', 'in_progress', 'pending'])
+            ->latest('assigned_at')
+            ->get()
+            ->map(fn($c) => [
+                'id'                  => $c->id,
+                'ticket_number'       => $c->ticket_number,
+                'complaint_type'      => $c->complaint_type,
+                'description'         => $c->description,
+                'incident_location'   => $c->incident_location,
+                'incident_date'       => $c->incident_date?->toDateString(),
+                'priority'            => $c->priority ?? 'medium',
+                'status'              => $c->status,
+                'complainant_name'    => $c->is_anonymous ? 'ስም-አልባ (Anonymous)' : $c->full_name,
+                'complainant_phone'   => $c->is_anonymous ? null : $c->phone,
+                'assigned_at'         => $c->assigned_at?->toIso8601String(),
+                'attachments'         => $c->attachments ?? [],
+                'confiscated_items'   => $c->confiscated_items,
+                'confiscated_value'   => (float) ($c->confiscated_value ?? 0),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $complaints,
+        ]);
+    }
+
+    /**
+     * POST /api/v1/field/complaints/{id}/action
+     * Records on-site investigation and enforcement action by the field officer.
+     */
+    public function recordComplaintAction(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        $complaint = Complaint::findOrFail($id);
+
+        if ($complaint->assigned_to !== $user->id && !$user->hasRole(['super_admin', 'admin', 'woreda_coordinator'])) {
+            return response()->json([
+                'success' => false,
+                'error'   => 'Unauthorized to record action on this case.',
+            ], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'action_type'         => 'required|string|in:warning,fine,confiscation,no_violation,investigating',
+            'investigation_notes' => 'required|string|min:5',
+            'fine_amount'         => 'nullable|numeric|min:0',
+            'resolution_status'   => 'nullable|string|in:in_progress,resolved',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'error'   => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $newStatus = $request->resolution_status ?? ($request->action_type === 'investigating' ? 'in_progress' : 'resolved');
+        $oldStatus = $complaint->status;
+
+        $complaint->update([
+            'status'              => $newStatus,
+            'investigation_notes' => $request->investigation_notes,
+            'resolution'          => "Action taken: {$request->action_type}. Notes: {$request->investigation_notes}",
+            'resolved_by'         => $newStatus === 'resolved' ? $user->id : null,
+            'resolved_at'         => $newStatus === 'resolved' ? now() : null,
+        ]);
+
+        if ($oldStatus !== $newStatus) {
+            event(new ComplaintStatusUpdated($complaint, $oldStatus, $newStatus));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Action successfully recorded.',
+            'data'    => [
+                'id'            => $complaint->id,
+                'ticket_number' => $complaint->ticket_number,
+                'status'        => $complaint->status,
+                'resolved_at'   => $complaint->resolved_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/v1/field/confiscations
+     * Registers an on-site confiscated asset during enforcement.
+     */
+    public function recordConfiscation(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validator = Validator::make($request->all(), [
+            'description'            => 'required|string|min:3',
+            'quantity'               => 'required|integer|min:1',
+            'unit'                   => 'required|string',
+            'is_perishable'          => 'required|boolean',
+            'seizure_receipt_number' => 'required|string|unique:confiscated_assets,seizure_receipt_number',
+            'estimated_value'        => 'required|numeric|min:0',
+            'complaint_id'           => 'nullable|integer|exists:complaints,id',
+            'notes'                  => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'error'   => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $asset = ConfiscatedAsset::create([
+            'description'                => $request->description,
+            'quantity'                   => $request->quantity,
+            'unit'                       => $request->unit,
+            'is_perishable'              => (bool) $request->is_perishable,
+            'seizure_receipt_number'     => $request->seizure_receipt_number,
+            'estimated_value'            => $request->estimated_value,
+            'seized_date'                => now()->toDateString(),
+            'seized_by'                  => $user->id,
+            'transferred_to_sub_city_id' => $user->sub_city_id,
+            'status'                     => 'seized',
+            'notes'                      => $request->notes,
+        ]);
+
+        if ($request->complaint_id) {
+            $complaint = Complaint::find($request->complaint_id);
+            if ($complaint) {
+                $existingItems = $complaint->confiscated_items ? "{$complaint->confiscated_items}, " : '';
+                $complaint->update([
+                    'confiscated_items'     => "{$existingItems}{$request->description} ({$request->quantity} {$request->unit})",
+                    'confiscated_value'     => ($complaint->confiscated_value ?? 0) + $request->estimated_value,
+                    'confiscation_reason'   => $request->notes ?? 'On-site illegal code violation enforcement',
+                    'confiscation_location' => $complaint->incident_location ?? 'On-site',
+                ]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Confiscated asset successfully registered.',
+            'data'    => [
+                'id'                     => $asset->id,
+                'seizure_receipt_number' => $asset->seizure_receipt_number,
+                'description'            => $asset->description,
+                'quantity'               => $asset->quantity,
+                'estimated_value'        => (float) $asset->estimated_value,
+                'status'                 => $asset->status,
+                'created_at'             => $asset->created_at?->toIso8601String(),
+            ],
+        ], 201);
     }
 }
