@@ -456,7 +456,7 @@ class FieldApiController extends Controller
         $user = $request->user();
         $complaint = Complaint::findOrFail($id);
 
-        if ($complaint->assigned_to !== $user->id && !$user->hasRole(['super_admin', 'admin', 'woreda_coordinator'])) {
+        if ($complaint->assigned_to !== $user->id && ! $user->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator', 'supervisor'])) {
             return response()->json([
                 'success' => false,
                 'error'   => 'Unauthorized to record action on this case.',

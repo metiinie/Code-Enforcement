@@ -32,7 +32,7 @@ class IntelligenceOverview extends BaseWidget
         } elseif ($user->hasRole('woreda_coordinator')) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
             $base->where('woreda_id', $woredaId);
-        } elseif ($user->hasRole('paramilitary')) {
+        } elseif ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
             $base->where('created_by', $user->id);
         }
 
@@ -49,7 +49,7 @@ class IntelligenceOverview extends BaseWidget
         $pendingCount = AwarenessEngagement::where('status', 'submitted')
             ->when($user->hasRole('admin'), fn($q) => $q->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user)))
             ->when($user->hasRole('woreda_coordinator'), fn($q) => $q->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user)))
-            ->when($user->hasRole('paramilitary'), fn($q) => $q->where('created_by', $user->id))
+            ->when($user->hasAnyRole(['field_officer', 'paramilitary']), fn($q) => $q->where('created_by', $user->id))
             ->count();
 
         // --- Role-specific stats ---

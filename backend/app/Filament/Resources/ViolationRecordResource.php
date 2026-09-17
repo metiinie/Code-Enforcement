@@ -60,7 +60,7 @@ class ViolationRecordResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $isOfficer = auth()->user()?->hasRole('officer') && ! auth()->user()?->hasRole('admin');
+        $isOfficer = auth()->user()?->hasAnyRole(['field_officer', 'officer', 'enforcement_officer']) && ! auth()->user()?->hasAnyRole(['admin', 'super_admin']);
         $am = app()->getLocale() === 'am';
 
         return $schema->schema([
