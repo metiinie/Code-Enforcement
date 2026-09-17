@@ -136,6 +136,20 @@ export class PortalApi {
   async getFaqs(): Promise<ApiResponse<Array<{ id: number; question: string; answer: string; category?: string }>>> {
     return this.client.get('/portal/faqs');
   }
+
+  /**
+   * Check system and subsystem health status (/api/v1/health)
+   */
+  async getSystemHealth(): Promise<SystemHealthReport> {
+    return this.client.get<SystemHealthReport>('/health');
+  }
+
+  /**
+   * Inspect operational and domain performance metrics (/api/v1/metrics)
+   */
+  async getSystemMetrics(): Promise<ApiResponse<SystemMetricsReport>> {
+    return this.client.get<ApiResponse<SystemMetricsReport>>('/metrics');
+  }
 }
 
 export const portalApi = new PortalApi();
