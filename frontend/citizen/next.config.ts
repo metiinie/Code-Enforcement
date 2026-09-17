@@ -1,16 +1,19 @@
 import type { NextConfig } from "next";
 
+const backendUrl = process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8000";
+
 const nextConfig: NextConfig = {
-  transpilePackages: ['@icams/shared'],
+  output: "standalone",
+  transpilePackages: ["@icams/shared"],
   async rewrites() {
     return [
       {
-        source: '/api/v1/:path*',
-        destination: 'http://127.0.0.1:8000/api/v1/:path*',
+        source: "/api/v1/:path*",
+        destination: `${backendUrl}/api/v1/:path*`,
       },
       {
-        source: '/sanctum/:path*',
-        destination: 'http://127.0.0.1:8000/sanctum/:path*',
+        source: "/sanctum/:path*",
+        destination: `${backendUrl}/sanctum/:path*`,
       },
     ];
   },
