@@ -83,13 +83,13 @@ services:
       - icams-network
 
   # ==============================================================================
-  # Citizen Portal: Next.js 16 (Standalone Output)
+  # Unified Frontend: Next.js 16 (Citizen Portal & Paramilitary Field Operations)
   # ==============================================================================
-  citizen:
+  frontend:
     build:
       context: ./frontend
-      dockerfile: citizen/Dockerfile
-    container_name: icams-citizen
+      dockerfile: Dockerfile
+    container_name: icams-frontend
     restart: unless-stopped
     depends_on:
       - backend
@@ -99,23 +99,7 @@ services:
       BACKEND_INTERNAL_URL: http://backend:8000
       NEXT_PUBLIC_API_URL: http://localhost:8000
     ports:
-      - "${FORWARD_CITIZEN_PORT:-3000}:3000"
-    networks:
-      - icams-network
-
-  # ==============================================================================
-  # Field Officer Operations: React + Vite PWA (Nginx Static + Reverse Proxy)
-  # ==============================================================================
-  field:
-    build:
-      context: ./frontend
-      dockerfile: field/Dockerfile
-    container_name: icams-field
-    restart: unless-stopped
-    depends_on:
-      - backend
-    ports:
-      - "${FORWARD_FIELD_PORT:-3001}:3001"
+      - "${FORWARD_FRONTEND_PORT:-3000}:3000"
     networks:
       - icams-network
 

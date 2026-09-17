@@ -2,23 +2,33 @@
   "name": "icams-frontend",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "shared",
-    "citizen",
-    "field"
-  ],
+  "description": "Unified Frontend Portal & Paramilitary Field Operations for ICAMS / Denb",
   "scripts": {
-    "typecheck": "npm --workspace=shared run typecheck",
-    "generate:types": "npm --workspace=shared run generate:types",
-    "test:shared": "npm --workspace=shared test",
-    "test:citizen": "npm --workspace=citizen test",
-    "test:field": "npm --workspace=field test",
-    "test": "npm run test:shared && npm run test:citizen && npm run test:field",
-    "build:shared": "npm --workspace=shared run build",
-    "build:citizen": "npm --workspace=citizen run build",
-    "build:field": "npm --workspace=field run build",
-    "dev:citizen": "npm --workspace=citizen run dev",
-    "dev:field": "npm --workspace=field run dev",
-    "build:all": "npm run build:shared && npm run build:citizen && npm run build:field"
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "eslint",
+    "test": "node --test tests/tracking.test.mjs tests/offline-sync.test.mjs tests/shared.test.mjs"
+  },
+  "dependencies": {
+    "axios": "^1.8.1",
+    "clsx": "^2.1.1",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "lucide-react": "^1.16.0",
+    "next": "16.3.5",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "tailwind-merge": "^3.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.5",
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }

@@ -25,10 +25,10 @@ docker compose exec backend php artisan migrate --seed
 ```
 
 ### Live Service Portals:
-- **Next.js 16 Citizen Portal:** [http://localhost:3000](http://localhost:3000)
+- **Unified Frontend (Citizen Portal & Field Ops):** [http://localhost:3000](http://localhost:3000)
+- **Paramilitary Field Officer Operations (PWA):** [http://localhost:3000/field](http://localhost:3000/field)
 - **Municipal Transparency & Heatmap:** [http://localhost:3000/transparency](http://localhost:3000/transparency)
-- **Field Officer Offline PWA:** [http://localhost:3001](http://localhost:3001)
-- **Filament 3 Backoffice:** [http://localhost:8000/admin](http://localhost:8000/admin)
+- **Filament 3 Backoffice & Admin:** [http://localhost:8000/admin](http://localhost:8000/admin)
 - **APM System Health:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
 - **Operational Metrics:** [http://localhost:8000/api/v1/metrics](http://localhost:8000/api/v1/metrics)
 
@@ -56,12 +56,17 @@ Code_Enforcement/
 │   ├── composer.json & lock       # PHP dependencies
 │   └── phpunit.xml                # PHPUnit configuration
 │
-├── frontend/                      # TypeScript Client Workspaces Monorepo
-│   ├── citizen/                   # Next.js 16 (Turbopack) Citizen Portal (Docker standalone)
-│   ├── field/                     # React 19 + Vite 6 Offline-First PWA (Nginx container)
-│   ├── shared/                    # @icams/shared: Design tokens & typed API client
-│   ├── package.json               # Workspace configuration (shared, citizen, field)
-│   └── package-lock.json          # Frontend dependency lockfile
+├── frontend/                      # Unified Next.js 16 App (Citizen Portal + Field Operations)
+│   ├── src/                       # Application source code
+│   │   ├── app/                   # App Router pages (/, /login, /field, /complaints, etc.)
+│   │   ├── components/            # UI components, layout shells, modals
+│   │   ├── field/                 # Field Officer PWA (IndexedDB / Dexie, sync engine)
+│   │   ├── shared/                # Design tokens, API client, shared types
+│   │   └── context/               # AuthContext (role-based routing)
+│   ├── public/                    # Static assets
+│   ├── tests/                     # 19 Unit tests (tracking, offline-sync, shared)
+│   ├── package.json               # Unified frontend scripts (dev, build, test)
+│   └── Dockerfile                 # Standalone production container image
 │
 ├── .github/workflows/             # Continuous Integration & Quality Gates
 │   └── ci.yml                     # Multi-job GitHub Actions workflow

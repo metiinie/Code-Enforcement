@@ -100,11 +100,11 @@ jobs:
       - name: Install Workspace Dependencies
         run: npm ci
 
-      - name: Execute Frontend Tests (@icams/shared, citizen, field)
+      - name: Execute Frontend Tests (Tracking, Offline Sync, Shared)
         run: npm test
 
-      - name: Compile All Production Builds (Next.js & Vite)
-        run: npm run build:all
+      - name: Compile Unified Production Build (Next.js)
+        run: npm run build
 
   # ============================================================================
   # Job 3: Docker Composition & Containerfile Linter
@@ -123,5 +123,5 @@ jobs:
       - name: Validate Backend Dockerfile Syntax
         run: docker build --target vendor -f backend/Dockerfile backend/
 
-      - name: Validate Field PWA Dockerfile Build
-        run: docker build --target builder -f frontend/field/Dockerfile frontend/
+      - name: Validate Frontend Dockerfile Build
+        run: docker build --target builder -f frontend/Dockerfile frontend/
