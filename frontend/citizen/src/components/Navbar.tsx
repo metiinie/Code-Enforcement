@@ -16,6 +16,7 @@ export const Navbar: React.FC = () => {
     { href: '/tips/new', labelEn: 'Anonymous Tip', labelAm: 'የጥቆማ መስጫ' },
     { href: '/track', labelEn: 'Track Case', labelAm: 'ሁኔታ መከታተያ' },
     { href: '/announcements', labelEn: 'Announcements', labelAm: 'ማስታወቂያዎች' },
+    { href: '/transparency', labelEn: 'Transparency', labelAm: 'ግልጽነት' },
     { href: '/faqs', labelEn: 'FAQs', labelAm: 'ጥያቄዎች' },
     { href: '/contact', labelEn: 'Contact', labelAm: 'አድራሻ' },
   ];

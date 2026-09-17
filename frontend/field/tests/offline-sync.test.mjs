@@ -7,12 +7,16 @@ test('Field PWA Database: Table schemas and indexing keys match Dexie specificat
     tips: 'local_uuid, status, server_id, woreda_id, urgency_level, created_at',
     attachments: 'local_uuid, entity_uuid, status, created_at',
     syncQueue: 'local_uuid, record_type, status, retry_count, next_retry_at',
+    assigned_complaints: 'id, ticket_number, priority, status, incident_location, assigned_at',
+    confiscations: 'local_uuid, complaint_id, seizure_receipt_number, is_perishable, status, sync_status, created_at',
   };
 
   assert.ok(expectedStores.engagements.includes('local_uuid'));
   assert.ok(expectedStores.tips.includes('urgency_level'));
   assert.ok(expectedStores.attachments.includes('entity_uuid'));
   assert.ok(expectedStores.syncQueue.includes('next_retry_at'));
+  assert.ok(expectedStores.assigned_complaints.includes('ticket_number'));
+  assert.ok(expectedStores.confiscations.includes('seizure_receipt_number'));
 });
 
 test('Sync Queue State Machine: States and transitions follow offline spec', () => {
@@ -90,4 +94,24 @@ test('Alert Urgency Badge: Maps urgency levels to appropriate styling', () => {
   assert.equal(urgencyBadges.high.color, 'amber');
   assert.equal(urgencyBadges.medium.color, 'blue');
   assert.equal(urgencyBadges.low.color, 'neutral');
+});
+
+test('Enforcement Action: formats complaint resolution and confiscation ledger payloads', () => {
+  const buildEnforcementPayload = (complaintId, actionType, notes, fine) => ({
+    complaint_id: complaintId,
+    action_type: actionType,
+    investigation_notes: notes,
+    fine_amount: fine || 0,
+    resolution_status: actionType === 'investigating' ? 'in_progress' : 'resolved',
+  });
+
+  const warningAction = buildEnforcementPayload(42, 'warning', 'First offense warning issued');
+  assert.equal(warningAction.resolution_status, 'resolved');
+  assert.equal(warningAction.action_type, 'warning');
+
+  const fineAction = buildEnforcementPayload(42, 'fine', 'Illegal waste dumping fine', 3500);
+  assert.equal(fineAction.fine_amount, 3500);
+
+  const receiptFormat = (seq) => `REC-${String(seq).padStart(6, '0')}`;
+  assert.equal(receiptFormat(123), 'REC-000123');
 });

@@ -11,25 +11,30 @@ import {
   Clock, 
   CheckCircle2, 
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  ShieldAlert
 } from 'lucide-react';
 
 interface DashboardProps {
   onStartEngagement: () => void;
   onStartTip: () => void;
   onOpenSyncModal: () => void;
+  onViewCases?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   onStartEngagement,
   onStartTip,
   onOpenSyncModal,
+  onViewCases,
 }) => {
   const { session, pendingCount, isOnline } = useFieldAuth();
 
   // Queries from Dexie
   const engagements = useLiveQuery(() => db.engagements.toArray(), [], []);
   const tips = useLiveQuery(() => db.tips.toArray(), [], []);
+  const assignedCases = useLiveQuery(() => db.assigned_complaints.toArray(), [], []);
+  const activeCasesCount = (assignedCases ?? []).filter((c) => c.status !== 'resolved').length;
 
   const totalHeadcount = (engagements ?? []).reduce(
     (acc, cur) => acc + (cur.headcount || 0) + (cur.org_headcount_male || 0) + (cur.org_headcount_female || 0),
@@ -141,7 +146,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 px-1">የመስክ ተግባራት (Field Actions)</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Action 1: Log Awareness */}
           <button
             type="button"
@@ -153,15 +158,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Megaphone className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white group-hover:text-emerald-300 transition">
-                  አዲስ የግንዛቤ ዘመቻ መዝግብ
+                <h3 className="text-base font-bold text-white group-hover:text-emerald-300 transition">
+                  አዲስ የግንዛቤ ዘመቻ
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  ቤት ለቤት፣ ቡና ጠጡ፣ በአደረጃጀት የተደረጉ ውይይቶች
+                  ቤት ለቤት፣ ቡና ጠጡ፣ በአደረጃጀት
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-6 h-6 text-emerald-400/60 group-hover:text-emerald-300 group-hover:translate-x-1 transition" />
+            <ChevronRight className="w-5 h-5 text-emerald-400/60 group-hover:text-emerald-300 group-hover:translate-x-1 transition" />
           </button>
 
           {/* Action 2: Log Volunteer Tip */}
@@ -175,15 +180,42 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <AlertTriangle className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white group-hover:text-amber-300 transition">
+                <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition">
                   የህዝብ ጥቆማ መዝግብ
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  በመስክ የተስተዋሉ የደንብ መተላለፍና ጥፋቶች
+                  የደንብ መተላለፍ ጥቆማዎች
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-6 h-6 text-amber-400/60 group-hover:text-amber-300 group-hover:translate-x-1 transition" />
+            <ChevronRight className="w-5 h-5 text-amber-400/60 group-hover:text-amber-300 group-hover:translate-x-1 transition" />
+          </button>
+
+          {/* Action 3: Assigned Cases & Action */}
+          <button
+            type="button"
+            onClick={onViewCases}
+            className="group text-left bg-gradient-to-r from-blue-950/70 to-slate-900 border border-blue-700/40 hover:border-blue-500 p-5 rounded-2xl shadow-lg hover:shadow-blue-900/20 transition-all flex items-center justify-between"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-blue-300 group-hover:scale-105 transition relative">
+                <ShieldAlert className="w-7 h-7" />
+                {activeCasesCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-500 text-white font-bold text-[10px] rounded-full flex items-center justify-center shadow">
+                    {activeCasesCount}
+                  </span>
+                )}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white group-hover:text-blue-300 transition">
+                  የተመደቡ ጉዳዮች
+                </h3>
+                <p className="text-xs text-slate-300 mt-1">
+                  የቦታው ላይ እርምጃ እና ውሳኔ
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-blue-400/60 group-hover:text-blue-300 group-hover:translate-x-1 transition" />
           </button>
         </div>
       </div>
