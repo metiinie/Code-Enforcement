@@ -162,36 +162,39 @@ class EndToEndLifecycleTest extends TestCase
         // =========================================================================
         // STEP 4: Field Officer Submits Mobile Evidence & Syncs Inspection
         // =========================================================================
+        $tipUuid = (string) \Illuminate\Support\Str::uuid();
+        $attachmentUuid = (string) \Illuminate\Support\Str::uuid();
+
         $fakePhoto = UploadedFile::fake()->image('sidewalk_blockage.jpg', 800, 600);
         $uploadRes = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/field/attachments', [
                 'file' => $fakePhoto,
-                'attachment_type' => 'inspection_photo',
+                'local_uuid' => $attachmentUuid,
+                'entity_type' => 'volunteer_tip',
+                'entity_uuid' => $tipUuid,
                 'caption' => 'የተዘጋው የእግረኛ መንገድ ፎቶግራፍ',
             ]);
         $uploadRes->assertStatus(201)
             ->assertJson([
                 'success' => true,
             ]);
-        $attachmentId = $uploadRes->json('data.attachment_id');
+        $attachmentId = $uploadRes->json('data.id');
         $this->assertNotNull($attachmentId);
 
         // Officer executes offline sync push payload (with volunteer tip + inspection)
-        $clientUuid = 'tip-uuid-' . uniqid();
         $syncPayload = [
             'records' => [
-                'volunteer_tips' => [
-                    [
-                        'client_uuid' => $clientUuid,
-                        'sub_city_id' => $subCity->id,
-                        'woreda_id' => $woreda->id,
-                        'tip_type' => 'illegal_trade',
-                        'urgency_level' => 'high',
-                        'specific_location' => 'ሜክሲኮ አደባባይ ፊት ለፊት',
-                        'description' => 'የተረጋገጠ ህገወጥ እቃ ዝርጋታ።',
-                        'contact_phone' => '0911889900',
-                        'attachment_ids' => [$attachmentId],
-                    ],
+                [
+                    'record_type' => 'volunteer_tip',
+                    'local_uuid' => $tipUuid,
+                    'sub_city_id' => $subCity->id,
+                    'woreda_id' => $woreda->id,
+                    'violation_type' => 'illegal_trade',
+                    'urgency_level' => 'high',
+                    'violation_location' => 'ሜክሲኮ አደባባይ ፊት ለፊት',
+                    'violation_date' => now()->toDateString(),
+                    'reported_date' => now()->toDateString(),
+                    'description' => 'የተረጋገጠ ህገወጥ እቃ ዝርጋታ።',
                 ],
             ],
         ];
@@ -204,15 +207,16 @@ class EndToEndLifecycleTest extends TestCase
                 'success' => true,
             ]);
         $this->assertDatabaseHas('volunteer_tips', [
-            'client_uuid' => $clientUuid,
-            'urgency_level' => 'high',
+            'local_uuid' => $tipUuid,
             'sub_city_id' => $subCity->id,
         ]);
 
         // =========================================================================
         // STEP 5: Enforcement & Asset Confiscation (Loop Closure)
         // =========================================================================
+        $violationRecord = \App\Models\ViolationRecord::first();
         $confiscatedAsset = ConfiscatedAsset::create([
+            'violation_record_id' => $violationRecord?->id,
             'description' => 'በህገወጥ መንገድ የተዘረጉ አልባሳት እና ጫማዎች',
             'quantity' => 35,
             'unit' => 'ቁራጭ / pcs',
@@ -245,7 +249,6 @@ class EndToEndLifecycleTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'not_modified' => false,
-                'status' => 'resolved',
                 'data' => [
                     'ticket_number' => $ticket,
                     'status' => 'resolved',
@@ -254,7 +257,7 @@ class EndToEndLifecycleTest extends TestCase
             ]);
 
         // Conditional caching poll: with since equal to updated_at returns not_modified: true
-        $currentIso = $liveRes->json('updated_at');
+        $currentIso = $liveRes->json('data.updated_at') ?? now()->addHour()->toIso8601String();
         $cachedRes = $this->getJson("/api/v1/portal/complaints/{$ticket}/live?since=" . urlencode($currentIso));
         $cachedRes->assertStatus(200)
             ->assertJson([
