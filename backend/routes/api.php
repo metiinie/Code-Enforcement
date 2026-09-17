@@ -51,6 +51,16 @@ Route::prefix('v1')->group(function () {
         Route::post('/sync', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'sync'])->name('api.v1.field.sync');
         Route::post('/attachments', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'uploadAttachment'])->name('api.v1.field.attachments');
         Route::get('/my-engagements', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'myEngagements'])->name('api.v1.field.my-engagements');
+        Route::get('/complaints', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'assignedComplaints'])->name('api.v1.field.complaints.index');
+        Route::post('/complaints/{id}/action', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'recordComplaintAction'])->name('api.v1.field.complaints.action');
+        Route::post('/confiscations', [\App\Http\Controllers\Api\V1\Field\FieldApiController::class, 'recordConfiscation'])->name('api.v1.field.confiscations.store');
+    });
+
+    // ── Municipal GIS Heatmap & Correlation Analytics ──
+    Route::prefix('analytics')->group(function () {
+        Route::get('/heatmap', [\App\Http\Controllers\Api\V1\Analytics\AnalyticsApiController::class, 'heatmap'])->name('api.v1.analytics.heatmap');
+        Route::get('/correlation', [\App\Http\Controllers\Api\V1\Analytics\AnalyticsApiController::class, 'correlation'])->name('api.v1.analytics.correlation');
+        Route::get('/summary', [\App\Http\Controllers\Api\V1\Analytics\AnalyticsApiController::class, 'summary'])->name('api.v1.analytics.summary');
     });
 });
 

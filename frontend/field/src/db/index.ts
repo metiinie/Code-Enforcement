@@ -93,6 +93,41 @@ export interface OfflineSyncLog {
   details: string;
 }
 
+export interface OfflineAssignedCase {
+  id: number;
+  ticket_number: string;
+  complaint_type: string;
+  description: string;
+  incident_location: string;
+  incident_date?: string;
+  priority: string;
+  status: string;
+  complainant_name: string;
+  complainant_phone?: string | null;
+  assigned_at?: string;
+  attachments?: string[];
+  confiscated_items?: string | null;
+  confiscated_value?: number;
+  local_action_taken?: 'warning' | 'fine' | 'confiscation' | 'no_violation' | 'investigating';
+  local_notes?: string;
+  sync_status?: 'synced' | 'pending';
+}
+
+export interface OfflineConfiscation {
+  local_uuid: string;
+  complaint_id?: number;
+  description: string;
+  quantity: number;
+  unit: string;
+  is_perishable: boolean;
+  seizure_receipt_number: string;
+  estimated_value: number;
+  notes?: string;
+  status: 'seized' | 'handed_over' | 'disposed';
+  sync_status: 'draft' | 'pending' | 'synced' | 'failed';
+  created_at: string;
+}
+
 export interface OfficerSession {
   id: string; // 'current'
   user_id: number;
@@ -121,6 +156,8 @@ export class ICAMSOfflineDB extends Dexie {
   attachments!: EntityTable<OfflineAttachment, 'local_uuid'>;
   sync_logs!: EntityTable<OfflineSyncLog, 'id'>;
   officer_session!: EntityTable<OfficerSession, 'id'>;
+  assigned_complaints!: EntityTable<OfflineAssignedCase, 'id'>;
+  confiscations!: EntityTable<OfflineConfiscation, 'local_uuid'>;
 
   constructor() {
     super('ICAMS_Field_DB');
@@ -145,6 +182,20 @@ export class ICAMSOfflineDB extends Dexie {
       attachments: 'local_uuid, entity_type, entity_uuid, sync_status, created_at',
       sync_logs: '++id, timestamp, action, status',
       officer_session: 'id',
+    });
+
+    this.version(3).stores({
+      campaigns: 'id, category, sub_city_id, woreda_id',
+      sub_cities: 'id, name_am',
+      woredas: 'id, sub_city_id, name_am',
+      violation_types: 'key, label',
+      engagements: 'local_uuid, campaign_id, engagement_type, sub_city_id, woreda_id, sync_status, conflict_state, created_at',
+      tips: 'local_uuid, violation_type, sub_city_id, woreda_id, sync_status, conflict_state, created_at',
+      attachments: 'local_uuid, entity_type, entity_uuid, sync_status, created_at',
+      sync_logs: '++id, timestamp, action, status',
+      officer_session: 'id',
+      assigned_complaints: 'id, ticket_number, priority, status, incident_location, assigned_at',
+      confiscations: 'local_uuid, complaint_id, seizure_receipt_number, is_perishable, status, sync_status, created_at',
     });
   }
 }

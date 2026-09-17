@@ -4,6 +4,8 @@ import { colors, typography } from '../dist/tokens/index.js';
 import { ApiError } from '../dist/api/error.js';
 import { ApiClient } from '../dist/api/client.js';
 import { portalApi } from '../dist/api/portal.js';
+import { fieldApi } from '../dist/api/field.js';
+import { analyticsApi } from '../dist/api/analytics.js';
 
 test('Design Tokens: Municipal brand colors are correctly defined', () => {
   assert.equal(colors.primary[800], '#1e3a5f');
@@ -68,4 +70,17 @@ test('PortalApi: Live complaint and observability methods are present on client'
   assert.equal(typeof portalApi.getTipStatus, 'function');
   assert.equal(typeof portalApi.getSystemHealth, 'function');
   assert.equal(typeof portalApi.getSystemMetrics, 'function');
+});
+
+test('FieldApi: Assigned complaints and on-site enforcement methods are present', () => {
+  assert.equal(typeof fieldApi.getAssignedComplaints, 'function');
+  assert.equal(typeof fieldApi.recordComplaintAction, 'function');
+  assert.equal(typeof fieldApi.recordConfiscation, 'function');
+  assert.equal(typeof fieldApi.batchSync, 'function');
+});
+
+test('AnalyticsApi: Heatmap and impact correlation methods are present', () => {
+  assert.equal(typeof analyticsApi.getMunicipalHeatmap, 'function');
+  assert.equal(typeof analyticsApi.getImpactCorrelation, 'function');
+  assert.equal(typeof analyticsApi.getExecutiveSummary, 'function');
 });

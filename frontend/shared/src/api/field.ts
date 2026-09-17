@@ -32,6 +32,41 @@ export interface FieldSyncResult {
   }>;
 }
 
+export interface AssignedComplaint {
+  id: number;
+  ticket_number: string;
+  complaint_type: string;
+  description: string;
+  incident_location: string;
+  incident_date?: string;
+  priority: string;
+  status: string;
+  complainant_name: string;
+  complainant_phone?: string | null;
+  assigned_at?: string;
+  attachments?: string[];
+  confiscated_items?: string | null;
+  confiscated_value?: number;
+}
+
+export interface ComplaintActionPayload {
+  action_type: 'warning' | 'fine' | 'confiscation' | 'no_violation' | 'investigating';
+  investigation_notes: string;
+  fine_amount?: number;
+  resolution_status?: 'in_progress' | 'resolved';
+}
+
+export interface ConfiscationPayload {
+  description: string;
+  quantity: number;
+  unit: string;
+  is_perishable: boolean;
+  seizure_receipt_number: string;
+  estimated_value: number;
+  complaint_id?: number;
+  notes?: string;
+}
+
 /**
  * Field Officer Paramilitary API Endpoints (/api/v1/field/*)
  */
@@ -64,6 +99,38 @@ export class FieldApi {
    */
   async getMyEngagements(): Promise<ApiResponse<Array<Record<string, unknown>>>> {
     return this.client.get<ApiResponse<Array<Record<string, unknown>>>>('/field/my-engagements');
+  }
+
+  /**
+   * Retrieve active complaints assigned to the authenticated field officer
+   */
+  async getAssignedComplaints(): Promise<ApiResponse<AssignedComplaint[]>> {
+    return this.client.get<ApiResponse<AssignedComplaint[]>>('/field/complaints');
+  }
+
+  /**
+   * Record on-site enforcement action on an assigned complaint
+   */
+  async recordComplaintAction(
+    id: number,
+    payload: ComplaintActionPayload
+  ): Promise<ApiResponse<{ id: number; ticket_number: string; status: string; resolved_at?: string }>> {
+    return this.client.post<ApiResponse<{ id: number; ticket_number: string; status: string; resolved_at?: string }>>(
+      `/field/complaints/${id}/action`,
+      payload
+    );
+  }
+
+  /**
+   * Register on-site confiscated asset during enforcement
+   */
+  async recordConfiscation(
+    payload: ConfiscationPayload
+  ): Promise<ApiResponse<{ id: number; seizure_receipt_number: string; description: string; estimated_value: number }>> {
+    return this.client.post<ApiResponse<{ id: number; seizure_receipt_number: string; description: string; estimated_value: number }>>(
+      '/field/confiscations',
+      payload
+    );
   }
 }
 
