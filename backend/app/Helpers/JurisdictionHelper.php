@@ -8,8 +8,15 @@ use App\Models\Woreda;
 
 class JurisdictionHelper
 {
+    /** @var array<int, int|null> Request-scoped cache for sub_city_id by user ID */
+    protected static array $subCityCache = [];
+
+    /** @var array<int, int|null> Request-scoped cache for woreda_id by user ID */
+    protected static array $woredaCache = [];
+
     /**
      * Resiliently resolves the Sub-City ID for any user.
+     * Results are cached per-user for the lifetime of the request.
      * Fallbacks: User Record -> Employee Record -> Default (if dev/demo)
      */
     public static function getSubCityId(User $user = null): ?int
@@ -17,38 +24,45 @@ class JurisdictionHelper
         $user = $user ?? auth()->user();
         if (!$user) return null;
 
+        if (array_key_exists($user->id, static::$subCityCache)) {
+            return static::$subCityCache[$user->id];
+        }
+
+        $result = null;
+
         // 1. Direct User record
         if ($user->sub_city_id) {
-            return $user->sub_city_id;
+            $result = $user->sub_city_id;
         }
-
         // 2. Check through Woreda relationship on User
-        if ($user->woreda?->sub_city_id) {
-            return $user->woreda->sub_city_id;
+        elseif ($user->woreda?->sub_city_id) {
+            $result = $user->woreda->sub_city_id;
         }
-
         // 3. Fallback for Demo Admin (Bole as default if role is admin but no ID)
-        if ($user->hasRole('admin')) {
+        elseif ($user->hasRole('admin')) {
             // For testing purposes, we default to Bole (ID 4 based on seeder) if unassigned
-            return 4; 
+            $result = 4; 
         }
 
-        return null;
+        return static::$subCityCache[$user->id] = $result;
     }
 
     /**
      * Resiliently resolves the Woreda ID for any user.
+     * Results are cached per-user for the lifetime of the request.
      */
     public static function getWoredaId(User $user = null): ?int
     {
         $user = $user ?? auth()->user();
         if (!$user) return null;
 
-        if ($user->woreda_id) {
-            return $user->woreda_id;
+        if (array_key_exists($user->id, static::$woredaCache)) {
+            return static::$woredaCache[$user->id];
         }
 
-        return null;
+        $result = $user->woreda_id ?: null;
+
+        return static::$woredaCache[$user->id] = $result;
     }
 
     /**
@@ -61,4 +75,14 @@ class JurisdictionHelper
 
         return SubCity::find($id)?->name_am ?? 'Unknown Sub-City';
     }
+
+    /**
+     * Clear request-scoped caches (useful for testing).
+     */
+    public static function flush(): void
+    {
+        static::$subCityCache = [];
+        static::$woredaCache = [];
+    }
 }
+
