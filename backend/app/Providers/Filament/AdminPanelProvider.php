@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
+use App\Http\Middleware\EagerLoadUserRelations;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use App\Filament\Pages\Dashboard;
@@ -73,6 +74,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                EagerLoadUserRelations::class,
             ])
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_END,
@@ -87,7 +89,9 @@ class AdminPanelProvider extends PanelProvider
 
                     // Only apply CSS overrides if we are NOT on the login page
                     if (!request()->routeIs('filament.admin.auth.login')) {
-                        $version = file_exists(public_path('filament.css')) ? filemtime(public_path('filament.css')) : '1.0';
+                        $version = cache()->remember('filament_css_version', 3600, function () {
+                            return file_exists(public_path('filament.css')) ? filemtime(public_path('filament.css')) : '1.0';
+                        });
                         $html .= '
                         <link rel="stylesheet" href="/filament.css?v=' . $version . '" data-navigate-track>';
                     }

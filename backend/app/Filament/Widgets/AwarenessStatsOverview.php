@@ -10,7 +10,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class AwarenessStatsOverview extends BaseWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
     protected int | string | array $columnSpan = 'full';
     protected int | array | null $columns = 4;
     protected static ?int $sort = 1;

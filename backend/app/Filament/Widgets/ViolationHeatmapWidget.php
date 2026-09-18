@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class ViolationHeatmapWidget extends ChartWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
     protected ?string $heading = 'Violations Addressed (የተዳሰሱ ጥሰቶች)';
     protected static ?int $sort = 3;
     protected int | string | array $columnSpan = 1;

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class EngagementByTypeChart extends ChartWidget
 {
-    protected static bool $isLazy = false;
+    protected static bool $isLazy = true;
     protected ?string $heading = 'Engagement Strategies Used (የግንዛቤ አይነቶች)';
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 1;
