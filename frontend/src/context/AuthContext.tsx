@@ -26,16 +26,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    // Hydrate from cached user snapshot immediately for instant UI render
+    const cachedUser = authApi.getCachedUser();
+    if (cachedUser) {
+      setUser(cachedUser);
+    }
+
     try {
       const res = await authApi.getUser();
       if (res.data?.user) {
         setUser(res.data.user);
+        authApi.setCachedUser(res.data.user);
       } else {
         setUser(null);
+        authApi.setCachedUser(null);
       }
     } catch {
       // 401 Unauthorized or network unauthenticated
       setUser(null);
+      authApi.setCachedUser(null);
+      authApi.setAuthToken(null);
     } finally {
       setIsLoading(false);
     }
@@ -59,6 +69,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await authApi.logout();
     } finally {
       setUser(null);
+      try {
+        const { db } = await import('@/field/db');
+        await db.officer_session.delete('current');
+      } catch {
+        // Ignore dexie cleanup error
+      }
     }
   };
 

@@ -17,6 +17,9 @@ export class AuthApi {
     if (response.data?.token) {
       this.client.setAuthToken(response.data.token);
     }
+    if (response.data?.user) {
+      this.setCachedUser(response.data.user);
+    }
 
     return response;
   }
@@ -26,6 +29,42 @@ export class AuthApi {
    */
   getAuthToken(): string | null {
     return this.client.getAuthToken();
+  }
+
+  /**
+   * Set bearer token explicitly
+   */
+  setAuthToken(token: string | null): void {
+    this.client.setAuthToken(token);
+  }
+
+  /**
+   * Get cached user snapshot from localStorage
+   */
+  getCachedUser(): User | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem('icams_auth_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Store cached user snapshot in localStorage
+   */
+  setCachedUser(user: User | null): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (user) {
+        localStorage.setItem('icams_auth_user', JSON.stringify(user));
+      } else {
+        localStorage.removeItem('icams_auth_user');
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   /**
@@ -43,6 +82,7 @@ export class AuthApi {
       return await this.client.post<ApiResponse<null>>('/auth/logout');
     } finally {
       this.client.setAuthToken(null);
+      this.setCachedUser(null);
     }
   }
 }

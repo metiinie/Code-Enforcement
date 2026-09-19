@@ -74,8 +74,10 @@ export class ApiClient {
       try {
         if (token) {
           localStorage.setItem('icams_auth_token', token);
+          localStorage.setItem('auth_token', token);
         } else {
           localStorage.removeItem('icams_auth_token');
+          localStorage.removeItem('auth_token');
         }
       } catch {
         // Ignore storage error
@@ -89,7 +91,8 @@ export class ApiClient {
   getAuthToken(): string | null {
     if (!this.authToken && typeof window !== 'undefined') {
       try {
-        this.authToken = localStorage.getItem('icams_auth_token');
+        this.authToken =
+          localStorage.getItem('icams_auth_token') || localStorage.getItem('auth_token');
       } catch {
         // Ignore storage error
       }
