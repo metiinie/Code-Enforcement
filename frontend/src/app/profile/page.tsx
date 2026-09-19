@@ -5,17 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Button, Badge } from '@icams/shared';
+import { ProfileSkeleton } from '@/components/skeletons';
 
 export default function ProfilePage() {
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="py-24 text-center text-sm text-neutral-500">
-        የተጠቃሚ መረጃ በመጫን ላይ ነው (Loading profile)...
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   if (!user) {

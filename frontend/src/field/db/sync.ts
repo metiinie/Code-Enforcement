@@ -1,4 +1,5 @@
 import { db, purgeEvictedAttachments, purgeOldSyncLogs } from './index';
+import { fieldApi } from '@icams/shared';
 
 export interface SyncStats {
   synced: number;
@@ -84,26 +85,14 @@ export async function compressImage(
 export async function downloadMasterData(token: string): Promise<boolean> {
   try {
     const session = await db.officer_session.get('current');
-    const sinceParam = session?.last_master_sync ? `?since=${encodeURIComponent(session.last_master_sync)}` : '';
+    fieldApi.setToken(token);
 
-    const response = await fetch(`/api/v1/field/master-data${sinceParam}`, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Master data fetch failed: ${response.status} ${response.statusText}`);
-    }
-
-    const payload = await response.json();
+    const payload = await fieldApi.getMasterData(session?.last_master_sync);
     if (!payload.success || !payload.data) {
       throw new Error(payload.message || 'Invalid master data response');
     }
 
-    const data = payload.data;
+    const data = payload.data as any;
     const nowIso = data.server_time || new Date().toISOString();
 
     await db.transaction('rw', [db.campaigns, db.sub_cities, db.woredas, db.violation_types, db.officer_session, db.sync_logs], async () => {
@@ -271,21 +260,9 @@ export async function syncPendingRecords(
   try {
     // 1. Sync Entities
     if (syncRecords.length > 0) {
-      const response = await fetch('/api/v1/field/sync', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ records: syncRecords }),
-      });
+      fieldApi.setToken(token);
+      const json = (await fieldApi.batchSync(syncRecords as any)) as any;
 
-      if (!response.ok) {
-        throw new Error(`Sync request failed with HTTP ${response.status}`);
-      }
-
-      const json = await response.json();
       if (!json.success || !Array.isArray(json.results)) {
         throw new Error(json.message || 'Invalid sync response from server');
       }
@@ -324,18 +301,11 @@ export async function syncPendingRecords(
             formData.append('caption', att.caption);
           }
 
-          const attRes = await fetch('/api/v1/field/attachments', {
-            method: 'POST',
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': `Bearer ${token}`,
-            },
-            body: formData,
-          });
+          fieldApi.setToken(token);
+          const attRes = (await fieldApi.uploadAttachment(formData)) as any;
 
-          if (attRes.ok) {
-            const attJson = await attRes.json().catch(() => ({}));
-            const serverUrl = attJson.data?.url || attJson.data?.file_path;
+          if (attRes.success) {
+            const serverUrl = attRes.data?.url || attRes.data?.file_path;
 
             attachmentsSynced++;
             await db.attachments.update(att.local_uuid, {
@@ -346,10 +316,9 @@ export async function syncPendingRecords(
               server_url: serverUrl,
             });
           } else {
-            const errJson = await attRes.json().catch(() => ({}));
             await db.attachments.update(att.local_uuid, {
               sync_status: 'failed',
-              sync_error: errJson.error || `HTTP ${attRes.status}`,
+              sync_error: attRes.message || 'Attachment upload failed',
             });
           }
         } catch (attErr: unknown) {

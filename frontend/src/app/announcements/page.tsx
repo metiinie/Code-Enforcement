@@ -1,67 +1,78 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { portalApi } from '@icams/shared';
-import { Badge } from '@icams/shared';
-
-interface AnnouncementItem {
-  id: number;
-  title: string;
-  body: string;
-  created_at: string;
-  category?: string;
-}
+import { portalApi, type AnnouncementItem, Badge, Button } from '@icams/shared';
+import { AnnouncementCardSkeleton } from '@/components/skeletons';
 
 export default function AnnouncementsPage() {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const isMountedRef = useRef(true);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const res = await portalApi.getAnnouncements();
-        if (res.data && Array.isArray(res.data)) {
-          setAnnouncements(res.data);
-        }
-      } catch (err) {
-        console.error('Failed to load announcements', err);
-        // Fallback demo announcements if backend returns empty during dev
-        setAnnouncements([
-          {
-            id: 1,
-            title: 'በህገ-ወጥ የመሬት ወረራ ላይ አዲስ የተጀመረው የቁጥጥር ዘመቻ',
-            body: 'የአዲስ አበባ ከተማ አስተዳደር ደንብ ማስከበር ባለስልጣን በሁሉም ክፍለ ከተሞች ባልተፈቀደ ይዞታና የመሬት ወረራ ላይ ያነጣጠረ የተቀናጀ የህግ ማስከበር ዘመቻ ጀምሯል።',
-            created_at: new Date().toISOString(),
-            category: 'ዘመቻ / Campaign',
-          },
-          {
-            id: 2,
-            title: 'የደረቅና ፍሳሽ ቆሻሻ አወጋገድ ደንብ ማሻሻያ እና የቅጣት መመሪያ',
-            body: 'በከተማዋ ጽዳትና ውበት ላይ አሉታዊ ተፅዕኖ በሚያሳድሩ ግለሰቦችና ተቋማት ላይ የሚጣሉ የገንዘብ እና የአስተዳደራዊ ቅጣቶች ተሻሽለዋል።',
-            created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-            category: 'መመሪያ / Regulation',
-          },
-          {
-            id: 3,
-            title: 'በበዓላት ወቅት የተጠናከረ የትራፊክና የእግረኛ መንገድ ደህንነት ቁጥጥር',
-            body: 'ህብረተሰቡ የንግድና የበዓል ግብይት ሲያከናውን የእግረኛና የመኪና መንገዶችን ከመዝጋት እንዲቆጠብ ባለስልጣኑ ጥሪውን ያቀርባል።',
-            created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-            category: 'ማሳሰቢያ / Notice',
-          },
-        ]);
-      } finally {
+  const loadAnnouncements = useCallback(async (force = false) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const res = await portalApi.getAnnouncements(force);
+      let rawList: any[] = [];
+      if (res?.data && Array.isArray(res.data)) {
+        rawList = res.data;
+      } else if (res?.data && typeof res.data === 'object' && Array.isArray((res.data as any).data)) {
+        rawList = (res.data as any).data;
+      } else if (Array.isArray(res)) {
+        rawList = res;
+      }
+
+      const normalized: AnnouncementItem[] = rawList.map((item: any) => ({
+        id: Number(item.id),
+        title: item.title || item.title_am || item.title_en || 'ማስታወቂያ / Announcement',
+        body: item.body || item.content_am || item.content_en || '',
+        title_am: item.title_am,
+        title_en: item.title_en,
+        content_am: item.content_am,
+        content_en: item.content_en,
+        is_urgent: Boolean(item.is_urgent),
+        is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
+        category: item.category || (item.is_urgent ? 'አስቸኳይ / Urgent' : 'መግለጫ / Official Notice'),
+        publish_date: item.publish_date,
+        created_at: item.created_at || new Date().toISOString(),
+      }));
+
+      if (isMountedRef.current) {
+        setAnnouncements(normalized);
+      }
+    } catch (err: any) {
+      console.error('Failed to load announcements', err);
+      if (isMountedRef.current) {
+        setError(
+          err?.message ||
+            'የማስታወቂያ መረጃዎችን ማግኘት አልተቻለም። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ። / Unable to fetch announcements.'
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
         setIsLoading(false);
       }
     }
-    load();
   }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    loadAnnouncements();
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [loadAnnouncements]);
 
   const filtered = announcements.filter(
     (a) =>
-      a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.body.toLowerCase().includes(searchQuery.toLowerCase())
+      (a.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (a.body || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -91,12 +102,31 @@ export default function AnnouncementsPage() {
       </div>
 
       {isLoading ? (
-        <div className="py-20 text-center text-sm text-neutral-500">
-          ማስታወቂያዎች በመጫን ላይ ናቸው...
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[1, 2, 3, 4].map((i) => (
+            <AnnouncementCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="p-8 text-center rounded-2xl border border-red-200 bg-red-50 text-red-800 space-y-4">
+          <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <p className="text-sm font-medium">{error}</p>
+          <Button onClick={() => loadAnnouncements(true)} size="sm">
+            እንደገና ይሞክሩ / Retry
+          </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="py-20 text-center text-sm text-neutral-500 bg-white rounded-2xl border border-neutral-200 p-8">
-          ምንም የተገኘ ማስታወቂያ የለም (No announcements match your search).
+        <div className="py-16 text-center text-sm text-neutral-500 bg-white rounded-2xl border border-neutral-200 p-8 space-y-2">
+          <p className="font-semibold text-neutral-700">ምንም የተገኘ ማስታወቂያ የለም (No announcements found).</p>
+          <p className="text-xs text-neutral-400">
+            {searchQuery
+              ? 'የፍለጋ ቃሉን ቀይረው እንደገና ይሞክሩ። / Try adjusting your search query.'
+              : 'በቅርብ ጊዜ የወጡ ህዝባዊ ማስታወቂያዎች እዚህ ይለጠፋሉ። / Published notices will appear here.'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -107,7 +137,7 @@ export default function AnnouncementsPage() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <Badge variant="in_progress" size="sm">
+                  <Badge variant={item.is_urgent ? 'critical' : 'in_progress'} size="sm">
                     {item.category || 'መግለጫ / Press Release'}
                   </Badge>
                   <time className="text-neutral-400 font-mono">

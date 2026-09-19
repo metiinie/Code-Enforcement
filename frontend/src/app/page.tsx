@@ -1,11 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function HomePage() {
+  const router = useRouter();
   const { t } = useLanguage();
+  const [trackQuery, setTrackQuery] = useState('');
+
+  const handleTrackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (trackQuery.trim()) {
+      router.push(`/track?q=${encodeURIComponent(trackQuery.trim())}`);
+    }
+  };
 
   const violationCategories = [
     {
@@ -127,6 +137,7 @@ export default function HomePage() {
             <form
               action="/track"
               method="GET"
+              onSubmit={handleTrackSubmit}
               className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-2xl border border-white/20 shadow-2xl"
             >
               <div className="pl-3 text-neutral-300">
@@ -137,6 +148,8 @@ export default function HomePage() {
               <input
                 type="text"
                 name="q"
+                value={trackQuery}
+                onChange={(e) => setTrackQuery(e.target.value)}
                 placeholder={t(
                   'የቲኬት ቁጥር ወይም የጥቆማ ኮድ (ምሳሌ፡ CMP-2026...)',
                   'Ticket number or secret tip code (e.g. CMP-2026...)',

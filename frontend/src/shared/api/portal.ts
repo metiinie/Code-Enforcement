@@ -11,6 +11,7 @@ import type {
   LiveComplaintTrackingResponse,
   SystemHealthReport,
   SystemMetricsReport,
+  AnnouncementItem,
 } from '../types/index';
 
 /**
@@ -119,15 +120,15 @@ export class PortalApi {
   /**
    * List public announcements
    */
-  async getAnnouncements(): Promise<ApiResponse<Array<{ id: number; title: string; body: string; created_at: string }>>> {
-    return this.client.get('/portal/announcements');
+  async getAnnouncements(forceRefresh = false): Promise<ApiResponse<AnnouncementItem[]>> {
+    return this.client.get<ApiResponse<AnnouncementItem[]>>('/portal/announcements');
   }
 
   /**
    * Retrieve a single announcement
    */
-  async getAnnouncement(id: number): Promise<ApiResponse<{ id: number; title: string; body: string; created_at: string }>> {
-    return this.client.get(`/portal/announcements/${id}`);
+  async getAnnouncement(id: number): Promise<ApiResponse<AnnouncementItem>> {
+    return this.client.get<ApiResponse<AnnouncementItem>>(`/portal/announcements/${id}`);
   }
 
   /**

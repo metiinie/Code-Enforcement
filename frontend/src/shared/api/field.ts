@@ -88,8 +88,9 @@ export class FieldApi {
   /**
    * Download master reference taxonomy for offline Dexie / IndexedDB caching
    */
-  async getMasterData(): Promise<ApiResponse<FieldMasterData>> {
-    return this.client.get<ApiResponse<FieldMasterData>>('/field/master-data');
+  async getMasterData(since?: string): Promise<ApiResponse<FieldMasterData>> {
+    const query = since ? `?since=${encodeURIComponent(since)}` : '';
+    return this.client.get<ApiResponse<FieldMasterData>>(`/field/master-data${query}`);
   }
 
   /**
@@ -97,6 +98,17 @@ export class FieldApi {
    */
   async batchSync(records: FieldSyncRecord[]): Promise<ApiResponse<FieldSyncResult>> {
     return this.client.post<ApiResponse<FieldSyncResult>>('/field/sync', { records });
+  }
+
+  /**
+   * Upload an offline evidence photo attachment to server storage
+   */
+  async uploadAttachment(formData: FormData): Promise<ApiResponse<{ url?: string; file_path?: string }>> {
+    return this.client.post<ApiResponse<{ url?: string; file_path?: string }>>('/field/attachments', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
   }
 
   /**

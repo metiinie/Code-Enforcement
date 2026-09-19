@@ -123,5 +123,23 @@ export interface SystemMetricsReport {
 
 export * from './auth';
 
+// Announcements Contract
+export interface AnnouncementItem {
+  id: number;
+  title: string;
+  body: string;
+  title_am?: string;
+  title_en?: string;
+  content_am?: string;
+  content_en?: string;
+  is_urgent?: boolean;
+  is_active?: boolean;
+  category?: string;
+  publish_date?: string;
+  created_at: string;
+}
+
+export type AnnouncementListResponse = ApiResponse<AnnouncementItem[]>;
+
 
 

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useAuthPermissions } from '@/hooks/useAuthPermissions';
 import { useLanguage } from '@/context/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -11,6 +12,7 @@ export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
+  const { isOfficer, isAdmin } = useAuthPermissions();
   const { locale, t } = useLanguage();
 
   const navLinks = [
@@ -71,8 +73,8 @@ export const Navbar: React.FC = () => {
                 href={link.href}
                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive(link.href)
-                    ? 'bg-primary-50 text-primary-900 font-semibold'
-                    : 'text-neutral-600 hover:text-primary-800 hover:bg-neutral-50'
+                    ? 'text-primary-900 bg-primary-50 font-bold'
+                    : 'text-neutral-700 hover:text-primary-900 hover:bg-neutral-100'
                 }`}
               >
                 <span>{getLabel(link)}</span>
@@ -87,7 +89,7 @@ export const Navbar: React.FC = () => {
 
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
-                {user.roles?.some((r) => r === 'field_officer' || r === 'enforcement_officer') && (
+                {isOfficer && (
                   <Link
                     href="/field"
                     className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
@@ -95,11 +97,9 @@ export const Navbar: React.FC = () => {
                     <span>{t('👮 የመስክ ስራ', '👮 Field Work', '👮 Hojii Dirree')}</span>
                   </Link>
                 )}
-                {user.roles?.some((r) =>
-                  ['super_admin', 'admin', 'supervisor', 'woreda_coordinator', 'call_center_agent', 'call_center_manager'].includes(r)
-                ) && (
+                {isAdmin && (
                   <a
-                    href="http://localhost:8000/admin"
+                    href={(process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000') + '/admin'}
                     className="inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
                   >
                     <span>⚡ Admin</span>

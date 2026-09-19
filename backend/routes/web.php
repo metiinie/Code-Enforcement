@@ -22,14 +22,6 @@ Route::get('/locale/{locale}', function (Request $request, string $locale) {
     return redirect()->back();
 })->name('locale.switch');
 
-// Legacy language switch route (kept for backward-compat with existing blade links)
-Route::get('/language/{locale}', function ($locale) {
-    if (in_array($locale, ['en', 'am'])) {
-        session()->put('locale', $locale);
-    }
-    return redirect()->back();
-})->name('language.switch');
-
 /*
 |--------------------------------------------------------------------------
 | Public Portal Routes (Dual-Mode / Headless Cutover Middleware)

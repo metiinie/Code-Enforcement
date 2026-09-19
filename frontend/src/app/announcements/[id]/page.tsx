@@ -3,20 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { portalApi } from '@icams/shared';
-import { Button, Badge } from '@icams/shared';
-
-interface AnnouncementDetail {
-  id: number;
-  title: string;
-  body: string;
-  created_at: string;
-}
+import { portalApi, type AnnouncementItem, Button, Badge } from '@icams/shared';
 
 export default function AnnouncementDetailPage() {
   const params = useParams();
   const id = Number(params['id']);
-  const [data, setData] = useState<AnnouncementDetail | null>(null);
+  const [data, setData] = useState<AnnouncementItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +16,21 @@ export default function AnnouncementDetailPage() {
       try {
         const res = await portalApi.getAnnouncement(id);
         if (res.data) {
-          setData(res.data);
+          const item: any = res.data;
+          setData({
+            id: item.id,
+            title: item.title || item.title_am || item.title_en || 'ያልተገለጸ ርዕስ',
+            body: item.body || item.content_am || item.content_en || '',
+            title_am: item.title_am,
+            title_en: item.title_en,
+            content_am: item.content_am,
+            content_en: item.content_en,
+            is_urgent: Boolean(item.is_urgent),
+            is_active: Boolean(item.is_active),
+            category: item.category || 'ይፋዊ መግለጫ',
+            publish_date: item.publish_date,
+            created_at: item.created_at || new Date().toISOString(),
+          });
         }
       } catch (err) {
         console.error('Failed to load announcement', err);
@@ -50,7 +56,19 @@ export default function AnnouncementDetailPage() {
   }, [id]);
 
   if (isLoading) {
-    return <div className="py-24 text-center text-sm text-neutral-500">መረጃው በመጫን ላይ ነው...</div>;
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6 animate-pulse">
+        <div className="h-4 w-40 bg-neutral-200 rounded"></div>
+        <div className="h-8 w-3/4 bg-neutral-200 rounded"></div>
+        <div className="h-4 w-24 bg-neutral-200 rounded"></div>
+        <div className="bg-white rounded-2xl border border-neutral-200 p-8 space-y-4">
+          <div className="h-4 bg-neutral-200 rounded w-full"></div>
+          <div className="h-4 bg-neutral-200 rounded w-5/6"></div>
+          <div className="h-4 bg-neutral-200 rounded w-4/6"></div>
+          <div className="h-4 bg-neutral-200 rounded w-full"></div>
+        </div>
+      </div>
+    );
   }
 
   if (!data) {
