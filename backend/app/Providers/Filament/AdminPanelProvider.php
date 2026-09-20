@@ -61,11 +61,30 @@ class AdminPanelProvider extends PanelProvider
                 EngagementByTypeChart::class,
                 LatestEngagementsWidget::class,
             ])
+            ->navigationGroups([
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Case Management')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Penalty & Action')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Awareness Management')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Shift Management')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Human Resources')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Reports')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('User Management')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Administration')),
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                \App\Http\Middleware\SetLocale::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,

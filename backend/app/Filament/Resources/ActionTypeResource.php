@@ -78,9 +78,9 @@ class ActionTypeResource extends Resource
             ->defaultSort('name')
             ->actions([
                 Actions\EditAction::make()
-                    ->visible(fn () => auth()->user()?->hasRole('admin')),
+                    ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
                 Actions\DeleteAction::make()
-                    ->visible(fn () => auth()->user()?->hasRole('admin')),
+                    ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
             ]);
     }
 
@@ -105,16 +105,16 @@ class ActionTypeResource extends Resource
 
     public static function canCreate(): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 
     public static function canEdit($record): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 
     public static function canDelete($record): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 }

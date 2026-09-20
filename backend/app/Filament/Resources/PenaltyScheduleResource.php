@@ -23,22 +23,22 @@ class PenaltyScheduleResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት ሰንጠረዥ' : 'Penalty Schedules';
+        return __('Penalty Schedules');
     }
 
     public static function getModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት ሰንጠረዥ' : 'Penalty Schedule';
+        return __('Penalty Schedule');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት ሰንጠረዦች' : 'Penalty Schedules';
+        return __('Penalty Schedules');
     }
 
     public static function form(Schema $schema): Schema
@@ -95,7 +95,7 @@ class PenaltyScheduleResource extends Resource
             ->actions([
                 Actions\ViewAction::make(),
                 Actions\EditAction::make()
-                    ->visible(fn () => auth()->user()?->hasRole('admin')),
+                    ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
             ]);
     }
 
@@ -128,16 +128,16 @@ class PenaltyScheduleResource extends Resource
 
     public static function canCreate(): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 
     public static function canEdit($record): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 
     public static function canDelete($record): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 }

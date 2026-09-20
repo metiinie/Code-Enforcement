@@ -62,11 +62,15 @@ class AwarenessEngagementResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary']);
+        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary', 'super_admin', 'admin']);
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
     {
+        if (auth()->user()->hasRole('super_admin')) {
+            return true;
+        }
+
         // Only creator can edit, and only if NOT yet submitted/approved
         // AND the campaign end date has not passed
         if (auth()->id() !== $record->created_by || !in_array($record->status, ['draft', 'rejected'])) {

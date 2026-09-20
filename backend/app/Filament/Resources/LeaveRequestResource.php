@@ -29,9 +29,25 @@ class LeaveRequestResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-date-range';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
 
-    protected static ?string $navigationLabel = 'Leave Management';
+    public static function getNavigationLabel(): string
+    {
+        return __('Leave Management');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Leave Request');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Leave Requests');
+    }
 
     protected static ?int $navigationSort = 2;
 
@@ -46,7 +62,7 @@ class LeaveRequestResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        if (! $user->hasAnyRole(['admin', 'supervisor'])) {
+        if (! $user->hasAnyRole(['admin', 'supervisor', 'super_admin'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             return $employee ? $query->where('employee_id', $employee->id) : $query->whereRaw('1 = 0');
@@ -423,7 +439,7 @@ class LeaveRequestResource extends Resource
         $user = Auth::user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'supervisor', 'officer'])
+            $user->hasAnyRole(['admin', 'supervisor', 'officer', 'super_admin'])
             || $user->can('view_leave_requests')
             || Employee::query()->where('user_id', $user->id)->exists()
         );
@@ -435,7 +451,7 @@ class LeaveRequestResource extends Resource
         $user = Auth::user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'supervisor', 'officer'])
+            $user->hasAnyRole(['admin', 'supervisor', 'officer', 'super_admin'])
             || Employee::query()->where('user_id', $user->id)->exists()
         );
     }
@@ -449,7 +465,7 @@ class LeaveRequestResource extends Resource
             return false;
         }
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return true;
         }
 
@@ -457,7 +473,7 @@ class LeaveRequestResource extends Resource
             return static::canReview($record) || $record->status !== LeaveRequest::STATUS_PENDING;
         }
 
-        return ! $user->hasAnyRole(['admin', 'supervisor'])
+        return ! $user->hasAnyRole(['admin', 'supervisor', 'super_admin'])
             && $record->status === LeaveRequest::STATUS_PENDING
             && $record->employee?->user_id === $user->id;
     }
@@ -471,11 +487,11 @@ class LeaveRequestResource extends Resource
             return false;
         }
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return true;
         }
 
-        return ! $user->hasAnyRole(['admin', 'supervisor'])
+        return ! $user->hasAnyRole(['admin', 'supervisor', 'super_admin'])
             && $record->status === LeaveRequest::STATUS_PENDING
             && $record->employee?->user_id === $user->id;
     }

@@ -17,34 +17,45 @@ class Dashboard extends BaseDashboard
 {
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Dashboard');
+    }
+
     public function getHeading(): string
     {
         $user = PanelAccess::user();
 
         if (! $user) {
-            return 'ዳሽቦርድ';
+            return __('Dashboard');
+        }
+
+        if (PanelAccess::hasRole('super_admin')) {
+            return app()->getLocale() === 'am' ? 'የዋና አስተዳዳሪ ዳሽቦርድ (Super Admin Dashboard)' : 'Super Admin Dashboard';
         }
 
         if (PanelAccess::hasRole('admin')) {
-            return 'የአስተዳዳሪ ዳሽቦርድ (Admin Dashboard)';
+            return app()->getLocale() === 'am' ? 'የአስተዳዳሪ ዳሽቦርድ (Admin Dashboard)' : 'Admin Dashboard';
         }
 
         if (PanelAccess::hasRole('supervisor')) {
-            return 'የተቆጣጣሪ ዳሽቦርድ (Supervisor Dashboard)';
+            return app()->getLocale() === 'am' ? 'የተቆጣጣሪ ዳሽቦርድ (Supervisor Dashboard)' : 'Supervisor Dashboard';
         }
 
         if (PanelAccess::hasRole('officer')) {
-            return 'የደንብ አስከባሪ ዳሽቦርድ (Officer Dashboard)';
+            return app()->getLocale() === 'am' ? 'የደንብ አስከባሪ ዳሽቦርድ (Officer Dashboard)' : 'Officer Dashboard';
         }
 
         $role = $user->getRoleNames()->first();
 
-        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' Dashboard' : 'ዳሽቦርድ';
+        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' Dashboard' : __('Dashboard');
     }
 
     public function getSubheading(): ?string
     {
-        return 'የተቀናጀ የደንብ ማስከበር ባለስልጣን አስተዳደር መቆጣጠሪያ ማዕከል';
+        return app()->getLocale() === 'am'
+            ? 'የተቀናጀ የደንብ ማስከበር ባለስልጣን አስተዳደር መቆጣጠሪያ ማዕከል'
+            : 'Integrated Law Enforcement Authority Command Center';
     }
 
     public function getWidgets(): array
