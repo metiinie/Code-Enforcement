@@ -207,9 +207,7 @@ class IncidentReportResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
-            || $user->hasRole('officer')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
             || $user->can('manage_penalty_action')
         );
     }
@@ -223,11 +221,9 @@ class IncidentReportResource extends Resource
     {
         $user = auth()->user();
 
-        // Officers report incidents, supervisors and admin can also create
+        // Officers report incidents, supervisors, admin, and super_admin can also create
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
-            || $user->hasRole('officer')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
             || $user->can('manage_penalty_action')
         );
     }
@@ -241,7 +237,7 @@ class IncidentReportResource extends Resource
         }
 
         // Admin and penalty officers can edit any
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return true;
         }
 
@@ -262,7 +258,7 @@ class IncidentReportResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('manage_penalty_action'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action'));
     }
 
     public static function getEloquentQuery(): Builder

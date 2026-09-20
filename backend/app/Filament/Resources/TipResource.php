@@ -25,16 +25,27 @@ class TipResource extends Resource
     protected static ?string $model = Tip::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-phone-arrow-up-right';
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Case Management';
-
-    protected static ?string $navigationLabel = 'Tips';
-
-    protected static ?string $pluralLabel = 'Tips';
-
-    protected static ?string $modelLabel = 'Tip';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Case Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Tips');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Tip');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Tips');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -512,7 +523,7 @@ class TipResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_call_tip_workflow')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_call_tip_workflow')) {
             return $query;
         }
 
@@ -547,7 +558,7 @@ class TipResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin') ||
+            $user->hasAnyRole(['admin', 'super_admin']) ||
             $user->can('manage_call_tip_workflow') ||
             $user->can('review_supervisor_call_tips') ||
             $user->can('review_director_call_tips') ||
@@ -562,7 +573,7 @@ class TipResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('create_call_tips'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('create_call_tips'));
     }
 
     public static function canEdit($record): bool
@@ -594,7 +605,7 @@ class TipResource extends Resource
         return (bool) $user
             && $record->tip_source === Tip::SOURCE_CALL_CENTER
             && $record->status === Tip::STATUS_PENDING_SUPERVISOR_REVIEW
-            && ($user->hasRole('admin') || $user->can('review_supervisor_call_tips'));
+            && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('review_supervisor_call_tips'));
     }
 
     private static function canRunDirectorAction(Tip $record): bool
@@ -604,7 +615,7 @@ class TipResource extends Resource
         return (bool) $user
             && $record->tip_source === Tip::SOURCE_CALL_CENTER
             && in_array($record->status, static::directorQueueStatuses(), true)
-            && ($user->hasRole('admin') || $user->can('review_director_call_tips'));
+            && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('review_director_call_tips'));
     }
 
     private static function canRunInvestigationAction(Tip $record): bool
@@ -615,7 +626,7 @@ class TipResource extends Resource
             return false;
         }
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return in_array($record->status, [
                 Tip::STATUS_DISPATCHED,
                 Tip::STATUS_UNDER_INVESTIGATION,
@@ -747,6 +758,4 @@ class TipResource extends Resource
 
     private static function isAdmin(): bool
     {
-        return (bool) auth()->user()?->hasRole('admin');
-    }
-}
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'supe

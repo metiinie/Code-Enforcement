@@ -23,11 +23,27 @@ class ComplaintResource extends Resource
 {
     protected static ?string $model = Complaint::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-ticket';
-    protected static string|\UnitEnum|null $navigationGroup = 'Case Management';
-    protected static ?string $navigationLabel = 'Complaints';
-    protected static ?string $pluralLabel = 'Complaints';
-    protected static ?string $modelLabel = 'Complaint';
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Case Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Complaints');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Complaint');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Complaints');
+    }
 
     // NO FORM - Admins don't create complaints!
     public static function form(Schema $schema): Schema
@@ -485,9 +501,7 @@ class ComplaintResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
-            || $user->hasRole('officer')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
             || $user->can('view_complaints')
             || $user->can('manage_complaints')
         );

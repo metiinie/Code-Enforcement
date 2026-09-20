@@ -20,22 +20,27 @@ class SmsMessageResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የSMS መልዕክቶች' : 'SMS Messages';
+        return __('SMS Messages');
     }
 
     public static function getModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'SMS' : 'SMS';
+        return __('SMS Message');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የSMS መልዕክቶች' : 'SMS Messages';
+        return __('SMS Messages');
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->check();
     }
 
     public static function canCreate(): bool
@@ -50,7 +55,7 @@ class SmsMessageResource extends Resource
 
     public static function canDelete($record): bool
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
     }
 
     public static function form(Schema $schema): Schema
