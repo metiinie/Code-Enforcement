@@ -34,11 +34,27 @@ class ShiftAssignmentResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
-
-    protected static ?string $navigationLabel = 'Shift Assignment';
-
     protected static ?int $navigationSort = 3;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Shift Assignment');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Shift Assignment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Shift Assignments');
+    }
 
     /**
      * Zones that supervisors should not be able to process attendance for
@@ -1208,7 +1224,7 @@ class ShiftAssignmentResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shifts'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_shifts'));
     }
 
     public static function canCreate(): bool
@@ -1218,6 +1234,10 @@ class ShiftAssignmentResource extends Resource
 
         if (! $user) {
             return false;
+        }
+
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+            return true;
         }
 
         // Officers are read-only for shift assignments.
@@ -1234,7 +1254,7 @@ class ShiftAssignmentResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('assign_shifts');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('assign_shifts'));
     }
 
     public static function canDelete($record): bool
@@ -1242,6 +1262,6 @@ class ShiftAssignmentResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('assign_shifts');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('assign_shifts'));
     }
 }

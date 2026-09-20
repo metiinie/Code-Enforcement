@@ -18,11 +18,27 @@ class ShiftResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clock';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
-
-    protected static ?string $navigationLabel = 'Shift Types';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Shift Types');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Shift Type');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Shift Types');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -163,7 +179,7 @@ class ShiftResource extends Resource
     public static function canViewAny(): bool
     {
         $user = auth()->user();
-        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shifts'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_shifts'));
     }
 
     public static function canCreate(): bool
@@ -172,6 +188,10 @@ class ShiftResource extends Resource
 
         if (! $user) {
             return false;
+        }
+
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+            return true;
         }
 
         // Officers and supervisors are read-only for shift types.
@@ -184,11 +204,13 @@ class ShiftResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return (bool) auth()->user()?->can('manage_shifts');
+        $user = auth()->user();
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_shifts'));
     }
 
     public static function canDelete($record): bool
     {
-        return (bool) auth()->user()?->can('manage_shifts');
+        $user = auth()->user();
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_shifts'));
     }
 }
