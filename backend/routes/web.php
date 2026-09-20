@@ -15,11 +15,28 @@ use App\Http\Controllers\Public\FaqController;
 |--------------------------------------------------------------------------
 */
 
-// Primary locale switch route (Denb-main style — used in AppServiceProvider render hook)
+// Primary locale switch route
 Route::get('/locale/{locale}', function (Request $request, string $locale) {
     abort_unless(in_array($locale, config('app.supported_locales', ['en', 'am']), true), 404);
+
     $request->session()->put('locale', $locale);
-    return redirect()->back();
+    $request->session()->save();
+
+    cookie()->queue(cookie()->forever('locale', $locale));
+
+    $returnUrl = $request->query('return_url') ?? $request->headers->get('referer') ?? url('/admin');
+
+    if (str_starts_with($returnUrl, 'http://') || str_starts_with($returnUrl, 'https://')) {
+        $parsed = parse_url($returnUrl);
+        $currentHost = $request->getHost();
+        if (isset($parsed['host']) && $parsed['host'] !== $currentHost) {
+            $returnUrl = url('/admin');
+        }
+    } elseif (! str_starts_with($returnUrl, '/')) {
+        $returnUrl = url('/admin');
+    }
+
+    return redirect()->to($returnUrl)->withCookie(cookie()->forever('locale', $locale));
 })->name('locale.switch');
 
 /*

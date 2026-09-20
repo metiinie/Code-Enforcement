@@ -623,3 +623,164 @@ div.fi-section {
     background-color: #09539c !important;
     border-color: #09539c !important;
 }
+
+/* ── 16. LANGUAGE SWITCHER PILL (EXACT DESIGN MATCH TO REFERENCE IMAGE) ── */
+.fi-lang-pill-container {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    margin-right: 0.75rem !important;
+    z-index: 50 !important;
+}
+
+.fi-lang-pill-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 13px 0 10px !important;
+    border-radius: 9999px !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1.5px solid #000000 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+    transition: all 0.15s ease !important;
+    line-height: 1 !important;
+    outline: none !important;
+    user-select: none !important;
+    box-sizing: border-box !important;
+}
+
+.fi-lang-pill-btn:hover {
+    background-color: #f1f5f9 !important;
+    border-color: #000000 !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15) !important;
+}
+
+.fi-lang-pill-btn span {
+    color: #000000 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+}
+
+.fi-lang-pill-btn svg {
+    color: #000000 !important;
+    stroke: #000000 !important;
+    flex-shrink: 0 !important;
+}
+
+/* Dark mode pill button (Bottom of Image 1) */
+.dark .fi-lang-pill-btn {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+
+.dark .fi-lang-pill-btn:hover {
+    background-color: #18181b !important;
+    border-color: #ffffff !important;
+    border-radius: 9999px !important;
+}
+
+.dark .fi-lang-pill-btn span {
+    color: #ffffff !important;
+}
+
+.dark .fi-lang-pill-btn svg {
+    color: #ffffff !important;
+    stroke: #ffffff !important;
+}
+
+/* Specific SVG constraints so SVGs never blow up */
+.fi-lang-globe-icon {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    max-width: 18px !important;
+    min-height: 18px !important;
+    max-height: 18px !important;
+    display: block !important;
+}
+
+.fi-lang-chevron-icon {
+    width: 11px !important;
+    height: 11px !important;
+    min-width: 11px !important;
+    max-width: 11px !important;
+    min-height: 11px !important;
+    max-height: 11px !important;
+    display: block !important;
+    transition: transform 0.2s ease !important;
+}
+
+/* Dropdown Menu */
+.fi-lang-dropdown {
+    position: absolute !important;
+    right: 0 !important;
+    top: calc(100% + 6px) !important;
+    min-width: 135px !important;
+    background-color: #ffffff !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    z-index: 999999 !important;
+}
+
+.dark .fi-lang-dropdown {
+    background-color: #000000 !important;
+    border: 1.5px solid #ffffff !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7) !important;
+}
+
+.fi-lang-dropdown-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 7px 10px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #000000 !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    box-sizing: border-box !important;
+    line-height: 1.2 !important;
+}
+
+.dark .fi-lang-dropdown-item {
+    color: #ffffff !important;
+}
+
+.fi-lang-dropdown-item:hover {
+    background-color: #f1f5f9 !important;
+}
+
+.dark .fi-lang-dropdown-item:hover {
+    background-color: #1e293b !important;
+}
+
+.fi-lang-dropdown-item.is-active {
+    font-weight: 700 !important;
+    background-color: #e2e8f0 !important;
+}
+
+.dark .fi-lang-dropdown-item.is-active {
+    background-color: #27272a !important;
+}
+
+.fi-lang-dropdown-item span {
+    color: inherit !important;
+}

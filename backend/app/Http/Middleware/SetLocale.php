@@ -17,8 +17,25 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Session::has('locale')) {
-            App::setLocale(Session::get('locale'));
+        $supported = config('app.supported_locales', ['en', 'am']);
+
+        // 1. Primary: Session
+        $locale = $request->session()->get('locale');
+
+        // 2. Secondary: Cookie
+        if (! $locale || ! in_array($locale, $supported, true)) {
+            $locale = $request->cookie('locale');
+        }
+
+        // 3. Fallback: Default app locale
+        if (! $locale || ! in_array($locale, $supported, true)) {
+            $locale = config('app.locale', 'am');
+        }
+
+        App::setLocale($locale);
+
+        if (! $request->session()->has('locale') || $request->session()->get('locale') !== $locale) {
+            $request->session()->put('locale', $locale);
         }
 
         return $next($request);
