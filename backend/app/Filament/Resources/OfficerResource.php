@@ -21,9 +21,27 @@ class OfficerResource extends Resource
 {
     protected static ?string $model = Officer::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
-    protected static string|\UnitEnum|null $navigationGroup = 'Human Resources';
-    protected static ?string $navigationLabel = 'Officers';
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Human Resources');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Officers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Officer');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Officers');
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -204,8 +222,7 @@ class OfficerResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('manage_users')
         );
     }

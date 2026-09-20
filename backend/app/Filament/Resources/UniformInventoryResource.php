@@ -15,9 +15,27 @@ class UniformInventoryResource extends Resource
 {
     protected static ?string $model = UniformInventory::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
-    protected static string|\UnitEnum|null $navigationGroup = 'Human Resources';
-    protected static ?string $navigationLabel = 'Uniform Inventory';
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Human Resources');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Uniform Inventory');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Uniform Inventory');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Uniform Inventory');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -187,7 +205,7 @@ class UniformInventoryResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_inventory')
         );
     }

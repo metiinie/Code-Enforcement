@@ -18,8 +18,17 @@ use BackedEnum;
 class EmployeeProfilePage extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-identification';
-    protected static ?string $navigationLabel = 'My Profile';
     protected static ?int $navigationSort = -1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Human Resources');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('My Profile');
+    }
 
     protected string $view = 'filament.pages.employee-profile';
 

@@ -20,11 +20,20 @@ class EmployeeReports extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar-square';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Human Resources';
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Human Resources');
+    }
 
-    protected static ?string $navigationLabel = 'Employee Reports';
+    public static function getNavigationLabel(): string
+    {
+        return __('Employee Reports');
+    }
 
-    protected static ?string $title = 'Employee Reports';
+    public function getTitle(): \Illuminate\Contracts\Support\Htmlable|string
+    {
+        return __('Employee Reports');
+    }
 
     protected static ?int $navigationSort = 8;
 

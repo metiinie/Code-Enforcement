@@ -16,10 +16,22 @@ use BackedEnum;
 class ManageSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
-    protected static string|UnitEnum|null $navigationGroup = 'Administration';
-    protected static ?string $navigationLabel = 'Site Settings';
-    protected static ?string $title = 'Site Settings';
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Administration');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Site Settings');
+    }
+
+    public function getTitle(): \Illuminate\Contracts\Support\Htmlable|string
+    {
+        return __('Site Settings');
+    }
 
     protected string $view = 'filament.pages.manage-settings';
 

@@ -28,22 +28,22 @@ class ViolatorResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ደንብ ተላላፊዎች' : 'Violators';
+        return __('Violators');
     }
 
     public static function getModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ደንብ ተላላፊ' : 'Violator';
+        return __('Violator');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'ደንብ ተላላፊዎች' : 'Violators';
+        return __('Violators');
     }
 
     public static function form(Schema $schema): Schema
@@ -193,7 +193,7 @@ class ViolatorResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_penalty_action')
             || $user->can('manage_violators')
             || $user->can('view_violation_records')
@@ -210,7 +210,7 @@ class ViolatorResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_penalty_action')
             || $user->can('manage_violators')
         );
@@ -221,7 +221,7 @@ class ViolatorResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_penalty_action')
             || $user->can('manage_violators')
         );
@@ -231,7 +231,7 @@ class ViolatorResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('manage_penalty_action'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -243,7 +243,7 @@ class ViolatorResource extends Resource
             return $query;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return $query;
         }
 

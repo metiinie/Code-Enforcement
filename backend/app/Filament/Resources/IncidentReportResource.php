@@ -29,12 +29,22 @@ class IncidentReportResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የክስተት ሪፖርቶች' : 'Incident Reports';
+        return __('Incident Reports');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Incident Report');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Incident Reports');
     }
 
     public static function form(Schema $schema): Schema

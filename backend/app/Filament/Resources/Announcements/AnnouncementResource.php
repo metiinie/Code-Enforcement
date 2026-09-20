@@ -22,6 +22,26 @@ class AnnouncementResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title_en';
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Administration');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Announcements');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Announcement');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Announcements');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return AnnouncementForm::configure($schema);

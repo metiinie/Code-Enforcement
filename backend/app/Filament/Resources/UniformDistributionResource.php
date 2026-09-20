@@ -23,9 +23,27 @@ class UniformDistributionResource extends Resource
     protected static ?string $model = UniformDistribution::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-truck';
-    protected static string|\UnitEnum|null $navigationGroup = 'Human Resources';
-    protected static ?string $navigationLabel = 'Uniform Distribution';
     protected static ?int $navigationSort = 6;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Human Resources');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Uniform Distribution');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Uniform Distribution');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Uniform Distribution');
+    }
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
@@ -214,7 +232,7 @@ class UniformDistributionResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_inventory')
         );
     }

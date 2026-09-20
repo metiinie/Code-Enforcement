@@ -40,22 +40,22 @@ class ViolationRecordResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የደንብ መተላለፍ' : 'Violation Records';
+        return __('Violation Records');
     }
 
     public static function getModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የደንብ መተላለፍ' : 'Violation Record';
+        return __('Violation Record');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የደንብ መተላለፎች' : 'Violation Records';
+        return __('Violation Records');
     }
 
     public static function form(Schema $schema): Schema
@@ -536,7 +536,7 @@ class ViolationRecordResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_penalty_action')
             || $user->can('view_violation_records')
             || $user->can('create_violation_records')
@@ -554,7 +554,7 @@ class ViolationRecordResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_penalty_action')
             || $user->can('create_violation_records')
         );
@@ -568,7 +568,7 @@ class ViolationRecordResource extends Resource
             return false;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action') || $user->can('edit_violation_records')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action') || $user->can('edit_violation_records')) {
             return true;
         }
 
@@ -584,7 +584,7 @@ class ViolationRecordResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('manage_penalty_action'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -596,7 +596,7 @@ class ViolationRecordResource extends Resource
             return $query;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return $query;
         }
 
