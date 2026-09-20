@@ -16,9 +16,27 @@ class QuarterlyReportResource extends Resource
 {
     protected static ?string $model = QuarterlyReport::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
-    protected static string|\UnitEnum|null $navigationGroup = 'Reports';
-    protected static ?string $navigationLabel = 'Quarterly Reports';
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Reports');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Quarterly Reports');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Quarterly Report');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Quarterly Reports');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -228,10 +246,39 @@ class QuarterlyReportResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->hasRole('supervisor')
             || $user->can('view_reports')
         );
+    }
+
+    public static function canCreate(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && (
+            $user->hasAnyRole(['admin', 'super_admin'])
+            || $user->hasRole('supervisor')
+            || $user->can('manage_reports')
+        );
+    }
+
+    public static function canEdit($record): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && (
+            $user->hasAnyRole(['admin', 'super_admin'])
+            || $user->hasRole('supervisor')
+            || $user->can('manage_reports')
+        );
+    }
+
+    public static function canDelete($record): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_reports'));
     }
 
     public static function shouldRegisterNavigation(): bool
