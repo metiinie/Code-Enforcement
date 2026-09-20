@@ -17,9 +17,27 @@ class EscalationResource extends Resource
 {
     protected static ?string $model = Escalation::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-trending-up';
-    protected static string|\UnitEnum|null $navigationGroup = 'Case Management';
-    protected static ?string $navigationLabel = 'Escalations';
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Case Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Escalations');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Escalation');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Escalations');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -163,8 +181,7 @@ class EscalationResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('escalate_to_court')
             || $user->can('escalate_to_task_force')
         );
@@ -175,8 +192,7 @@ class EscalationResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('escalate_to_court')
             || $user->can('escalate_to_task_force')
         );
@@ -190,7 +206,7 @@ class EscalationResource extends Resource
             return false;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return true;
         }
 
@@ -209,7 +225,7 @@ class EscalationResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('manage_penalty_action'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action'));
     }
 
     public static function shouldRegisterNavigation(): bool
@@ -226,7 +242,7 @@ class EscalationResource extends Resource
             return $query;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return $query;
         }
 

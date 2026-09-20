@@ -758,4 +758,6 @@ class TipResource extends Resource
 
     private static function isAdmin(): bool
     {
-        return (bool) auth()->user()?->hasAnyRole(['admin', 'supe
+        return (bool) auth()->user()?->hasAnyRole(['admin', 'super_admin']);
+    }
+}

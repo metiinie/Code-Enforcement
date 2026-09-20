@@ -17,9 +17,27 @@ class CaseAssignmentResource extends Resource
 {
     protected static ?string $model = CaseAssignment::class;
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
-    protected static string|\UnitEnum|null $navigationGroup = 'Case Management';
-    protected static ?string $navigationLabel = 'Case Assignments';
     protected static ?int $navigationSort = 4;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Case Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Case Assignments');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Case Assignment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Case Assignments');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -151,8 +169,7 @@ class CaseAssignmentResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('assign_cases')
         );
     }
@@ -162,8 +179,7 @@ class CaseAssignmentResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('assign_cases')
         );
     }
@@ -173,8 +189,7 @@ class CaseAssignmentResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
-            || $user->hasRole('supervisor')
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
             || $user->can('assign_cases')
         );
     }
@@ -183,7 +198,7 @@ class CaseAssignmentResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasRole('admin') || $user->can('manage_penalty_action'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action'));
     }
 
     public static function shouldRegisterNavigation(): bool
@@ -200,7 +215,7 @@ class CaseAssignmentResource extends Resource
             return $query;
         }
 
-        if ($user->hasRole('admin') || $user->can('manage_penalty_action')) {
+        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_penalty_action')) {
             return $query;
         }
 
