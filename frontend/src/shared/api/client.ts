@@ -50,10 +50,23 @@ export class ApiClient {
       return req;
     });
 
-    // Response interceptor: normalize all errors into ApiError
+    // Response interceptor: handle 419 CSRF expiration with retry, and normalize all errors into ApiError
     this.http.interceptors.response.use(
       (res) => res,
-      (error: AxiosError) => {
+      async (error: AxiosError) => {
+        const originalRequest = error.config as AxiosRequestConfig & { _csrfRetried?: boolean };
+
+        // If status is 419 and we haven't retried yet, refresh CSRF cookie and retry once
+        if (error.response?.status === 419 && originalRequest && !originalRequest._csrfRetried) {
+          originalRequest._csrfRetried = true;
+          try {
+            await this.ensureCsrfCookie();
+            return await this.http(originalRequest);
+          } catch {
+            // If retry fails, fall through to ApiError
+          }
+        }
+
         if (error.response) {
           throw ApiError.fromResponse(error.response.status, error.response.data);
         } else if (error.request) {

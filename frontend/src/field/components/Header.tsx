@@ -1,5 +1,7 @@
 import React from 'react';
 import { useFieldAuth } from '../context/FieldAuthContext';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Wifi, WifiOff, RefreshCw, LogOut, UserCheck } from 'lucide-react';
 
 interface HeaderProps {
@@ -9,6 +11,8 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModal }) => {
   const { session, isOnline, isSyncing, pendingCount, triggerSync, logout } = useFieldAuth();
+  const { alert } = useDialog();
+  const { t } = useLanguage();
 
   const handleSyncClick = async () => {
     if (!session) {
@@ -16,14 +20,26 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
       return;
     }
     if (!isOnline) {
-      alert('መሣሪያዎ ከመስመር ውጭ ነው (Device is offline). እባክዎ ኢንተርኔት ሲያገኙ እንደገና ይሞክሩ።');
+      await alert({
+        type: 'warning',
+        title: t('ከመስመር ውጭ ነዎት', 'Offline', 'Itti Hin Qabanne'),
+        message: t(
+          'መሣሪያዎ ከመስመር ውጭ ነው። እባክዎ ኢንተርኔት ሲያገኙ እንደገና ይሞክሩ።',
+          'Your device is offline. Please reconnect to the internet and try again.',
+          'Meeshaan keessan intarneetii irraa adda citeera. Maaloo intarneetii yeroo argattan yaalaa.'
+        ),
+      });
       return;
     }
     try {
       await triggerSync();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      alert(`የማመሳሰል ችግር (Sync failed): ${msg}`);
+      await alert({
+        type: 'error',
+        title: t('የማመሳሰል ችግር', 'Sync Error', 'Dogoggora Qindeessuu'),
+        message: msg,
+      });
     }
   };
 

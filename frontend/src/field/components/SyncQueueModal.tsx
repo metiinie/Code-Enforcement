@@ -3,6 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { useFieldAuth } from '../context/FieldAuthContext';
 import { syncPendingRecords } from '../db/sync';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   X, 
   RefreshCw, 
@@ -23,6 +25,8 @@ interface SyncQueueModalProps {
 
 export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
   const { session, isOnline, isSyncing, triggerSync } = useFieldAuth();
+  const { alert, confirm } = useDialog();
+  const { t } = useLanguage();
 
   const engagements = useLiveQuery(() => db.engagements.toArray(), [], []);
   const tips = useLiveQuery(() => db.tips.toArray(), [], []);
@@ -99,27 +103,57 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
 
   const handleManualSync = async () => {
     if (!session) {
-      alert('እባክዎ መጀመሪያ ይግቡ (Please log in)');
+      await alert({
+        type: 'warning',
+        title: t('ማረጋገጫ ያስፈልጋል', 'Authentication Required', 'Seensa Barbaachisa'),
+        message: t('እባክዎ መጀመሪያ ይግቡ።', 'Please log in first.', 'Maaloo dura seenaa.'),
+      });
       return;
     }
     if (!isOnline) {
-      alert('መሣሪያዎ ከመስመር ውጭ ነው (Device is offline)');
+      await alert({
+        type: 'warning',
+        title: t('ከመስመር ውጭ ነዎት', 'Offline', 'Itti Hin Qabanne'),
+        message: t(
+          'መሣሪያዎ ከመስመር ውጭ ነው። እባክዎ የኔትወርክ ግንኙነትዎን ያረጋግጡ።',
+          'Your device is offline. Please check your network connection.',
+          'Meeshaan keessan intarneetii irraa adda citeera. Maaloo intarneetii keessan mirkaneeffadhaa.'
+        ),
+      });
       return;
     }
 
     try {
-      setSyncMessage('በማመሳሰል ላይ (Synchronizing with server)...');
+      setSyncMessage(t('በማመሳሰል ላይ...', 'Synchronizing with server...', 'Gara sarvaraatti qindeessaa jira...'));
       const res = await syncPendingRecords(session.token, strategy);
-      setSyncMessage(`ማመሳሰል ተጠናቋል! ${res.synced} መረጃ፣ ${res.attachmentsSynced} ፎቶዎች ተልከዋል፤ ${res.failed} አልተሳኩም።`);
+      setSyncMessage(
+        t(
+          `ማመሳሰል ተጠናቋል! ${res.synced} መረጃ፣ ${res.attachmentsSynced} ፎቶዎች ተልከዋል፤ ${res.failed} አልተሳኩም።`,
+          `Sync completed! ${res.synced} records, ${res.attachmentsSynced} photos uploaded; ${res.failed} failed.`,
+          `Qindeessuun xumurameera! ${res.synced} galmee, ${res.attachmentsSynced} suuraan ergameera; ${res.failed} hin milkoofne.`
+        )
+      );
       await triggerSync().catch(() => {});
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      setSyncMessage(`ስህተት: ${msg}`);
+      setSyncMessage(`${t('ስህተት', 'Error', 'Dogoggora')}: ${msg}`);
     }
   };
 
   const handleClearSynced = async () => {
-    if (!confirm('የተመሳሰሉትን መረጃዎች ከመሳሪያዎ ማፅዳት ይፈልጋሉ? (Clear synced records from device cache?)')) return;
+    const ok = await confirm({
+      type: 'danger',
+      title: t('የመሰረዝ ማረጋገጫ', 'Delete Confirmation', 'Mirkaneessa Balleessuu'),
+      message: t(
+        'የተመሳሰሉትን መረጃዎች ከመሳሪያዎ ማፅዳት ይፈልጋሉ? ይህ እርምጃ የተላኩትን መረጃዎች ከመሳሪያዎ ላይ ብቻ ያጠፋል።',
+        'Do you want to clear synced records from your device cache? This will only remove uploaded data from local storage.',
+        'Odeeffannoo qindaa\'e meeshaa keessan irraa qulqulleessuu barbaadduu?'
+      ),
+      confirmText: t('አዎ፣ ሰርዝ', 'Yes, Delete', 'Eeyyee, Balleessi'),
+      cancelText: t('ተመለስ', 'Cancel', 'Dhiisi'),
+    });
+    if (!ok) return;
+
     await db.engagements.where('sync_status').equals('synced').delete();
     await db.tips.where('sync_status').equals('synced').delete();
     await db.attachments.where('sync_status').equals('synced').delete();
@@ -404,13 +438,21 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
         )}
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-900 border-t border-slate-800 flex justify-end">
+        <div className="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleClearSynced}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-950/40 text-xs font-semibold transition border border-red-900/40 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{t('የተመሳሰሉትን አጽዳ', 'Clear Synced Records', 'Qulqulleessi')}</span>
+          </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+            className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
           >
-            ዝጋ (Close)
+            {t('ዝጋ', 'Close', 'Cufi')}
           </button>
         </div>
       </div>

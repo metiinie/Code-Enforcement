@@ -1,6 +1,8 @@
 import { useState, useRef, ChangeEvent } from 'react';
 import { Camera, Image as ImageIcon, Trash2, CheckCircle2, Loader2 } from 'lucide-react';
 import { compressImage } from '../db/sync';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface CapturedPhoto {
   dataUrl: string;
@@ -21,6 +23,8 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
   required = false,
   onPhotoChange,
 }) => {
+  const { alert } = useDialog();
+  const { t } = useLanguage();
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [caption, setCaption] = useState('');
@@ -46,7 +50,15 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
       onPhotoChange(captured);
     } catch (err) {
       console.error('Failed to compress photo:', err);
-      alert('ፎቶውን ማዘጋጀት አልተቻለም (Could not process image).');
+      await alert({
+        type: 'error',
+        title: t('የፎቶ ስህተት', 'Photo Processing Error', 'Dogoggora Suuraa'),
+        message: t(
+          'ፎቶውን ማዘጋጀት አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+          'Could not process image. Please try again.',
+          'Suuraa qopheessuun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.'
+        ),
+      });
     } finally {
       setCompressing(false);
       if (fileInputRef.current) {

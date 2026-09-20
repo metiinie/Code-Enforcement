@@ -17,9 +17,13 @@ import { db, type OfflineAssignedCase, type OfflineConfiscation } from '../db/in
 import { fieldApi, type AssignedComplaint } from '@icams/shared';
 import { useFieldAuth } from '../context/FieldAuthContext';
 import { PhotoCapture } from './PhotoCapture';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export const CaseManagement: React.FC = () => {
   const { session, isOnline } = useFieldAuth();
+  const { alert } = useDialog();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCase, setSelectedCase] = useState<OfflineAssignedCase | null>(null);
@@ -105,7 +109,15 @@ export const CaseManagement: React.FC = () => {
     if (!selectedCase) return;
 
     if (!investigationNotes.trim() || investigationNotes.trim().length < 5) {
-      alert('እባክዎ ቢያንስ ባለ 5 ፊደል የምርመራ ማስታወሻ ያስገቡ። / Please provide detailed notes.');
+      await alert({
+        type: 'warning',
+        title: t('ማስታወሻ ያስፈልጋል', 'Notes Required', 'Yaadannoo Barbaachisa'),
+        message: t(
+          'እባክዎ ቢያንስ ባለ 5 ፊደል የምርመራ ማስታወሻ ያስገቡ።',
+          'Please provide detailed investigation notes (at least 5 characters).',
+          'Maaloo yaadannoo qorannoo bal\'aa galchaa.'
+        ),
+      });
       return;
     }
 
@@ -116,7 +128,7 @@ export const CaseManagement: React.FC = () => {
         const confiscationRecord: OfflineConfiscation = {
           local_uuid: crypto.randomUUID(),
           complaint_id: selectedCase.id,
-          description: confiscationDesc || 'የተወረሱ ንብረቶች / Confiscated goods',
+          description: confiscationDesc || t('የተወረሱ ንብረቶች', 'Confiscated goods', 'Qabeenya dhaalame'),
           quantity: Number(confiscationQty) || 1,
           unit: confiscationUnit,
           is_perishable: isPerishable,
@@ -180,14 +192,18 @@ export const CaseManagement: React.FC = () => {
         });
       }
 
-      setSuccessMessage('እርምጃው በተሳካ ሁኔታ ተመዝግቧል! / Action successfully recorded.');
+      setSuccessMessage(t('እርምጃው በተሳካ ሁኔታ ተመዝግቧል!', 'Action successfully recorded!', 'Tarkaanfiin milkaa\'inaan galmaa\'eera!'));
       setTimeout(() => {
         setActionModalOpen(false);
         fetchComplaints();
       }, 1200);
     } catch (err: any) {
       console.error('Failed to submit action:', err);
-      alert('እርምጃውን መመዝገብ አልተቻለም: ' + (err.message || 'Error'));
+      await alert({
+        type: 'error',
+        title: t('እርምጃውን መመዝገብ አልተቻለም', 'Failed to Record Action', 'Tarkaanfii Galmeessuun Hin Danda\'amne'),
+        message: err.message || t('እባክዎ እንደገና ይሞክሩ።', 'Please try again.', 'Maaloo irra deebi\'aa yaalaa.'),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -196,11 +212,11 @@ export const CaseManagement: React.FC = () => {
   const getPriorityBadge = (p: string) => {
     switch (p) {
       case 'urgent':
-        return <span className="px-2 py-0.5 text-xs font-bold bg-red-100 text-red-800 rounded">አስቸኳይ / Urgent</span>;
+        return <span className="px-2 py-0.5 text-xs font-bold bg-red-100 text-red-800 rounded">{t('አስቸኳይ', 'Urgent', 'Ariifachiisaa')}</span>;
       case 'high':
-        return <span className="px-2 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 rounded">ከፍተኛ / High</span>;
+        return <span className="px-2 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 rounded">{t('ከፍተኛ', 'High', 'Olaanaa')}</span>;
       default:
-        return <span className="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded">መደበኛ / Normal</span>;
+        return <span className="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded">{t('መደበኛ', 'Normal', 'Idilee')}</span>;
     }
   };
 

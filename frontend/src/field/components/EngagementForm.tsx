@@ -16,6 +16,8 @@ import {
   Calendar
 } from 'lucide-react';
 import { PhotoCapture, type CapturedPhoto } from './PhotoCapture';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface EngagementFormProps {
   onBack: () => void;
@@ -24,6 +26,8 @@ interface EngagementFormProps {
 
 export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSuccess }) => {
   const { session, isOnline, triggerSync } = useFieldAuth();
+  const { alert } = useDialog();
+  const { t } = useLanguage();
 
   // Load master data from Dexie
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), [], []);
@@ -113,7 +117,15 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
       }, 1200);
     } catch (err) {
       console.error('Failed to save engagement:', err);
-      alert('ምዝገባው አልተሳካም (Failed to save record)');
+      await alert({
+        type: 'error',
+        title: t('ምዝገባው አልተሳካም', 'Save Failed', 'Galmeessuun Hin Milkoofne'),
+        message: t(
+          'መረጃውን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+          'Failed to save record. Please try again.',
+          'Galmee kana kuusuun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.'
+        ),
+      });
     } finally {
       setIsSubmitting(false);
     }

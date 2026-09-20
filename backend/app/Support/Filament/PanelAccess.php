@@ -65,7 +65,7 @@ class PanelAccess
             return false;
         }
 
-        if ($allowAdmin && static::hasRole('admin')) {
+        if ($allowAdmin && (static::hasRole('admin') || static::hasRole('super_admin'))) {
             return true;
         }
 
@@ -80,6 +80,11 @@ class PanelAccess
         }
 
         return false;
+    }
+
+    public static function isSuperAdmin(): bool
+    {
+        return static::hasRole('super_admin');
     }
 
     public static function isAdmin(): bool

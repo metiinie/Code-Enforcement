@@ -20,12 +20,22 @@ class ActionTypeResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return app()->getLocale() === 'am' ? 'ቅጣት እና እርምጃ' : 'Penalty & Action';
+        return __('Penalty & Action');
     }
 
     public static function getNavigationLabel(): string
     {
-        return app()->getLocale() === 'am' ? 'የእርምጃ አይነቶች' : 'Action Types';
+        return __('Action Types');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Action Type');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Action Types');
     }
 
     public static function form(Schema $schema): Schema

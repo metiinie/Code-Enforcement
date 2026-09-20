@@ -17,8 +17,12 @@ import {
   Alert,
   Modal,
 } from '@icams/shared';
+import { useLanguage } from '@/context/LanguageContext';
+import { useDialog } from '@/context/DialogContext';
 
 export default function NewComplaintPage() {
+  const { t } = useLanguage();
+  const { alert } = useDialog();
   const [metadata, setMetadata] = useState<PortalMetadata | null>(null);
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('');
   const [availableWoredas, setAvailableWoredas] = useState<Woreda[]>([]);
@@ -391,18 +395,26 @@ export default function NewComplaintPage() {
             <div className="pt-2 flex flex-col gap-2">
               <Link
                 href={`/track?q=${encodeURIComponent(successTicket)}`}
-                className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors"
+                className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors text-center"
               >
-                የጉዳዩን ሂደት ይከታተሉ / Track Status
+                {t('የጉዳዩን ሂደት ይከታተሉ', 'Track Status', 'Haala Isaa Hordofaa')}
               </Link>
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   navigator.clipboard.writeText(successTicket);
-                  alert('የቲኬት ቁጥር ተገልብጧል (Ticket number copied)');
+                  await alert({
+                    type: 'success',
+                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera'),
+                    message: t(
+                      'የቲኬት ቁጥር ወደ ቅንጥብ ሰሌዳ ተገልብጧል።',
+                      'Ticket number has been copied to your clipboard.',
+                      'Lakkoofsi tiikeettii garagalfameera.'
+                    ),
+                  });
                 }}
               >
-                ቁጥሩን ኮፒ አድርግ / Copy Ticket
+                {t('ቁጥሩን ኮፒ አድርግ', 'Copy Ticket', 'Tiikeettii Garagalchi')}
               </Button>
             </div>
           </div>

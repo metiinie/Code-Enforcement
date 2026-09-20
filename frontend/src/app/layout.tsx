@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Ethiopic } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/context/LanguageContext';
+import { DialogProvider } from '@/context/DialogContext';
 import { PortalShell } from '@/components/PortalShell';
 import { PwaRegister } from '@/components/PwaRegister';
 
@@ -66,8 +67,10 @@ export default function RootLayout({
       <body className={`${inter.variable} ${notoSansEthiopic.variable} min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-sans selection:bg-accent-400 selection:text-neutral-950`}>
         <AuthProvider>
           <LanguageProvider>
-            <PwaRegister />
-            <PortalShell>{children}</PortalShell>
+            <DialogProvider>
+              <PwaRegister />
+              <PortalShell>{children}</PortalShell>
+            </DialogProvider>
           </LanguageProvider>
         </AuthProvider>
       </body>

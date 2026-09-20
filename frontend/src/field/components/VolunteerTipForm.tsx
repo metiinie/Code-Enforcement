@@ -4,6 +4,8 @@ import { db, type OfflineVolunteerTip } from '../db';
 import { useFieldAuth } from '../context/FieldAuthContext';
 import { ArrowLeft, AlertTriangle, Save, Check, MapPin, Calendar } from 'lucide-react';
 import { PhotoCapture, type CapturedPhoto } from './PhotoCapture';
+import { useDialog } from '@/context/DialogContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface VolunteerTipFormProps {
   onBack: () => void;
@@ -12,6 +14,8 @@ interface VolunteerTipFormProps {
 
 export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSuccess }) => {
   const { session, isOnline, triggerSync } = useFieldAuth();
+  const { alert } = useDialog();
+  const { t } = useLanguage();
 
   const subCities = useLiveQuery(() => db.sub_cities.toArray(), [], []);
   const woredas = useLiveQuery(() => db.woredas.toArray(), [], []);
@@ -33,7 +37,15 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!violationLocation.trim()) {
-      alert('እባክዎ ትክክለኛውን ቦታ ይግለጹ (Please enter location)');
+      await alert({
+        type: 'warning',
+        title: t('ቦታ ያስፈልጋል', 'Location Required', 'Bakka Barbaachisa'),
+        message: t(
+          'እባክዎ ትክክለኛውን ቦታ ይግለጹ።',
+          'Please specify the violation location.',
+          'Maaloo bakka seera cabsiin itti raawwatame ibsaa.'
+        ),
+      });
       return;
     }
 
@@ -87,7 +99,15 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
       }, 1200);
     } catch (err) {
       console.error('Failed to save tip:', err);
-      alert('ጥቆማውን ማስቀመጥ አልተቻለም');
+      await alert({
+        type: 'error',
+        title: t('ጥቆማውን ማስቀመጥ አልተቻለም', 'Failed to Save Tip', 'Eeruu Kuusuun Hin Danda\'amne'),
+        message: t(
+          'ጥቆማውን በጊዜያዊነት ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+          'Failed to record volunteer tip. Please try again.',
+          'Eeruu kana galmeessuun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.'
+        ),
+      });
     } finally {
       setIsSubmitting(false);
     }

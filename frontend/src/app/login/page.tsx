@@ -10,7 +10,7 @@ import { Button, Input, Alert, ApiError } from '@icams/shared';
 import { OFFICER_ROLES, ADMIN_PANEL_ROLES } from '@/hooks/useAuthPermissions';
 
 interface FormErrorState {
-  kind: 'network' | 'credentials' | 'custom';
+  kind: 'network' | 'credentials' | 'csrf' | 'custom';
   customMessage?: string;
 }
 
@@ -79,6 +79,8 @@ function LoginContent() {
           err.message?.toLowerCase().includes('unable to connect')
         ) {
           setAuthError({ kind: 'network' });
+        } else if (err.status === 419 || err.message?.toLowerCase().includes('csrf')) {
+          setAuthError({ kind: 'csrf' });
         } else {
           const fieldError = err.getFieldError('login');
           if (
@@ -91,7 +93,7 @@ function LoginContent() {
           } else {
             setAuthError({
               kind: 'custom',
-              customMessage: fieldError || err.message,
+              customMessage: err.getLocalizedMessage(locale),
             });
           }
         }
@@ -116,6 +118,13 @@ function LoginContent() {
         'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ወይም ሰርቨሩ ክፍት መሆኑን ያረጋግጡ።',
         'Unable to connect to the ICAMS server. Please check your network connection.',
         'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.'
+      );
+    }
+    if (error.kind === 'csrf') {
+      return t(
+        'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ እንደገና ይሞክሩ።',
+        'Your session security token has expired. Please try again.',
+        'Mallattoon nageenyaa seensaa dhumateera. Maaloo irra deebi\'aa yaalaa.'
       );
     }
     if (error.kind === 'credentials') {

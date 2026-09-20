@@ -144,6 +144,26 @@ test('Login Screen Localization: Enforces 3-language coverage and clean single-l
       en: 'Invalid login credentials (email/username or password).',
       om: 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).'
     },
+    {
+      am: 'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ እንደገና ይሞክሩ።',
+      en: 'Your session security token has expired. Please try again.',
+      om: 'Mallattoon nageenyaa seensaa dhumateera. Maaloo irra deebi\'aa yaalaa.',
+    },
+    {
+      am: 'የመሰረዝ ማረጋገጫ',
+      en: 'Delete Confirmation',
+      om: 'Mirkaneessa Balleessuu',
+    },
+    {
+      am: 'አዎ፣ ሰርዝ',
+      en: 'Yes, Delete',
+      om: 'Eeyyee, Balleessi',
+    },
+    {
+      am: 'ተመለስ',
+      en: 'Cancel',
+      om: 'Dhiisi',
+    },
   ];
 
   for (const item of loginStrings) {
@@ -154,4 +174,5 @@ test('Login Screen Localization: Enforces 3-language coverage and clean single-l
     }
   }
 });
+
 

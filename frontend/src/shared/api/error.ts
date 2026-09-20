@@ -108,4 +108,58 @@ export class ApiError extends Error {
 
     return new ApiError(message, status, errors, data);
   }
+
+  /**
+   * Return a single-language user-friendly error message based on active locale ('am' | 'en' | 'om')
+   */
+  getLocalizedMessage(locale: 'am' | 'en' | 'om' | string = 'am'): string {
+    const loc = locale === 'en' || locale === 'om' ? locale : 'am';
+
+    if (this.status === 0) {
+      if (loc === 'en') return 'Unable to connect to the ICAMS server. Please check your network connection.';
+      if (loc === 'om') return 'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.';
+      return 'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ያረጋግጡ።';
+    }
+
+    if (this.status === 401) {
+      if (loc === 'en') return 'Your session has expired. Please log in again.';
+      if (loc === 'om') return 'Yeroon seensaa keessanii dhumateera. Maaloo irra deebi\'aa seenaa.';
+      return 'የቆይታ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።';
+    }
+
+    if (this.status === 403) {
+      if (loc === 'en') return 'You do not have permission to perform this action.';
+      if (loc === 'om') return 'Tarkaanfii kana raawwachuuf heyyama hin qabdan.';
+      return 'ይህን ተግባር ለማከናወን የሚያስችል ፈቃድ የለዎትም።';
+    }
+
+    if (this.status === 404) {
+      if (loc === 'en') return 'The requested resource was not found.';
+      if (loc === 'om') return 'Qabeenyi gaafatame hin argamne.';
+      return 'የተጠየቀው መረጃ አልተገኘም።';
+    }
+
+    if (this.status === 419) {
+      if (loc === 'en') return 'Your session security token has expired. Please refresh the page.';
+      if (loc === 'om') return 'Mallattoon nageenyaa seensaa dhumateera. Maaloo fuula haaromsaa.';
+      return 'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ ገጹን ያድሱ።';
+    }
+
+    if (this.status === 422) {
+      const loginErr = this.getFieldError('login');
+      if (loginErr || this.message.toLowerCase().includes('credential')) {
+        if (loc === 'en') return 'Invalid login credentials (email/username or password).';
+        if (loc === 'om') return 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).';
+        return 'የመግቢያ መረጃው የተሳሳተ ነው (ኢሜይል/የተጠቃሚ ስም ወይም የይለፍ ቃል)።';
+      }
+    }
+
+    if (this.status >= 500) {
+      if (loc === 'en') return 'An unexpected server error occurred. Please try again.';
+      if (loc === 'om') return 'Dogoggorri sarvaraa tasaa uumameera. Maaloo irra deebi\'aa yaalaa.';
+      return 'ያልተጠበቀ የሰርቨር ስህተት ተከስቷል። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ።';
+    }
+
+    return this.message;
+  }
 }

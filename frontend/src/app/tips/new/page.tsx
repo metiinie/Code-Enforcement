@@ -16,8 +16,12 @@ import {
   Alert,
   Modal,
 } from '@icams/shared';
+import { useLanguage } from '@/context/LanguageContext';
+import { useDialog } from '@/context/DialogContext';
 
 export default function NewTipPage() {
+  const { t } = useLanguage();
+  const { alert } = useDialog();
   const [metadata, setMetadata] = useState<PortalMetadata | null>(null);
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('');
   const [availableWoredas, setAvailableWoredas] = useState<Woreda[]>([]);
@@ -367,18 +371,26 @@ export default function NewTipPage() {
             <div className="pt-2 flex flex-col gap-2">
               <Link
                 href={`/track?q=${encodeURIComponent(secretToken)}`}
-                className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors"
+                className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors text-center"
               >
-                ሂደቱን ይከታተሉ / Track Tip Now
+                {t('ሂደቱን ይከታተሉ', 'Track Tip Now', 'Eeruu Hordofaa')}
               </Link>
               <Button
                 variant="outline"
-                onClick={() => {
+                onClick={async () => {
                   navigator.clipboard.writeText(secretToken);
-                  alert('የጥቆማ ሚስጥር ኮድ ተገልብጧል (Token copied to clipboard)');
+                  await alert({
+                    type: 'success',
+                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera'),
+                    message: t(
+                      'የጥቆማ ሚስጥር ኮድ ተገልብጧል።',
+                      'Secret token has been copied to your clipboard.',
+                      'Koodiin icciitii garagalfameera.'
+                    ),
+                  });
                 }}
               >
-                ኮዱን ኮፒ አድርግ / Copy Token
+                {t('ኮዱን ኮፒ አድርግ', 'Copy Token', 'Koodii Garagalchi')}
               </Button>
             </div>
           </div>
