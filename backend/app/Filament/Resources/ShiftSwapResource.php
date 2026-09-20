@@ -19,15 +19,34 @@ class ShiftSwapResource extends Resource
 {
     protected static ?string $model = ShiftSwap::class;
 
-    protected static bool $shouldRegisterNavigation = false;
-
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-path';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
-
-    protected static ?string $navigationLabel = 'Shift Swap';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Shift Swap');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Shift Swap');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Shift Swaps');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return static::canViewAny();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -178,7 +197,7 @@ class ShiftSwapResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
     }
 
     /** Only supervisors/admins create and approve swaps; officers can only view. */
@@ -187,7 +206,7 @@ class ShiftSwapResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('approve_shift_swap');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
     }
 
     /** Only supervisors/admins can approve or reject. */
@@ -196,7 +215,7 @@ class ShiftSwapResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('approve_shift_swap');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
     }
 
     public static function canDelete($record): bool
@@ -204,6 +223,6 @@ class ShiftSwapResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('approve_shift_swap');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('approve_shift_swap'));
     }
 }

@@ -27,11 +27,27 @@ class AttendanceResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
-
-    protected static ?string $navigationLabel = 'Attendance';
-
     protected static ?int $navigationSort = 4;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Attendance');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Attendance');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Attendance');
+    }
 
     protected static function googleMapsUrlFromLocation(?string $location): ?string
     {
@@ -582,7 +598,7 @@ class AttendanceResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_attendance') || $user->can('manage_attendance'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_attendance') || $user->can('manage_attendance'));
     }
 
     public static function canCreate(): bool
@@ -590,7 +606,7 @@ class AttendanceResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('manage_attendance');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_attendance'));
     }
 
     public static function canEdit($record): bool
@@ -602,11 +618,15 @@ class AttendanceResource extends Resource
             return false;
         }
 
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+
         if ($record instanceof Attendance && $record->status_locked) {
             return $user->can('override_attendance_lock');
         }
 
-        return $user->can('manage_attendance');
+        return $user->hasRole('admin') || $user->can('manage_attendance');
     }
 
     public static function canDelete($record): bool
@@ -618,10 +638,14 @@ class AttendanceResource extends Resource
             return false;
         }
 
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+
         if ($record instanceof Attendance && $record->status_locked) {
             return $user->can('override_attendance_lock');
         }
 
-        return $user->can('manage_attendance');
+        return $user->hasRole('admin') || $user->can('manage_attendance');
     }
 }

@@ -22,11 +22,27 @@ class ShiftReportResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Shift Management';
-
-    protected static ?string $navigationLabel = 'Daily Reports';
-
     protected static ?int $navigationSort = 6;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Shift Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Daily Reports');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Daily Report');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Daily Reports');
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -248,7 +264,7 @@ class ShiftReportResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->hasRole(['admin', 'super_admin']) || $user->can('view_shift_reports') || $user->can('submit_shift_report'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_shift_reports') || $user->can('submit_shift_report'));
     }
 
     public static function canCreate(): bool
@@ -256,7 +272,7 @@ class ShiftReportResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('submit_shift_report');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('submit_shift_report'));
     }
 
     public static function canEdit($record): bool
@@ -264,7 +280,7 @@ class ShiftReportResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('submit_shift_report');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('submit_shift_report'));
     }
 
     public static function canDelete($record): bool
@@ -272,6 +288,6 @@ class ShiftReportResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user?->can('view_shift_reports');
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_shift_reports'));
     }
 }
