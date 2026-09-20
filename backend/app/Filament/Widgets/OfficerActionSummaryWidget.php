@@ -58,18 +58,18 @@ class OfficerActionSummaryWidget extends BaseWidget
             $pendingActions = (clone $tipQuery)->where('status', 'verified')->whereNull('action_taken')->count();
 
             return [
-                Stat::make('Financial Penalties (የገንዘብ ቅጣት)', $financialPenalties)
-                    ->description('Fines issued based on tips')
+                Stat::make(__('Financial Penalties'), $financialPenalties)
+                    ->description(__('Fines issued based on tips'))
                     ->descriptionIcon('heroicon-m-banknotes')
                     ->color('danger'),
 
-                Stat::make('Formal Warnings (ማስጠንቀቂያ)', $formalWarnings)
-                    ->description('Official warnings issued')
+                Stat::make(__('Formal Warnings'), $formalWarnings)
+                    ->description(__('Official warnings issued'))
                     ->descriptionIcon('heroicon-m-exclamation-triangle')
                     ->color('warning'),
 
-                Stat::make('Pending Enforcement (ውሳኔ የሚጠብቁ)', $pendingActions)
-                    ->description('Verified tips awaiting officer action')
+                Stat::make(__('Pending Enforcement'), $pendingActions)
+                    ->description(__('Verified tips awaiting officer action'))
                     ->descriptionIcon('heroicon-m-clock')
                     ->color('primary'),
             ];

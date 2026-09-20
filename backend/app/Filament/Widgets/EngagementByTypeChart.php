@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class EngagementByTypeChart extends ChartWidget
 {
-    protected static bool $isLazy = true;
-    protected ?string $heading = 'Engagement Strategies Used (የግንዛቤ አይነቶች)';
+    public function getHeading(): ?string
+    {
+        return __('Engagement Strategies Used');
+    }
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 1;
 
@@ -49,14 +51,14 @@ class EngagementByTypeChart extends ChartWidget
 
             foreach ($data as $row) {
                 $formattedLabel = ucfirst(str_replace('_', ' ', $row->engagement_type));
-                $labels[] = $formattedLabel;
+                $labels[] = __($formattedLabel);
                 $counts[] = $row->total;
             }
 
             return [
                 'datasets' => [
                     [
-                        'label' => 'Total Engagements',
+                        'label' => __('Total Engagements'),
                         'data' => $counts,
                         'backgroundColor' => ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
                     ],

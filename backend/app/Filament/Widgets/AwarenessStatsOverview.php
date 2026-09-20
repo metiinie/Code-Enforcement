@@ -90,7 +90,7 @@ class AwarenessStatsOverview extends BaseWidget
                     ->descriptionIcon('heroicon-m-clock')
                     ->color($pendingApprovals > 0 ? 'warning' : 'success'),
 
-                Stat::make(__('Total Reach (ዜጎች)'), number_format($totalReach))
+                Stat::make(__('Total Reach'), number_format($totalReach))
                     ->description(__('Individuals educated and engaged'))
                     ->descriptionIcon('heroicon-m-user-group')
                     ->color('success'),

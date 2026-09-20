@@ -31,31 +31,29 @@ class Dashboard extends BaseDashboard
         }
 
         if (PanelAccess::hasRole('super_admin')) {
-            return app()->getLocale() === 'am' ? 'የዋና አስተዳዳሪ ዳሽቦርድ (Super Admin Dashboard)' : 'Super Admin Dashboard';
+            return __('Super Admin Dashboard');
         }
 
         if (PanelAccess::hasRole('admin')) {
-            return app()->getLocale() === 'am' ? 'የአስተዳዳሪ ዳሽቦርድ (Admin Dashboard)' : 'Admin Dashboard';
+            return __('Admin Dashboard');
         }
 
         if (PanelAccess::hasRole('supervisor')) {
-            return app()->getLocale() === 'am' ? 'የተቆጣጣሪ ዳሽቦርድ (Supervisor Dashboard)' : 'Supervisor Dashboard';
+            return __('Supervisor Dashboard');
         }
 
         if (PanelAccess::hasRole('officer')) {
-            return app()->getLocale() === 'am' ? 'የደንብ አስከባሪ ዳሽቦርድ (Officer Dashboard)' : 'Officer Dashboard';
+            return __('Officer Dashboard');
         }
 
         $role = $user->getRoleNames()->first();
 
-        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' Dashboard' : __('Dashboard');
+        return $role ? ucfirst(str_replace('_', ' ', $role)) . ' ' . __('Dashboard') : __('Dashboard');
     }
 
     public function getSubheading(): ?string
     {
-        return app()->getLocale() === 'am'
-            ? 'የተቀናጀ የደንብ ማስከበር ባለስልጣን አስተዳደር መቆጣጠሪያ ማዕከል'
-            : 'Integrated Law Enforcement Authority Command Center';
+        return __('Integrated Law Enforcement Authority Command Center');
     }
 
     public function getWidgets(): array

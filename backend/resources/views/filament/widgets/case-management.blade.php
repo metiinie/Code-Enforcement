@@ -3,16 +3,16 @@
         <div style="padding: 0.5rem 0;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; color: #0f172a; margin: 0;">
-                    ፈጣን ተግባራት እና የጉዳዮች ሁኔታ (Quick Case Management)
+                    {{ __('Quick Case Management') }}
                 </h2>
                 <div style="display: flex; gap: 0.5rem;">
                     <a href="{{ \App\Filament\Resources\ComplaintResource::getUrl('index') }}"
                         style="background: #0c66be; color: #ffffff; padding: 0.4rem 0.85rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: opacity 0.2s;">
-                        አቤቱታዎች (Complaints)
+                        {{ __('Complaints') }}
                     </a>
                     <a href="{{ \App\Filament\Resources\TipResource::getUrl('index') }}"
                         style="background: #1e293b; color: #ffffff; padding: 0.4rem 0.85rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: opacity 0.2s;">
-                        ጥቆማዎች (Tips)
+                        {{ __('Tips') }}
                     </a>
                 </div>
             </div>
@@ -24,14 +24,11 @@
                         {{ $this->getPendingCount() }}
                     </div>
                     <div style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-top: 0.25rem;">
-                        በመጠባበቅ ላይ ያሉ አቤቱታዎች
-                    </div>
-                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.125rem;">
-                        Pending Complaints
+                        {{ __('Pending Complaints') }}
                     </div>
                     <a href="{{ \App\Filament\Resources\ComplaintResource::getUrl('index', ['tableFilters[status][value]' => 'pending']) }}"
                         style="font-size: 0.75rem; font-weight: 600; color: #2563eb; display: inline-block; margin-top: 0.5rem; text-decoration: none;">
-                        ዝርዝር ይመልከቱ &rarr;
+                        {{ __('View Details') }} &rarr;
                     </a>
                 </div>
 
@@ -41,14 +38,11 @@
                         {{ $this->getUrgentCount() }}
                     </div>
                     <div style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-top: 0.25rem;">
-                        አስቸኳይ ውሳኔ የሚሹ
-                    </div>
-                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.125rem;">
-                        Urgent High-Priority Cases
+                        {{ __('Urgent High-Priority Cases') }}
                     </div>
                     <a href="{{ \App\Filament\Resources\ComplaintResource::getUrl('index', ['tableFilters[priority][value]' => 'high']) }}"
                         style="font-size: 0.75rem; font-weight: 600; color: #dc2626; display: inline-block; margin-top: 0.5rem; text-decoration: none;">
-                        ዝርዝር ይመልከቱ &rarr;
+                        {{ __('View Details') }} &rarr;
                     </a>
                 </div>
 
@@ -58,14 +52,11 @@
                         {{ $this->getSupervisorQueueCount() }}
                     </div>
                     <div style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-top: 0.25rem;">
-                        የተቆጣጣሪ ግምገማ የሚጠብቁ
-                    </div>
-                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.125rem;">
-                        Pending Supervisor Review
+                        {{ __('Pending Supervisor Review') }}
                     </div>
                     <a href="{{ \App\Filament\Resources\TipResource::getUrl('index', ['tableFilters[status][value]' => \App\Models\Tip::STATUS_PENDING_SUPERVISOR_REVIEW]) }}"
                         style="font-size: 0.75rem; font-weight: 600; color: #d97706; display: inline-block; margin-top: 0.5rem; text-decoration: none;">
-                        ዝርዝር ይመልከቱ &rarr;
+                        {{ __('View Details') }} &rarr;
                     </a>
                 </div>
 
@@ -75,14 +66,11 @@
                         {{ $this->getDirectorQueueCount() }}
                     </div>
                     <div style="font-size: 0.85rem; font-weight: 600; color: #334155; margin-top: 0.25rem;">
-                        የዳይሬክተር ግምገማ የሚጠብቁ
-                    </div>
-                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.125rem;">
-                        Pending Director Review
+                        {{ __('Pending Director Review') }}
                     </div>
                     <a href="{{ \App\Filament\Resources\TipResource::getUrl('index', ['tableFilters[status][value]' => \App\Models\Tip::STATUS_PENDING_DIRECTOR_REVIEW]) }}"
                         style="font-size: 0.75rem; font-weight: 600; color: #7c3aed; display: inline-block; margin-top: 0.5rem; text-decoration: none;">
-                        ዝርዝር ይመልከቱ &rarr;
+                        {{ __('View Details') }} &rarr;
                     </a>
                 </div>
             </div>

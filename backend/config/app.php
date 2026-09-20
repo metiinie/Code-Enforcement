@@ -91,7 +91,7 @@ return [
     | The list of locales supported by this application.
     | Used by the language switcher and locale middleware.
     */
-    'supported_locales' => ['en', 'am'],
+    'supported_locales' => ['en', 'am', 'om'],
 
     /*
     |--------------------------------------------------------------------------

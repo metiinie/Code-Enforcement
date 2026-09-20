@@ -83,19 +83,18 @@ class AwarenessEngagement extends Model
         return $q->where('status', 'submitted');
     }
 
-    // Violation type label map
     public static function violationLabels(): array
     {
         return [
-            'illegal_land_invasion'  => 'ህገ ወጥ የመሬት ወረራ',
-            'illegal_construction'   => 'ህገ ወጥ ግንባታ',
-            'illegal_expansion'      => 'ህገ ወጥ ማስፋፊያ',
-            'illegal_waste_disposal' => 'ህገ ወጥ የቆሻሻ አወጋገድ',
-            'road_safety'            => 'የመንገድ ደህንነት ጥሰት',
-            'illegal_trade'          => 'ህገ ወጥ ንግድ',
-            'illegal_animal_trade'   => 'ህገ ወጥ የእንስሳት ንግድ',
-            'disturbing_acts'        => 'ረብሻ እና ሁከት',
-            'illegal_advertisement'  => 'ህገ ወጥ ማስታወቂያ',
+            'illegal_land_invasion'  => __('Illegal Land Invasion'),
+            'illegal_construction'   => __('Illegal Construction'),
+            'illegal_expansion'      => __('Illegal Expansion'),
+            'illegal_waste_disposal' => __('Illegal Waste Disposal'),
+            'road_safety'            => __('Road Safety'),
+            'illegal_trade'          => __('Illegal Trade'),
+            'illegal_animal_trade'   => __('Illegal Animal Trade'),
+            'disturbing_acts'        => __('Disturbing Acts'),
+            'illegal_advertisement'  => __('Illegal Advertisement'),
         ];
     }
 }

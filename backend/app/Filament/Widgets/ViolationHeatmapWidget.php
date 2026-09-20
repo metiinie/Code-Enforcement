@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class ViolationHeatmapWidget extends ChartWidget
 {
-    protected static bool $isLazy = true;
-    protected ?string $heading = 'Violations Addressed (የተዳሰሱ ጥሰቶች)';
+    public function getHeading(): ?string
+    {
+        return __('Violations Addressed');
+    }
     protected static ?int $sort = 3;
     protected int | string | array $columnSpan = 1;
 
@@ -53,14 +55,14 @@ class ViolationHeatmapWidget extends ChartWidget
 
             foreach ($data as $row) {
                 $name = $map[$row->violation_type] ?? ucfirst(str_replace('_', ' ', $row->violation_type));
-                $labels[] = $name;
+                $labels[] = __($name);
                 $counts[] = $row->total;
             }
 
             return [
                 'datasets' => [
                     [
-                        'label' => 'Number of Interventions',
+                        'label' => __('Number of Interventions'),
                         'data' => $counts,
                         'backgroundColor' => '#ef4444',
                     ],

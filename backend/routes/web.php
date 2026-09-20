@@ -17,26 +17,45 @@ use App\Http\Controllers\Public\FaqController;
 
 // Primary locale switch route
 Route::get('/locale/{locale}', function (Request $request, string $locale) {
-    abort_unless(in_array($locale, config('app.supported_locales', ['en', 'am']), true), 404);
+    $supported = config('app.supported_locales', ['en', 'am', 'om']);
+    abort_unless(in_array($locale, $supported, true), 404);
 
     $request->session()->put('locale', $locale);
     $request->session()->save();
 
     cookie()->queue(cookie()->forever('locale', $locale));
 
-    $returnUrl = $request->query('return_url') ?? $request->headers->get('referer') ?? url('/admin');
-
-    if (str_starts_with($returnUrl, 'http://') || str_starts_with($returnUrl, 'https://')) {
-        $parsed = parse_url($returnUrl);
-        $currentHost = $request->getHost();
-        if (isset($parsed['host']) && $parsed['host'] !== $currentHost) {
-            $returnUrl = url('/admin');
-        }
-    } elseif (! str_starts_with($returnUrl, '/')) {
-        $returnUrl = url('/admin');
+    $returnUrl = $request->query('return_url');
+    if (! $returnUrl) {
+        $returnUrl = $request->headers->get('referer') ?? '/admin';
     }
 
-    return redirect()->to($returnUrl)->withCookie(cookie()->forever('locale', $locale));
+    // Ensure returnUrl is root-relative so the host (localhost vs 127.0.0.1) never flips
+    if (str_starts_with($returnUrl, 'http://') || str_starts_with($returnUrl, 'https://')) {
+        $parsed = parse_url($returnUrl);
+        $path = $parsed['path'] ?? '/admin';
+        $query = isset($parsed['query']) ? '?' . $parsed['query'] : '';
+        $returnUrl = $path . $query;
+    } elseif (! str_starts_with($returnUrl, '/')) {
+        $returnUrl = '/admin';
+    }
+
+    // Prevent redirect loops if returnUrl itself points to /locale/
+    if (str_starts_with($returnUrl, '/locale/')) {
+        $returnUrl = '/admin';
+    }
+
+    // Attach ?locale={$locale} to returnUrl so the target page immediately reflects the chosen locale
+    $parsed = parse_url($returnUrl);
+    $path = $parsed['path'] ?? '/admin';
+    $queryParams = [];
+    if (isset($parsed['query'])) {
+        parse_str($parsed['query'], $queryParams);
+    }
+    $queryParams['locale'] = $locale;
+    $returnUrl = $path . '?' . http_build_query($queryParams);
+
+    return redirect($returnUrl)->withCookie(cookie()->forever('locale', $locale));
 })->name('locale.switch');
 
 /*
