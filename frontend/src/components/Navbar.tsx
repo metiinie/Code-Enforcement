@@ -102,7 +102,7 @@ export const Navbar: React.FC = () => {
                     href={(process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000') + '/admin'}
                     className="inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
                   >
-                    <span>⚡ Admin</span>
+                    <span>{t('⚡ አስተዳዳሪ', '⚡ Admin', '⚡ Bulchiinsa')}</span>
                   </a>
                 )}
                 <Link

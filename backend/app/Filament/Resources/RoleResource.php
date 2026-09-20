@@ -19,7 +19,26 @@ class RoleResource extends Resource
     protected static ?string $model = Role::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
-    protected static string|\UnitEnum|null $navigationGroup = 'User Management';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('User Management');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Roles');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Role');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Roles');
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -74,7 +93,37 @@ class RoleResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasRole('admin')
+            $user->hasAnyRole(['admin', 'super_admin'])
+            || $user->can('manage_roles')
+        );
+    }
+
+    public static function canCreate(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && (
+            $user->hasAnyRole(['admin', 'super_admin'])
+            || $user->can('manage_roles')
+        );
+    }
+
+    public static function canEdit($record): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && (
+            $user->hasAnyRole(['admin', 'super_admin'])
+            || $user->can('manage_roles')
+        );
+    }
+
+    public static function canDelete($record): bool
+    {
+        $user = auth()->user();
+
+        return (bool) $user && (
+            $user->hasAnyRole(['admin', 'super_admin'])
             || $user->can('manage_roles')
         );
     }
