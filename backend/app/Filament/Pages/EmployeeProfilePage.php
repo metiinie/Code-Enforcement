@@ -61,7 +61,9 @@ class EmployeeProfilePage extends Page
         if ($user->hasRole('super_admin')) {
             return true;
         }
-        return Employee::where('user_id', $user->id)->exists();
+        return cache()->remember('user_has_employee_' . $user->id, 300, function () use ($user) {
+            return Employee::where('user_id', $user->id)->exists();
+        });
     }
 
     public static function shouldRegisterNavigation(): bool
@@ -70,7 +72,12 @@ class EmployeeProfilePage extends Page
         if (! $user) {
             return false;
         }
-        return Employee::where('user_id', $user->id)->exists();
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+        return cache()->remember('user_has_employee_' . $user->id, 300, function () use ($user) {
+            return Employee::where('user_id', $user->id)->exists();
+        });
     }
 
     public function profileInfolist(Schema $schema): Schema

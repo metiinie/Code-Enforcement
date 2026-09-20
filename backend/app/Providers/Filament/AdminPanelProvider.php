@@ -39,8 +39,8 @@ class AdminPanelProvider extends PanelProvider
             ->broadcasting(false)
             // Avoids indexing every searchable resource on each request (major CPU win)
             ->globalSearch(false)
-            // Client-side navigations without link prefetch congestion
-            ->spa(condition: true, hasPrefetching: false)
+            // Client-side navigations with instant hover prefetching
+            ->spa(condition: true, hasPrefetching: true)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,
@@ -112,7 +112,36 @@ class AdminPanelProvider extends PanelProvider
                             return file_exists(public_path('filament.css')) ? filemtime(public_path('filament.css')) : '1.0';
                         });
                         $html .= '
-                        <link rel="stylesheet" href="/filament.css?v=' . $version . '" data-navigate-track>';
+                        <link rel="stylesheet" href="/filament.css?v=' . $version . '" data-navigate-track>
+                        <style>
+                            #livewire-navigation-progress-bar,
+                            .livewire-progress-bar {
+                                position: fixed !important;
+                                top: 0 !important;
+                                left: 0 !important;
+                                width: 100% !important;
+                                height: 3.5px !important;
+                                background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b) !important;
+                                box-shadow: 0 0 10px rgba(245, 158, 11, 0.9), 0 0 4px rgba(251, 191, 36, 1) !important;
+                                z-index: 999999 !important;
+                            }
+                            .fi-sidebar-item-navigating {
+                                opacity: 0.6 !important;
+                                transform: scale(0.985) !important;
+                                transition: all 0.08s ease !important;
+                            }
+                        </style>
+                        <script data-navigate-once>
+                            document.addEventListener("livewire:navigate", () => {
+                                if (document.activeElement) {
+                                    const item = document.activeElement.closest(".fi-sidebar-item");
+                                    if (item) item.classList.add("fi-sidebar-item-navigating");
+                                }
+                            });
+                            document.addEventListener("livewire:navigated", () => {
+                                document.querySelectorAll(".fi-sidebar-item-navigating").forEach(el => el.classList.remove("fi-sidebar-item-navigating"));
+                            });
+                        </script>';
                     }
 
                     return $html;

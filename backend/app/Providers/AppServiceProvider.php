@@ -34,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('super_admin') ? true : null;
         });
 
+        config(['livewire.navigate.progress_bar_color' => '#f59e0b']);
+
         DatePicker::macro('ethiopic', function (): static {
             return $this;
         });
