@@ -33,19 +33,51 @@ class ShiftManagementFeatureTest extends TestCase
 
     protected function createEmployee(string $suffix = '1'): Employee
     {
-        $user = User::factory()->create();
+        $base = Employee::first();
+        if ($base) {
+            $emp = $base->replicate();
+            $emp->user_id = User::factory()->create()->id;
+            $emp->employee_id = 'EMP-'.strtoupper(uniqid());
+            $emp->email = 'emp_'.uniqid().'@example.com';
+            $emp->national_id = 'NID-'.strtoupper(uniqid());
+            $emp->status = 'active';
+            $emp->first_name_am = 'ባለሙያ '.$suffix;
+            $emp->first_name_en = 'Officer '.$suffix;
+            $emp->save();
+
+            return $emp;
+        }
+
+        $subCity = \App\Models\SubCity::first() ?? \App\Models\SubCity::create(['name_am' => 'ቂርቆስ', 'name_en' => 'Kirkos', 'name_om' => 'Qirqoos']);
+        $woreda = \App\Models\Woreda::where('sub_city_id', $subCity->id)->first() ?? \App\Models\Woreda::create([
+            'name_am' => 'ወረዳ 01',
+            'name_en' => 'Woreda 01',
+            'name_om' => 'Aanaa 01',
+            'sub_city_id' => $subCity->id,
+        ]);
 
         return Employee::create([
-            'user_id' => $user->id,
-            'employee_id' => 'EMP-'.uniqid(),
+            'user_id' => User::factory()->create()->id,
+            'employee_id' => 'EMP-'.strtoupper(uniqid()),
             'first_name_am' => 'ተስፋዬ '.$suffix,
             'last_name_am' => 'በቀለ',
             'first_name_en' => 'Tesfaye '.$suffix,
             'last_name_en' => 'Bekele',
             'gender' => 'male',
+            'age' => 30,
+            'email' => 'officer_'.uniqid().'@example.com',
             'phone' => '0911'.rand(100000, 999999),
-            'status' => 'active',
+            'sub_city_id' => $subCity->id,
+            'woreda_id' => $woreda->id,
             'position' => 'Officer',
+            'employee_type' => 'para_military_officer',
+            'salary' => 10000,
+            'hire_date' => '2022-01-01',
+            'birth_date' => '1994-01-01',
+            'birthplace' => 'አዲስ አበባ',
+            'education_level' => 'degree',
+            'national_id' => 'NID-'.strtoupper(uniqid()),
+            'status' => 'active',
         ]);
     }
 
