@@ -351,7 +351,10 @@ class AwarenessEngagementResource extends Resource
                 if ($user->hasRole('woreda_coordinator')) {
                     $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
                     return $query->where('woreda_id', $woredaId)
-                                 ->whereIn('status', ['submitted', 'approved', 'rejected']);
+                                 ->where(function ($q) use ($user) {
+                                     $q->whereIn('status', ['submitted', 'approved', 'rejected'])
+                                       ->orWhere('created_by', $user->id);
+                                 });
                 }
 
                 return $query->whereRaw('1=0'); // Default deny

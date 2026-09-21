@@ -18,24 +18,24 @@ class AnnouncementForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Announcement Details')
+                Section::make(__('Announcement Details'))
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('title_en')
-                                ->label('Title (English)')
+                                ->label(__('Title (English)'))
                                 ->required()
                                 ->maxLength(255),
                             TextInput::make('title_am')
-                                ->label('Title (Amharic)')
+                                ->label(__('Title (Amharic)'))
                                 ->required()
                                 ->maxLength(255),
                         ]),
                         RichEditor::make('content_en')
-                            ->label('Content (English)')
+                            ->label(__('Content (English)'))
                             ->required()
                             ->columnSpanFull(),
                         RichEditor::make('content_am')
-                            ->label('Content (Amharic)')
+                            ->label(__('Content (Amharic)'))
                             ->required()
                             ->columnSpanFull(),
                         Grid::make(2)->schema([
@@ -44,14 +44,14 @@ class AnnouncementForm
                                 ->directory('announcements')
                                 ->columnSpanFull(),
                             DateTimePicker::make('publish_date')
-                                ->label('Publish Date')
+                                ->label(__('Publish Date'))
                                 ->required(),
                             Grid::make(2)->schema([
                                 Toggle::make('is_urgent')
-                                    ->label('Mark as Urgent (Red Badge)')
+                                    ->label(__('Mark as Urgent (Red Badge)'))
                                     ->default(false),
                                 Toggle::make('is_active')
-                                    ->label('Active / Visible')
+                                    ->label(__('Active / Visible'))
                                     ->default(true),
                             ])->columnSpan(1),
                         ]),

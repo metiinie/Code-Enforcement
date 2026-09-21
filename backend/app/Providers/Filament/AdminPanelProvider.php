@@ -48,9 +48,8 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->brandName('አዲስ አበባ የደንብ ማስከበር')
-            ->brandLogo(asset('logo.svg'))
-            ->brandLogoHeight('2.6rem')
+            ->brandName(__('Addis Ababa Code Enforcement'))
+            ->brandLogo(fn () => view('filament.logo'))
             ->favicon(asset('logo.svg'))
             ->maxContentWidth(\Filament\Support\Enums\Width::Full)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
@@ -107,11 +106,11 @@ class AdminPanelProvider extends PanelProvider
                 function (): string {
                     $html = '
                     <link rel="manifest" href="/manifest.json" data-navigate-track>
-                    <meta name="theme-color" content="#3b82f6">
-                    <meta name="mobile-web-app-capable" content="yes">
-                    <meta name="apple-mobile-web-app-capable" content="yes">
-                    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-                    <meta name="apple-mobile-web-app-title" content="ዴንብ">';
+                    <meta name="theme-color" content="#3b82f6" data-navigate-track>
+                    <meta name="mobile-web-app-capable" content="yes" data-navigate-track>
+                    <meta name="apple-mobile-web-app-capable" content="yes" data-navigate-track>
+                    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" data-navigate-track>
+                    <meta name="apple-mobile-web-app-title" content="ዴንብ" data-navigate-track>';
 
                     // Only apply CSS overrides if we are NOT on the login page
                     if (!request()->routeIs('filament.admin.auth.login')) {
@@ -120,7 +119,7 @@ class AdminPanelProvider extends PanelProvider
                         });
                         $html .= '
                         <link rel="stylesheet" href="/filament.css?v=' . $version . '" data-navigate-track>
-                        <style>
+                        <style data-navigate-track>
                             #livewire-navigation-progress-bar,
                             .livewire-progress-bar {
                                 position: fixed !important;
@@ -137,6 +136,14 @@ class AdminPanelProvider extends PanelProvider
                                 transform: scale(0.985) !important;
                                 transition: all 0.08s ease !important;
                             }
+                            /* Hide the sign out button in the Welcome card widget */
+                            .fi-account-widget form[action*="logout"] {
+                                display: none !important;
+                            }
+                            /* Topbar logo styles */
+                            .fi-logo-text { color: #1e293b; }
+                            .fi-topbar .fi-logo-text,
+                            .dark .fi-logo-text { color: #ffffff; }
                         </style>
                         <script data-navigate-once>
                             document.addEventListener("livewire:navigate", () => {
@@ -152,6 +159,12 @@ class AdminPanelProvider extends PanelProvider
                     }
 
                     return $html;
+                }
+            )
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::BODY_END,
+                function (): string {
+                    return view('filament.logout-modal')->render();
                 }
             );
     }

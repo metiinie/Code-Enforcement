@@ -45,11 +45,11 @@ class UserResource extends Resource
         $query = parent::getEloquentQuery();
         $user = auth()->user();
 
-        if ($user->hasRole('super_admin')) {
+        if ($user->hasAnyRole(['super_admin', 'admin'])) {
             return $query;
         }
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('supervisor')) {
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
             $query->where('sub_city_id', $subCityId);
         } elseif ($user->hasRole('woreda_coordinator')) {
@@ -83,10 +83,10 @@ class UserResource extends Resource
                     ->preload(),
                 Forms\Components\Select::make('sub_city_id')
                     ->relationship('subCity', 'name_am')
-                    ->label('Sub-City (ክፍለ ከተማ)')
+                    ->label(__('Sub-City (ክፍለ ከተማ)'))
                     ->live(),
                 Forms\Components\Select::make('woreda_id')
-                    ->label('Woreda (ወረዳ)')
+                    ->label(__('Woreda (ወረዳ)'))
                     ->options(function (callable $get) {
                         $subCityId = $get('sub_city_id');
                         if ($subCityId) {
@@ -110,11 +110,11 @@ class UserResource extends Resource
                     ->badge()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('subCity.name_am')
-                    ->label('Sub-City')
+                    ->label(__('Sub-City'))
                     ->placeholder('—')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('woreda.name_am')
-                    ->label('Woreda')
+                    ->label(__('Woreda'))
                     ->placeholder('—')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')

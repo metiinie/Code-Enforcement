@@ -48,12 +48,12 @@ class OfficerResource extends Resource
         $query = parent::getEloquentQuery()->with(['department', 'user']);
         $user = auth()->user();
 
-        if ($user->hasRole('super_admin')) {
+        if ($user->hasAnyRole(['super_admin', 'admin'])) {
             return $query;
         }
 
         return $query->whereHas('user', function (Builder $q) use ($user) {
-            if ($user->hasRole('admin')) {
+            if ($user->hasRole('supervisor')) {
                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
                 $q->where('sub_city_id', $subCityId);
             } elseif ($user->hasRole('woreda_coordinator')) {

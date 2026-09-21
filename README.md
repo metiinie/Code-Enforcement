@@ -1,103 +1,209 @@
 # Integrated Code Authority Management System (ICAMS / ዴንብ)
 
-[![Tests](https://img.shields.io/badge/PHPUnit%20Tests-64%20Passed-brightgreen)](file:///docs/PHASE17_CUTOVER_AND_LAUNCH.md)
-[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-19%20Passed-brightgreen)](file:///docs/PHASE17_CUTOVER_AND_LAUNCH.md)
-[![Docker](https://img.shields.io/badge/Docker%20Compose-5%20Services-blue)](file:///docker-compose.yml)
-[![Architecture](https://img.shields.io/badge/Architecture-Decoupled%20100%25%20Complete-success)](file:///docs/CURRENT_ARCHITECTURE.md)
+ICAMS is a municipal code-enforcement platform for the Addis Ababa Law Enforcement Authority. It connects citizens, administrators, supervisors, and field officers in one workflow for reporting violations, reviewing and assigning cases, coordinating enforcement, recording evidence, and measuring activity by location.
 
-Enterprise municipal code enforcement, anonymous public whistleblowing, GIS heatmap analytics, and paramilitary field operations platform developed for the **Addis Ababa Law Enforcement Authority**.
+## What Problem Does It Solve?
 
----
+Municipal enforcement work is difficult to coordinate when reports arrive through disconnected channels and field teams depend on paper or constant connectivity. ICAMS addresses that gap by providing:
 
-## 🚀 One-Command Docker Staging & Production Quickstart
+- A public channel for complaints and anonymous tips, with tracking tokens and status updates.
+- A central case workflow for review, assignment, escalation, investigation, sanctions, and confiscated assets.
+- Role-based administration for supervisors, directors, HR, and system operators.
+- A field operations application that supports attendance, shifts, awareness campaigns, evidence capture, and assigned complaints.
+- Offline-first data collection for field teams working with unreliable connectivity.
+- Geographic analytics for comparing complaints, violations, awareness work, and enforcement activity across sub-cities and woredas.
+- Amharic, English, and Oromo localization support, including Ethiopian calendar handling and SMS notifications.
 
-Deploy the entire decoupled ecosystem (MySQL 8, Redis 7.2, Laravel 12 API, Next.js 16 Citizen Portal, and Vite Field PWA) in seconds:
+## Project Description
+
+The system is a decoupled monorepo with a Laravel backend and a Next.js frontend. The backend owns authentication, authorization, domain rules, persistence, notifications, REST APIs, and the Filament administrative panel. The frontend provides the citizen-facing experience and the authenticated field operations experience.
+
+The domain covers the full enforcement lifecycle:
+
+1. A citizen submits a complaint or anonymous tip, optionally with evidence.
+2. The system validates the report, creates a ticket or tracking token, and can send an SMS confirmation.
+3. Supervisors review the report, assign it to the correct department or officer, and escalate it when required.
+4. Field officers receive alerts and assignments, investigate the situation, record actions, issue warnings or penalties, and upload evidence.
+5. The authority tracks payment, confiscated assets, case updates, and resolution status.
+6. Dashboards and analytics summarize activity, response progress, awareness reach, and geographic patterns.
+
+## Core Logic
+
+### Case and complaint flow
+
+Complaints are public intake records that become trackable cases. The backend keeps the public status view separate from internal officer notes, while authenticated users receive only the assignments and data allowed by their role and jurisdiction. Status changes, assignments, escalations, and follow-up actions are recorded as part of the case history.
+
+### Anonymous tip flow
+
+Tips can be submitted without exposing the reporter's identity. A secret tracking token is returned to the reporter and is used to retrieve the tip status later. The token replaces an authenticated account for the public tracking workflow.
+
+### Field and offline-sync flow
+
+The field application downloads reference data such as campaigns, sub-cities, woredas, and violation types into browser IndexedDB through Dexie. Officers can create awareness engagements and volunteer tips while offline. Records receive local UUIDs and a draft or pending status; when connectivity returns, the sync queue uploads them in batches, retries failures, and records the server result. Evidence images are compressed before upload to reduce storage and network costs.
+
+### Access control and jurisdiction
+
+Laravel Sanctum authenticates API users, while Spatie Laravel Permission supplies roles and permissions. Backend policies and field endpoints restrict data by role and jurisdiction, including an officer's assigned woreda or operational scope. The frontend uses the authenticated user's roles to route and display the appropriate operational features.
+
+### Administration and operations
+
+Filament provides the `/admin` backoffice for managing users, roles, officers, shifts, attendance, complaints, tips, violations, penalties, campaigns, uniforms, reports, and configuration. Redis supports cache, sessions, and queues. SMS delivery uses the Afromessage gateway with a log driver available for development or fallback behavior.
+
+## Technology Stack
+
+### Backend
+
+- PHP 8.3
+- Laravel 12
+- Laravel Sanctum for API authentication
+- Filament 5 and Livewire 3 for the administration panel
+- Spatie Laravel Permission for RBAC
+- MySQL 8 for persistent data
+- Redis 7.2 for cache, sessions, and queues
+- PHPUnit 11 for unit and feature testing
+- Nginx and PHP-FPM in the production container
+
+### Frontend
+
+- Next.js 16 with the App Router
+- React 19 and TypeScript
+- Tailwind CSS 4
+- Axios for API communication
+- Dexie and IndexedDB for offline field storage
+- `lucide-react` for interface icons
+- Node's built-in test runner for frontend tests
+
+### Platform and integrations
+
+- Docker Compose for local and production-like orchestration
+- GitHub Actions for CI and quality gates
+- OpenAPI 3.1 API specification
+- Ethiopian calendar conversion and Filament Ethiopian date inputs
+- Afromessage SMS gateway with a log-based fallback
+
+## Architecture
+
+```text
+Citizen Portal / Field PWA / Admin Panel
+                 |
+                 v
+       Laravel REST API and web routes
+                 |
+    Domain actions, policies, events, services
+          |                    |
+          v                    v
+       MySQL 8          Redis 7.2 / queues / cache
+```
+
+The repository also retains Laravel Blade public routes for the dual-mode portal and legacy compatibility. The Next.js application is the unified frontend for the current citizen and field workflows, while Laravel remains the source of truth for business rules and data.
+
+## Quick Start with Docker
+
+### Requirements
+
+- Docker Desktop with Docker Compose
+- Git
+
+### Start the stack
 
 ```bash
-# 1. Clone & prepare environment
 cp .env.docker.example .env.docker
-
-# 2. Build & launch all 5 containerized services
 docker compose --env-file .env.docker up -d --build
-
-# 3. Provision clean database with all seeders
 docker compose exec backend php artisan migrate --seed
 ```
 
-### Live Service Portals:
-- **Unified Frontend (Citizen Portal & Field Ops):** [http://localhost:3000](http://localhost:3000)
-- **Paramilitary Field Officer Operations (PWA):** [http://localhost:3000/field](http://localhost:3000/field)
-- **Municipal Transparency & Heatmap:** [http://localhost:3000/transparency](http://localhost:3000/transparency)
-- **Filament 3 Backoffice & Admin:** [http://localhost:8000/admin](http://localhost:8000/admin)
-- **APM System Health:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
-- **Operational Metrics:** [http://localhost:8000/api/v1/metrics](http://localhost:8000/api/v1/metrics)
+On Windows PowerShell, the first command can be written as:
 
----
+```powershell
+Copy-Item .env.docker.example .env.docker
+```
 
-## 📁 Repository Structure
+Compose starts four services: MySQL, Redis, the Laravel backend, and the Next.js frontend.
 
-The codebase is organized into cleanly isolated tiers with dedicated package management for each layer:
+### Local URLs
+
+- Frontend: http://localhost:3000
+- Field operations: http://localhost:3000/field
+- Transparency and heatmap: http://localhost:3000/transparency
+- Filament administration: http://localhost:8000/admin
+- Health endpoint: http://localhost:8000/api/v1/health
+- Metrics endpoint: http://localhost:8000/api/v1/metrics
+
+## Development Commands
+
+Backend:
+
+```bash
+cd backend
+composer install
+php artisan migrate --seed
+php artisan serve
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend expects the backend API URL configured through the environment values used by the application and Docker Compose.
+
+## Testing
+
+Run the backend suite:
+
+```bash
+cd backend
+php artisan test
+```
+
+Run the frontend test suite:
+
+```bash
+cd frontend
+npm test
+```
+
+Useful frontend checks:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+Backend tests cover API authentication, portal intake, field synchronization, domain actions, security boundaries, notifications, observability, and admin behavior. Frontend tests cover portal tracking, API/shared utilities, and the offline synchronization state machine.
+
+## Repository Structure
 
 ```text
 Code_Enforcement/
-├── backend/                       # Laravel 12 API, Filament 3 Admin & Event Tier
-│   ├── app/                       # Domain Actions, Models, Observers, Services, Filament
-│   ├── bootstrap/                 # Application bootstrap & middleware pipeline
-│   ├── config/                    # Application, database, cache & sanctum configs
-│   ├── database/                  # Migrations, factories, seeders
-│   ├── docker/                    # Nginx, PHP-FPM, Supervisord & Entrypoint configs
-│   ├── lang/                      # Amharic (am) and English (en) localization
-│   ├── public/                    # Web server entry point & static assets
-│   ├── resources/                 # Blade views, emails, legacy assets
-│   ├── routes/                    # API v1, web, and console routes
-│   ├── storage/                   # Logs, framework cache, file uploads
-│   ├── tests/                     # 64 Unit and Feature tests (PHPUnit 11)
-│   ├── Dockerfile                 # Multi-stage production PHP 8.3 FPM + Nginx image
-│   ├── composer.json & lock       # PHP dependencies
-│   └── phpunit.xml                # PHPUnit configuration
-│
-├── frontend/                      # Unified Next.js 16 App (Citizen Portal + Field Operations)
-│   ├── src/                       # Application source code
-│   │   ├── app/                   # App Router pages (/, /login, /field, /complaints, etc.)
-│   │   ├── components/            # UI components, layout shells, modals
-│   │   ├── field/                 # Field Officer PWA (IndexedDB / Dexie, sync engine)
-│   │   ├── shared/                # Design tokens, API client, shared types
-│   │   └── context/               # AuthContext (role-based routing)
-│   ├── public/                    # Static assets
-│   ├── tests/                     # 19 Unit tests (tracking, offline-sync, shared)
-│   ├── package.json               # Unified frontend scripts (dev, build, test)
-│   └── Dockerfile                 # Standalone production container image
-│
-├── .github/workflows/             # Continuous Integration & Quality Gates
-│   └── ci.yml                     # Multi-job GitHub Actions workflow
-│
-├── docs/                          # Technical Specifications & Launch Runbooks
-│   ├── API_CONTRACTS.md           # REST API endpoints & request/response shapes
-│   ├── CURRENT_ARCHITECTURE.md    # Multi-tier dual-mode architectural blueprint
-│   ├── PHASE14_TESTING.md         # Comprehensive test matrix & verification
-│   ├── PHASE16_DEPLOYMENT_AND_DOCKER.md # Containerization guide
-│   ├── PHASE17_CUTOVER_AND_LAUNCH.md    # Final production cutover runbook
-│   └── openapi.yaml               # OpenAPI 3.1 schema specification
-│
-├── scripts/                       # Operational & Validation Tooling
-│   └── verify-docker-configs.ps1  # Automated container & port alignment verifier
-│
-├── docker-compose.yml             # Orchestrates MySQL, Redis, Backend, Citizen, Field
-├── .env.docker.example            # Production environment template
-└── README.md
+├── backend/                  # Laravel API, domain layer, Filament admin, migrations, tests
+├── frontend/                 # Next.js citizen portal and field operations application
+├── docs/                     # Architecture, API contracts, testing, deployment, OpenAPI
+├── scripts/                  # Docker and environment verification scripts
+├── docker-compose.yml        # MySQL, Redis, backend, and frontend services
+└── .env.docker.example       # Docker environment template
 ```
 
----
+## API Areas
 
-## 🧪 Testing & Verification Matrix
+The versioned API is organized into these functional areas:
 
-- **Backend (64 tests, 417 assertions):**
-  ```bash
-  cd backend && php vendor/bin/phpunit
-  ```
-- **Frontend (19 tests across shared, citizen, field):**
-  ```bash
-  cd frontend && npm test
-  ```
-- **Total:** 83 automated tests passing at 100% green. Zero regressions. Zero root lockfiles.
+- `/api/v1/portal`: public metadata, complaints, tips, announcements, and FAQs.
+- `/api/v1/auth`: login, current-user lookup, and logout.
+- `/api/v1/field`: authenticated master data, alerts, synchronization, attachments, assignments, and field actions.
+- `/api/v1/analytics`: heatmap, correlation, and summary data.
+- `/api/v1/health` and `/api/v1/metrics`: service health and operational telemetry.
+
+More request and response examples are available in [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md), and the formal schema is in [docs/openapi.yaml](docs/openapi.yaml).
+
+## Further Documentation
+
+- [Current architecture](docs/CURRENT_ARCHITECTURE.md)
+- [Testing and verification](docs/PHASE14_TESTING.md)
+- [Docker and deployment](docs/PHASE16_DEPLOYMENT_AND_DOCKER.md)
+- [Cutover and launch](docs/PHASE17_CUTOVER_AND_LAUNCH.md)
 

@@ -576,15 +576,21 @@ class ComplaintResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return cache()->remember('complaint_pending_count', 60, function () {
-            return static::getModel()::where('status', 'pending')->count();
+        $user = auth()->user();
+        $cacheKey = 'complaint_pending_count_' . ($user ? $user->id : 'guest');
+        
+        return cache()->remember($cacheKey, 60, function () {
+            return static::getEloquentQuery()->where('status', 'pending')->count();
         }) ?: null;
     }
 
     public static function getNavigationBadgeColor(): ?string
     {
-        $count = cache()->remember('complaint_pending_count', 60, function () {
-            return static::getModel()::where('status', 'pending')->count();
+        $user = auth()->user();
+        $cacheKey = 'complaint_pending_count_' . ($user ? $user->id : 'guest');
+        
+        $count = cache()->remember($cacheKey, 60, function () {
+            return static::getEloquentQuery()->where('status', 'pending')->count();
         });
 
         return $count > 10 ? 'danger' : 'warning';
@@ -592,6 +598,30 @@ class ComplaintResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['assignedTo', 'assignedDepartment']);
+        $query = parent::getEloquentQuery()->with(['assignedTo', 'assignedDepartment']);
+        $user = auth()->user();
+
+        if (! $user) {
+            return $query;
+        }
+
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+            return $query;
+        }
+
+        if ($user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            return $query->where(function (Builder $q) use ($subCityId, $user) {
+                $q->whereHas('assignedTo', function ($q2) use ($subCityId) {
+                    $q2->where('sub_city_id', $subCityId);
+                })->orWhere('assigned_to', $user->id);
+            });
+        }
+        
+        if ($user->hasRole('officer')) {
+            return $query->where('assigned_to', $user->id);
+        }
+
+        return $query;
     }
 }

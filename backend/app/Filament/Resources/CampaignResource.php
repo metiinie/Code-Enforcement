@@ -48,17 +48,34 @@ class CampaignResource extends Resource
 
         // Woreda Coordinator
         if ($user->hasRole('woreda_coordinator')) {
-            return $query->where('woreda_id', $user->woreda_id);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            return $query->where(function ($q) use ($woredaId, $subCityId) {
+                if ($woredaId) {
+                    $q->where('woreda_id', $woredaId)
+                      ->orWhere(function ($subQ) use ($subCityId) {
+                          $subQ->where('sub_city_id', $subCityId)->whereNull('woreda_id');
+                      });
+                } else {
+                    $q->where('sub_city_id', $subCityId);
+                }
+            });
         }
 
         // Field roles
-        if ($user->hasRole('paramilitary')) {
+        if ($user->hasRole('paramilitary') || $user->hasRole('field_officer')) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-            if ($woredaId) {
-                return $query->where('woreda_id', $woredaId);
-            }
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-            return $query->where('sub_city_id', $subCityId);
+            return $query->where(function ($q) use ($woredaId, $subCityId) {
+                if ($woredaId) {
+                    $q->where('woreda_id', $woredaId)
+                      ->orWhere(function ($subQ) use ($subCityId) {
+                          $subQ->where('sub_city_id', $subCityId)->whereNull('woreda_id');
+                      });
+                } else {
+                    $q->where('sub_city_id', $subCityId);
+                }
+            });
         }
 
         // Default strict: if not super_admin and no jurisdiction found, show nothing
@@ -87,7 +104,7 @@ class CampaignResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'paramilitary']);
+        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'paramilitary', 'field_officer']);
     }
 
     public static function canCreate(): bool

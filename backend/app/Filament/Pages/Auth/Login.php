@@ -41,7 +41,11 @@ class Login extends BaseLogin
 
         session()->regenerate();
 
-        return app(LoginResponse::class);
+        // Force a full browser redirect — bypasses Livewire SPA navigation
+        // which queues on the single-threaded dev server and causes delay.
+        $this->redirect(Filament::getUrl(), navigate: false);
+
+        return null;
     }
 
     /**

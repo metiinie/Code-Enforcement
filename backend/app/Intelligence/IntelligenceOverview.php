@@ -157,7 +157,7 @@ class IntelligenceOverview extends BaseWidget
 
             // 5. Officers active in this woreda
             $activeOfficers = AwarenessEngagement::where('status', 'approved')
-                ->where('woreda_id', $user->woreda_id)
+                ->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user))
                 ->distinct('created_by')
                 ->count('created_by');
             $stats[] = Stat::make(__('Active Officers'), $activeOfficers)

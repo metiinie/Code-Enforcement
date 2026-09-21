@@ -181,7 +181,6 @@ header.fi-topbar {
 }
 
 /* Tooltip Popup */
-[x-ref="panel"],
 [role="tooltip"] {
     background-color: #0f172a !important;
     color: #ffffff !important;

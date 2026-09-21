@@ -4,10 +4,10 @@
 
         <div class="mt-6 flex items-center gap-3">
             <x-filament::button type="submit">
-                Save Settings
+                {{ __('Save Settings') }}
             </x-filament::button>
             <x-filament::button color="gray" wire:click="fillForm">
-                Cancel / Reset
+                {{ __('Cancel / Reset') }}
             </x-filament::button>
         </div>
     </form>

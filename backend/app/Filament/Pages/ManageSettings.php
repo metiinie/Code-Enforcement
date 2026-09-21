@@ -81,52 +81,52 @@ class ManageSettings extends Page
     {
         return $form
             ->schema([
-                Schemas\Components\Tabs::make('Site Settings')
+                Schemas\Components\Tabs::make(__('Site Settings'))
                     ->tabs([
                         // TAB 1: GENERAL
-                        Schemas\Components\Tabs\Tab::make('General')
+                        Schemas\Components\Tabs\Tab::make(__('General'))
                             ->icon('heroicon-o-building-office')
                             ->schema([
-                                Schemas\Components\Section::make('Organization Information')
+                                Schemas\Components\Section::make(__('Organization Information'))
                                     ->schema([
-                                        Forms\Components\TextInput::make('organization_name_am')->label('Organization Name (አማርኛ)')->required(),
-                                        Forms\Components\TextInput::make('organization_name_en')->label('Organization Name (English)'),
-                                        Forms\Components\TextInput::make('tagline_am')->label('Tagline (አማርኛ)'),
-                                        Forms\Components\TextInput::make('tagline_en')->label('Tagline (English)'),
+                                        Forms\Components\TextInput::make('organization_name_am')->label(__('Organization Name (Amharic)'))->required(),
+                                        Forms\Components\TextInput::make('organization_name_en')->label(__('Organization Name (English)')),
+                                        Forms\Components\TextInput::make('tagline_am')->label(__('Tagline (Amharic)')),
+                                        Forms\Components\TextInput::make('tagline_en')->label(__('Tagline (English)')),
                                         Schemas\Components\Grid::make(2)->schema([
-                                            Forms\Components\TextInput::make('footer_text_am')->label('Footer Text (አማርኛ)'),
-                                            Forms\Components\TextInput::make('footer_text_en')->label('Footer Text (English)'),
+                                            Forms\Components\TextInput::make('footer_text_am')->label(__('Footer Text (Amharic)')),
+                                            Forms\Components\TextInput::make('footer_text_en')->label(__('Footer Text (English)')),
                                         ]),
-                                        Forms\Components\TextInput::make('copyright_text')->label('Copyright Text'),
+                                        Forms\Components\TextInput::make('copyright_text')->label(__('Copyright Text')),
                                     ])->columns(2),
 
-                                Schemas\Components\Section::make('Logos & Branding')
+                                Schemas\Components\Section::make(__('Logos & Branding'))
                                     ->schema([
                                         Schemas\Components\Grid::make(2)->schema([
-                                            Forms\Components\FileUpload::make('logo_light')->label('Logo (Light Background)')->image()->disk('public')->directory('site/logo'),
-                                            Forms\Components\FileUpload::make('logo_dark')->label('Logo (Dark Background)')->image()->disk('public')->directory('site/logo'),
-                                            Forms\Components\FileUpload::make('favicon')->label('Favicon')->image()->disk('public')->directory('site/favicon'),
-                                            Forms\Components\FileUpload::make('og_image')->label('Open Graph Image')->image()->disk('public')->directory('site/og'),
+                                            Forms\Components\FileUpload::make('logo_light')->label(__('Logo (Light Background)'))->image()->disk('public')->directory('site/logo'),
+                                            Forms\Components\FileUpload::make('logo_dark')->label(__('Logo (Dark Background)'))->image()->disk('public')->directory('site/logo'),
+                                            Forms\Components\FileUpload::make('favicon')->label(__('Favicon'))->image()->disk('public')->directory('site/favicon'),
+                                            Forms\Components\FileUpload::make('og_image')->label(__('Open Graph Image'))->image()->disk('public')->directory('site/og'),
                                         ]),
                                     ]),
                             ]),
 
                         // TAB 2: CONTACT
-                        Schemas\Components\Tabs\Tab::make('Contact')
+                        Schemas\Components\Tabs\Tab::make(__('Contact'))
                             ->icon('heroicon-o-phone')
                             ->schema([
-                                Schemas\Components\Section::make('Contact Details')
+                                Schemas\Components\Section::make(__('Contact Details'))
                                     ->schema([
                                         Schemas\Components\Grid::make(2)->schema([
-                                            Forms\Components\TextInput::make('phone_primary')->label('Primary Phone'),
-                                            Forms\Components\TextInput::make('phone_secondary')->label('Secondary Phone'),
-                                            Forms\Components\TextInput::make('email_primary')->label('Primary Email')->email(),
-                                            Forms\Components\TextInput::make('email_secondary')->label('Secondary Email')->email(),
+                                            Forms\Components\TextInput::make('phone_primary')->label(__('Primary Phone')),
+                                            Forms\Components\TextInput::make('phone_secondary')->label(__('Secondary Phone')),
+                                            Forms\Components\TextInput::make('email_primary')->label(__('Primary Email'))->email(),
+                                            Forms\Components\TextInput::make('email_secondary')->label(__('Secondary Email'))->email(),
                                         ]),
-                                        Forms\Components\Textarea::make('address_am')->label('Address (አማርኛ)')->rows(3),
-                                        Forms\Components\Textarea::make('address_en')->label('Address (English)')->rows(3),
+                                        Forms\Components\Textarea::make('address_am')->label(__('Address (Amharic)'))->rows(3),
+                                        Forms\Components\Textarea::make('address_en')->label(__('Address (English)'))->rows(3),
                                     ]),
-                                Schemas\Components\Section::make('Working Hours')
+                                Schemas\Components\Section::make(__('Working Hours'))
                                     ->schema([
                                         Forms\Components\Repeater::make('working_hours')
                                             ->schema([
@@ -138,10 +138,10 @@ class ManageSettings extends Page
                             ]),
 
                         // TAB 3: APPEARANCE
-                        Schemas\Components\Tabs\Tab::make('Appearance')
+                        Schemas\Components\Tabs\Tab::make(__('Appearance'))
                             ->icon('heroicon-o-paint-brush')
                             ->schema([
-                                Schemas\Components\Section::make('Brand Colors')
+                                Schemas\Components\Section::make(__('Brand Colors'))
                                     ->schema([
                                         Schemas\Components\Grid::make(3)->schema([
                                             Forms\Components\ColorPicker::make('primary_color'),
@@ -152,21 +152,21 @@ class ManageSettings extends Page
                             ]),
 
                         // TAB 4: HERO
-                        Schemas\Components\Tabs\Tab::make('Hero')
+                        Schemas\Components\Tabs\Tab::make(__('Hero'))
                             ->icon('heroicon-o-megaphone')
                             ->schema([
-                                Schemas\Components\Section::make('Hero Content')
+                                Schemas\Components\Section::make(__('Hero Content'))
                                     ->schema([
                                         Schemas\Components\Grid::make(2)->schema([
-                                            Forms\Components\TextInput::make('hero_title_am')->label('Hero Title (አማርኛ)'),
-                                            Forms\Components\TextInput::make('hero_title_en')->label('Hero Title (English)'),
-                                            Forms\Components\TextInput::make('hero_subtitle_am')->label('Hero Subtitle (አማርኛ)'),
-                                            Forms\Components\TextInput::make('hero_subtitle_en')->label('Hero Subtitle (English)'),
+                                            Forms\Components\TextInput::make('hero_title_am')->label(__('Hero Title (Amharic)')),
+                                            Forms\Components\TextInput::make('hero_title_en')->label(__('Hero Title (English)')),
+                                            Forms\Components\TextInput::make('hero_subtitle_am')->label(__('Hero Subtitle (Amharic)')),
+                                            Forms\Components\TextInput::make('hero_subtitle_en')->label(__('Hero Subtitle (English)')),
                                         ]),
-                                        Forms\Components\Textarea::make('hero_description_en')->label('Hero Description (English)')->rows(3),
-                                        Forms\Components\TextInput::make('hero_tagline_am')->label('Hero Tagline (አማርኛ)'),
+                                        Forms\Components\Textarea::make('hero_description_en')->label(__('Hero Description (English)'))->rows(3),
+                                        Forms\Components\TextInput::make('hero_tagline_am')->label(__('Hero Tagline (Amharic)')),
                                     ]),
-                                Schemas\Components\Section::make('Statistics')
+                                Schemas\Components\Section::make(__('Statistics'))
                                     ->schema([
                                         Forms\Components\Repeater::make('stats')
                                             ->schema([
@@ -178,22 +178,22 @@ class ManageSettings extends Page
                             ]),
 
                         // TAB 5: SEO
-                        Schemas\Components\Tabs\Tab::make('SEO')
+                        Schemas\Components\Tabs\Tab::make(__('SEO'))
                             ->icon('heroicon-o-globe-alt')
                             ->schema([
-                                Schemas\Components\Section::make('Search Engine Optimization')
+                                Schemas\Components\Section::make(__('Search Engine Optimization'))
                                     ->schema([
-                                        Forms\Components\TextInput::make('site_title')->label('Site Title'),
-                                        Forms\Components\Textarea::make('meta_description')->label('Meta Description')->rows(3),
-                                        Forms\Components\TagsInput::make('meta_keywords')->label('Meta Keywords'),
+                                        Forms\Components\TextInput::make('site_title')->label(__('Site Title')),
+                                        Forms\Components\Textarea::make('meta_description')->label(__('Meta Description'))->rows(3),
+                                        Forms\Components\TagsInput::make('meta_keywords')->label(__('Meta Keywords')),
                                     ]),
                             ]),
 
                         // TAB 6: FEATURES
-                        Schemas\Components\Tabs\Tab::make('Features')
+                        Schemas\Components\Tabs\Tab::make(__('Features'))
                             ->icon('heroicon-o-adjustments-horizontal')
                             ->schema([
-                                Schemas\Components\Section::make('Module Toggles')
+                                Schemas\Components\Section::make(__('Module Toggles'))
                                     ->schema([
                                         Forms\Components\Toggle::make('enable_complaints'),
                                         Forms\Components\Toggle::make('enable_tips'),
@@ -202,17 +202,17 @@ class ManageSettings extends Page
                             ]),
 
                         // TAB 7: FAQs
-                        Schemas\Components\Tabs\Tab::make('FAQs')
+                        Schemas\Components\Tabs\Tab::make(__('FAQs'))
                             ->icon('heroicon-o-question-mark-circle')
                             ->schema([
-                                Schemas\Components\Section::make('Frequently Asked Questions')
+                                Schemas\Components\Section::make(__('Frequently Asked Questions'))
                                     ->schema([
                                         Forms\Components\Repeater::make('faqs')
                                             ->schema([
-                                                Forms\Components\TextInput::make('question_am')->label('Question (አማርኛ)')->required(),
-                                                Forms\Components\TextInput::make('question_en')->label('Question (English)')->required(),
-                                                Forms\Components\Textarea::make('answer_am')->label('Answer (አማርኛ)')->required()->rows(3),
-                                                Forms\Components\Textarea::make('answer_en')->label('Answer (English)')->required()->rows(3),
+                                                Forms\Components\TextInput::make('question_am')->label(__('Question (Amharic)'))->required(),
+                                                Forms\Components\TextInput::make('question_en')->label(__('Question (English)'))->required(),
+                                                Forms\Components\Textarea::make('answer_am')->label(__('Answer (Amharic)'))->required()->rows(3),
+                                                Forms\Components\Textarea::make('answer_en')->label(__('Answer (English)'))->required()->rows(3),
                                             ])->columns(2)->itemLabel(fn(array $state): ?string => $state['question_en'] ?? null),
                                     ]),
                             ]),
@@ -244,7 +244,7 @@ class ManageSettings extends Page
             cache()->forget('site_settings_map');
 
             Notification::make()
-                ->title('Settings saved successfully!')
+                ->title(__('Settings saved successfully!'))
                 ->success()
                 ->send();
 

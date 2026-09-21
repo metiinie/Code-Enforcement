@@ -160,7 +160,7 @@ class AdministrativePerformanceTable extends BaseWidget
         if ($user->hasRole('woreda_coordinator')) {
             $sub = DB::table('awareness_engagements')
                 ->where('status', 'approved')
-                ->where('woreda_id', $user->woreda_id)
+                ->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user))
                 ->whereNotNull('block_number')
                 ->whereNull('deleted_at')
                 ->select([

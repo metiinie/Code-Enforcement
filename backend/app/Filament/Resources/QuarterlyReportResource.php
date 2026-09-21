@@ -41,25 +41,25 @@ class QuarterlyReportResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->schema([
-            \Filament\Schemas\Components\Section::make('Report Identity')
+            \Filament\Schemas\Components\Section::make(__('Report Identity'))
                 ->schema([
                     \Filament\Forms\Components\TextInput::make('title')
-                        ->label('Report Title')
+                        ->label(__('Report Title'))
                         ->required()
                         ->maxLength(255),
 
                     \Filament\Forms\Components\Select::make('quarter')
-                        ->label('Quarter')
+                        ->label(__('Quarter'))
                         ->options([
-                            'Q1' => 'Q1 (January–March)',
-                            'Q2' => 'Q2 (April–June)',
-                            'Q3' => 'Q3 (July–September)',
-                            'Q4' => 'Q4 (October–December)',
+                            'Q1' => __('Q1 (January–March)'),
+                            'Q2' => __('Q2 (April–June)'),
+                            'Q3' => __('Q3 (July–September)'),
+                            'Q4' => __('Q4 (October–December)'),
                         ])
                         ->required(),
 
                     \Filament\Forms\Components\TextInput::make('year')
-                        ->label('Year')
+                        ->label(__('Year'))
                         ->numeric()
                         ->required()
                         ->default(date('Y'))
@@ -67,88 +67,88 @@ class QuarterlyReportResource extends Resource
                         ->maxValue(2099),
 
                     \Filament\Forms\Components\DatePicker::make('period_start')
-                        ->label('Period Start'),
+                        ->label(__('Period Start')),
 
                     \Filament\Forms\Components\DatePicker::make('period_end')
-                        ->label('Period End'),
+                        ->label(__('Period End')),
 
                     \Filament\Forms\Components\Select::make('department_id')
-                        ->label('Department (if specific)')
+                        ->label(__('Department (if specific)'))
                         ->options(fn () => Department::pluck('name_en', 'id'))
                         ->nullable()
-                        ->placeholder('All Departments'),
+                        ->placeholder(__('All Departments')),
                 ])->columns(1),
 
-            \Filament\Schemas\Components\Section::make('Statistics')
+            \Filament\Schemas\Components\Section::make(__('Statistics'))
                 ->schema([
                     \Filament\Forms\Components\TextInput::make('total_complaints')
-                        ->label('Total Complaints')
+                        ->label(__('Total Complaints'))
                         ->numeric()
                         ->default(0),
 
                     \Filament\Forms\Components\TextInput::make('resolved_complaints')
-                        ->label('Resolved Complaints')
+                        ->label(__('Resolved Complaints'))
                         ->numeric()
                         ->default(0),
 
                     \Filament\Forms\Components\TextInput::make('pending_complaints')
-                        ->label('Pending Complaints')
+                        ->label(__('Pending Complaints'))
                         ->numeric()
                         ->default(0),
 
                     \Filament\Forms\Components\TextInput::make('total_tips')
-                        ->label('Total Tips Received')
+                        ->label(__('Total Tips Received'))
                         ->numeric()
                         ->default(0),
 
                     \Filament\Forms\Components\TextInput::make('verified_tips')
-                        ->label('Verified Tips')
+                        ->label(__('Verified Tips'))
                         ->numeric()
                         ->default(0),
 
                     \Filament\Forms\Components\TextInput::make('total_escalations')
-                        ->label('Total Escalations')
+                        ->label(__('Total Escalations'))
                         ->numeric()
                         ->default(0),
                 ])->columns(1),
 
-            \Filament\Schemas\Components\Section::make('Report Content')
+            \Filament\Schemas\Components\Section::make(__('Report Content'))
                 ->schema([
                     \Filament\Forms\Components\Textarea::make('summary')
-                        ->label('Executive Summary')
+                        ->label(__('Executive Summary'))
                         ->rows(4)
                         ->columnSpanFull(),
 
                     \Filament\Forms\Components\Textarea::make('recommendations')
-                        ->label('Recommendations')
+                        ->label(__('Recommendations'))
                         ->rows(4)
                         ->columnSpanFull(),
 
                     \Filament\Forms\Components\Select::make('prepared_by')
-                        ->label('Prepared By')
+                        ->label(__('Prepared By'))
                         ->options(fn () => User::pluck('name', 'id'))
                         ->searchable()
                         ->nullable(),
 
                     \Filament\Forms\Components\Select::make('approved_by')
-                        ->label('Approved By')
+                        ->label(__('Approved By'))
                         ->options(fn () => User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'director']))->pluck('name', 'id'))
                         ->searchable()
                         ->nullable(),
 
                     \Filament\Forms\Components\Select::make('status')
-                        ->label('Report Status')
+                        ->label(__('Report Status'))
                         ->options([
-                            'draft' => 'Draft',
-                            'under_review' => 'Under Review',
-                            'approved' => 'Approved',
-                            'published' => 'Published',
+                            'draft' => __('Draft'),
+                            'under_review' => __('Under Review'),
+                            'approved' => __('Approved'),
+                            'published' => __('Published'),
                         ])
                         ->default('draft')
                         ->required(),
 
                     \Filament\Forms\Components\FileUpload::make('report_file')
-                        ->label('Attach Report File (PDF)')
+                        ->label(__('Attach Report File (PDF)'))
                         ->directory('quarterly-reports')
                         ->acceptedFileTypes(['application/pdf'])
                         ->maxSize(20480),
@@ -161,28 +161,28 @@ class QuarterlyReportResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('title')
-                    ->label('Report Title')
+                    ->label(__('Report Title'))
                     ->searchable()
                     ->limit(40),
 
                 Tables\Columns\TextColumn::make('quarter')
-                    ->label('Quarter')
+                    ->label(__('Quarter'))
                     ->badge()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('year')
-                    ->label('Year')
+                    ->label(__('Year'))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('total_complaints')
-                    ->label('Complaints'),
+                    ->label(__('Complaints')),
 
                 Tables\Columns\TextColumn::make('resolved_complaints')
-                    ->label('Resolved')
+                    ->label(__('Resolved'))
                     ->color('success'),
 
                 Tables\Columns\TextColumn::make('pending_complaints')
-                    ->label('Pending')
+                    ->label(__('Pending'))
                     ->color('warning'),
 
                 Tables\Columns\TextColumn::make('status')
@@ -196,27 +196,27 @@ class QuarterlyReportResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('preparedBy.name')
-                    ->label('Prepared By')
+                    ->label(__('Prepared By'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label('Created')
+                    ->label(__('Created'))
                     ->date()
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('quarter')->options([
-                    'Q1' => 'Q1',
-                    'Q2' => 'Q2',
-                    'Q3' => 'Q3',
-                    'Q4' => 'Q4',
+                    'Q1' => __('Q1'),
+                    'Q2' => __('Q2'),
+                    'Q3' => __('Q3'),
+                    'Q4' => __('Q4'),
                 ]),
                 SelectFilter::make('status')->options([
-                    'draft' => 'Draft',
-                    'under_review' => 'Under Review',
-                    'approved' => 'Approved',
-                    'published' => 'Published',
+                    'draft' => __('Draft'),
+                    'under_review' => __('Under Review'),
+                    'approved' => __('Approved'),
+                    'published' => __('Published'),
                 ]),
             ])
             ->actions([

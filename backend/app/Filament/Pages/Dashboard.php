@@ -35,7 +35,7 @@ class Dashboard extends BaseDashboard
         }
 
         if (PanelAccess::hasRole('admin')) {
-            return __('Admin Dashboard');
+            return __('Subcity Admin Dashboard');
         }
 
         if (PanelAccess::hasRole('supervisor')) {

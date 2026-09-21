@@ -18,16 +18,39 @@ class CaseManagementWidget extends Widget
 
     protected function getCounts(): array
     {
-        return cache()->remember('widget_case_management_summary', 60, function () {
+        $user = auth()->user();
+        $cacheKey = 'widget_case_management_summary_' . ($user ? $user->id : 'guest');
+
+        return cache()->remember($cacheKey, 60, function () use ($user) {
+            $complaintsQuery = \App\Models\Complaint::query();
+            $tipsQuery = Tip::where('tip_source', Tip::SOURCE_CALL_CENTER);
+
+            if ($user && $user->hasRole('supervisor')) {
+                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                
+                // Scope complaints to assigned officers in the supervisor's sub-city
+                $complaintsQuery->whereHas('assignedTo', function ($q) use ($subCityId) {
+                    $q->where('sub_city_id', $subCityId);
+                });
+
+                // Scope tips to the supervisor's sub-city string name
+                if ($subCityId) {
+                    $subCityName = \App\Models\SubCity::find($subCityId)?->name_en;
+                    if ($subCityName) {
+                        $tipsQuery->where('sub_city', $subCityName);
+                    }
+                }
+            }
+
             return [
-                'pending' => \App\Models\Complaint::where('status', 'pending')->count(),
-                'urgent' => \App\Models\Complaint::where('priority', 'high')
+                'pending' => (clone $complaintsQuery)->where('status', 'pending')->count(),
+                'urgent' => (clone $complaintsQuery)->where('priority', 'high')
                     ->whereIn('status', ['pending', 'assigned'])
                     ->count(),
-                'supervisor_queue' => Tip::where('tip_source', Tip::SOURCE_CALL_CENTER)
+                'supervisor_queue' => (clone $tipsQuery)
                     ->where('status', Tip::STATUS_PENDING_SUPERVISOR_REVIEW)
                     ->count(),
-                'director_queue' => Tip::where('tip_source', Tip::SOURCE_CALL_CENTER)
+                'director_queue' => (clone $tipsQuery)
                     ->where('status', Tip::STATUS_PENDING_DIRECTOR_REVIEW)
                     ->count(),
             ];

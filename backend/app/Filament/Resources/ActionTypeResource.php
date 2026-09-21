@@ -77,6 +77,7 @@ class ActionTypeResource extends Resource
             ])
             ->defaultSort('name')
             ->actions([
+                Actions\ViewAction::make(),
                 Actions\EditAction::make()
                     ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
                 Actions\DeleteAction::make()

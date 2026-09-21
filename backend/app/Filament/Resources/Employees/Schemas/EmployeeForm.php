@@ -48,8 +48,8 @@ class EmployeeForm
                                     ->schema([
                                         \Filament\Forms\Components\Select::make('gender')
                                             ->options([
-                                                'male' => __('Male')),
-                                                'female' => __('Female')),
+                                                'male' => __('Male'),
+                                                'female' => __('Female'),
                                             ])
                                             ->required(),
                                         \Filament\Forms\Components\TextInput::make('age')

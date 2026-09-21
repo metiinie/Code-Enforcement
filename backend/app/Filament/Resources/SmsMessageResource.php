@@ -40,7 +40,35 @@ class SmsMessageResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->check();
+        return auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin', 'supervisor', 'woreda_coordinator']);
+    }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && !$user->hasRole('super_admin')) {
+            if ($user->hasRole('admin') || $user->hasRole('supervisor')) {
+                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                if ($subCityId) {
+                    $query->whereHas('violator', function ($q) use ($subCityId) {
+                        $q->where('sub_city_id', $subCityId);
+                    });
+                }
+            } elseif ($user->hasRole('woreda_coordinator')) {
+                $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+                if ($woredaId) {
+                    $query->whereHas('violator', function ($q) use ($woredaId) {
+                        $q->where('woreda_id', $woredaId);
+                    });
+                }
+            } else {
+                $query->where('id', 0); // Failsafe
+            }
+        }
+
+        return $query;
     }
 
     public static function canCreate(): bool
