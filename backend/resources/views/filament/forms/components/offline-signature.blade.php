@@ -87,9 +87,9 @@
         <div class="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
             <div class="flex items-center gap-2">
                 <div class="h-1.5 w-1.5 rounded-full bg-primary-500 animate-pulse"></div>
-                <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Legal Verification</span>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">{{ __('Legal Verification') }}</span>
             </div>
-            <span class="text-[10px] text-gray-400 italic">Signature strictly required</span>
+            <span class="text-[10px] text-gray-400 italic">{{ __('Signature strictly required') }}</span>
         </div>
 
         <!-- Canvas for drawing -->
@@ -108,8 +108,8 @@
         {{-- Footer Controls --}}
         <div class="flex items-center justify-between px-3 py-2 border-t border-gray-100 dark:border-gray-800">
             <p class="text-[11px] font-medium text-gray-400">
-                <span class="hidden sm:inline">Please draw carefully within the lines</span>
-                <span class="sm:hidden">Draw signature in the box</span>
+                <span class="hidden sm:inline">{{ __('Please draw carefully within the lines') }}</span>
+                <span class="sm:hidden">{{ __('Draw signature in the box') }}</span>
             </p>
             <button
                 type="button"
@@ -117,7 +117,7 @@
                 class="inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-bold text-danger-600 bg-danger-50 hover:bg-danger-100 rounded-lg transition-colors"
             >
                 <x-filament::icon icon="heroicon-m-trash" class="h-3 w-3" />
-                Clear
+                {{ __('Clear') }}
             </button>
         </div>
     </div>

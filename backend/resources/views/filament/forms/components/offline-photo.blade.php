@@ -91,8 +91,8 @@
                         <div class="rounded-full bg-primary-100 p-2 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition-colors">
                             <x-filament::icon icon="heroicon-m-camera" class="h-5 w-5" />
                         </div>
-                        <span class="text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-tight">Capture Evidence</span>
-                        <p class="text-[10px] text-gray-400">Tap to take up to 10 photos</p>
+                        <span class="text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-tight">{{ __('Capture Evidence') }}</span>
+                        <p class="text-[10px] text-gray-400">{{ __('Tap to take up to 10 photos') }}</p>
                     </div>
                     
                     <input
@@ -111,7 +111,7 @@
             <div x-show="isProcessing" class="shrink-0 flex items-center justify-center p-4">
                  <div class="flex flex-col items-center gap-1">
                     <svg class="w-6 h-6 animate-spin text-primary-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-                    <span class="text-[10px] font-bold text-primary-600">Processing...</span>
+                    <span class="text-[10px] font-bold text-primary-600">{{ __('Processing...') }}</span>
                  </div>
             </div>
         </div>
