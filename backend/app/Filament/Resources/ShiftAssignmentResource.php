@@ -980,7 +980,7 @@ class ShiftAssignmentResource extends Resource
                     }),
 
                 Action::make('check_in_normal')
-                    ->label('Check in')
+                    ->label(__('Check in'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(function (ShiftAssignment $record): bool {
@@ -1017,7 +1017,7 @@ class ShiftAssignmentResource extends Resource
                     })
                     ->action(function (ShiftAssignment $record): void {
                         if (static::isBlockBlocked($record)) {
-                            Notification::make()->title('This block is blocked for shift attendance processing.')->danger()->send();
+                            Notification::make()->title(__('This block is blocked for shift attendance processing.'))->danger()->send();
                             return;
                         }
 
@@ -1030,16 +1030,16 @@ class ShiftAssignmentResource extends Resource
                         $attendance->check_in_location = null;
                         $attendance->save();
 
-                        Notification::make()->title('Check-in recorded')->success()->send();
+                        Notification::make()->title(__('Check-in recorded'))->success()->send();
                     }),
 
                 Action::make('check_in_late')
-                    ->label('Check in')
+                    ->label(__('Check in'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->form([
                         Forms\Components\Textarea::make('lateReason')
-                            ->label('Reason for late check-in')
+                            ->label(__('Reason for late check-in'))
                             ->rows(3)
                             ->maxLength(2000),
                     ])
@@ -1078,12 +1078,12 @@ class ShiftAssignmentResource extends Resource
                     ->action(function (ShiftAssignment $record, array $data): void {
                         $lateReason = trim((string) ($data['lateReason'] ?? ''));
                         if ($lateReason === '') {
-                            Notification::make()->title('Late check-in reason is required.')->danger()->send();
+                            Notification::make()->title(__('Late check-in reason is required.'))->danger()->send();
                             return;
                         }
 
                         if (static::isBlockBlocked($record)) {
-                            Notification::make()->title('This block is blocked for shift attendance processing.')->danger()->send();
+                            Notification::make()->title(__('This block is blocked for shift attendance processing.'))->danger()->send();
                             return;
                         }
 
@@ -1103,11 +1103,11 @@ class ShiftAssignmentResource extends Resource
 
                         $attendance->save();
 
-                        Notification::make()->title('Check-in recorded (late).')->success()->send();
+                        Notification::make()->title(__('Check-in recorded (late).'))->success()->send();
                     }),
 
                 Action::make('check_out_normal')
-                    ->label('Check out')
+                    ->label(__('Check out'))
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
                     ->visible(function (ShiftAssignment $record): bool {
@@ -1149,7 +1149,7 @@ class ShiftAssignmentResource extends Resource
                     })
                     ->action(function (ShiftAssignment $record) {
                         if (static::isBlockBlocked($record)) {
-                            Notification::make()->title('This block is blocked for shift attendance processing.')->danger()->send();
+                            Notification::make()->title(__('This block is blocked for shift attendance processing.'))->danger()->send();
                             return;
                         }
 
@@ -1168,21 +1168,21 @@ class ShiftAssignmentResource extends Resource
                             'shift_assignment_id' => $record->id,
                         ]);
 
-                        Notification::make()->title('Check-out recorded. Redirecting to shift report…')->success()->send();
+                        Notification::make()->title(__('Check-out recorded. Redirecting to shift report…'))->success()->send();
                         return redirect()->away($reportUrl);
                     }),
 
                 Action::make('check_out_early_half')
-                    ->label('Check out')
+                    ->label(__('Check out'))
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
                     ->form([
                         Forms\Components\Textarea::make('earlyCheckoutReason')
-                            ->label('Reason for early checkout')
+                            ->label(__('Reason for early checkout'))
                             ->rows(3)
                             ->maxLength(2000),
                         Forms\Components\Textarea::make('halfDayReason')
-                            ->label('Reason for half day')
+                            ->label(__('Reason for half day'))
                             ->rows(3)
                             ->maxLength(2000),
                     ])
@@ -1225,7 +1225,7 @@ class ShiftAssignmentResource extends Resource
                     })
                     ->action(function (ShiftAssignment $record, array $data) {
                         if (static::isBlockBlocked($record)) {
-                            Notification::make()->title('This block is blocked for shift attendance processing.')->danger()->send();
+                            Notification::make()->title(__('This block is blocked for shift attendance processing.'))->danger()->send();
                             return;
                         }
 
@@ -1237,7 +1237,7 @@ class ShiftAssignmentResource extends Resource
                         $now = Carbon::now('Africa/Addis_Ababa');
                         $window = $record->shiftWindowForInstant($now);
                         if (! $window) {
-                            Notification::make()->title('Unable to determine shift window.')->danger()->send();
+                            Notification::make()->title(__('Unable to determine shift window.'))->danger()->send();
                             return;
                         }
 
@@ -1251,12 +1251,12 @@ class ShiftAssignmentResource extends Resource
                         $halfDayReason = trim((string) ($data['halfDayReason'] ?? ''));
 
                         if ($isEarly && $earlyCheckoutReason === '') {
-                            Notification::make()->title('Reason is required for early checkout.')->danger()->send();
+                            Notification::make()->title(__('Reason is required for early checkout.'))->danger()->send();
                             return;
                         }
 
                         if ($isHalfDay && $halfDayReason === '') {
-                            Notification::make()->title('Reason is required for half day.')->danger()->send();
+                            Notification::make()->title(__('Reason is required for half day.'))->danger()->send();
                             return;
                         }
 
@@ -1282,7 +1282,7 @@ class ShiftAssignmentResource extends Resource
                             'shift_assignment_id' => $record->id,
                         ]);
 
-                        Notification::make()->title('Check-out recorded. Redirecting to shift report…')->success()->send();
+                        Notification::make()->title(__('Check-out recorded. Redirecting to shift report…'))->success()->send();
                         return redirect()->away($reportUrl);
                     }),
             ]);
