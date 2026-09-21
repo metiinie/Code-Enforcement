@@ -47,6 +47,11 @@ class VolunteerTip extends Model
         return $this->belongsTo(User::class, 'investigated_by');
     }
 
+    public function engagement()
+    {
+        return $this->belongsTo(AwarenessEngagement::class, 'engagement_id');
+    }
+
 
 
     public function subCity()

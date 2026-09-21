@@ -3,30 +3,28 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AwarenessEngagementResource\Pages;
+use App\Filament\Resources\AwarenessEngagementResource\RelationManagers;
 use App\Models\AwarenessEngagement;
 use App\Models\SubCity;
 use App\Models\Woreda;
-use Filament\Forms;
-use Filament\Schemas\Schema;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Filament\Actions\ViewAction as TableViewAction;
-use Filament\Notifications\Notification;
 use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Schemas\Components\Section;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction as TableViewAction;
+use Filament\Forms;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Tables;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-
-
-
 
 class AwarenessEngagementResource extends Resource
 {
@@ -62,7 +60,7 @@ class AwarenessEngagementResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary', 'super_admin', 'admin']);
+        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary', 'super_admin', 'admin', 'woreda_coordinator']);
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
@@ -101,58 +99,69 @@ class AwarenessEngagementResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $locale = app()->getLocale();
+        $subCityNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+        $woredaNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+
         return $schema
             ->columns(1)
             ->schema([
                 Section::make(__('Awareness Engagement Record'))
                     ->description(__('Fill in all required fields accurately for the engagement report.'))
                     ->icon('heroicon-m-document-text')
-                    ->columns(1)
+                    ->columns(2)
                     ->schema([
-                        // ── Sub-Section: Objective ──
-                        Grid::make(1)
-                            ->schema([
-                                Forms\Components\Select::make('campaign_id')
-                                    ->label(__('Select Active Campaign'))
-                                    ->options(function () {
-                                        $query = \App\Models\Campaign::active();
-                                        $user = auth()->user();
-                                        if (($user->hasRole('paramilitary') || $user->hasRole('woreda_coordinator')) && $user->woreda_id) {
-                                            $query->where('woreda_id', $user->woreda_id);
-                                        }
-                                        return $query->pluck('name_am', 'id')->toArray();
-                                    })
-                                    ->required()
-                                    ->searchable()
-                                    ->live()
-                                    ->afterStateUpdated(function ($state, Set $set) {
-                                        if ($state) {
-                                            $campaign = \App\Models\Campaign::find($state);
-                                            if ($campaign) {
-                                                if ($campaign->category) $set('engagement_type', $campaign->category);
-                                            }
-                                        }
-                                    }),
+                        // ── Sub-Section: Objective & Strategy ──
+                        Forms\Components\Select::make('campaign_id')
+                            ->label(__('Select Active Campaign'))
+                            ->options(function () {
+                                $query = \App\Models\Campaign::active();
+                                $user = auth()->user();
+                                if (($user->hasRole('paramilitary') || $user->hasRole('woreda_coordinator')) && $user->woreda_id) {
+                                    $query->where('woreda_id', $user->woreda_id);
+                                }
+                                return $query->pluck('name_am', 'id')->toArray();
+                            })
+                            ->required()
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set) {
+                                if ($state) {
+                                    $campaign = \App\Models\Campaign::find($state);
+                                    if ($campaign && $campaign->category) {
+                                        $set('engagement_type', $campaign->category);
+                                    }
+                                }
+                            }),
 
-                                Forms\Components\Select::make('engagement_type')
-                                    ->label(__('Engagement Strategy'))
-                                    ->options([
-                                        'house_to_house'  => __('House to House'),
-                                        'coffee_ceremony' => __('Coffee Ceremony'),
-                                        'organization'    => __('Organization'),
-                                    ])
-                                    ->required()
-                                    ->live(),
-                            ]),
+                        Forms\Components\Select::make('engagement_type')
+                            ->label(__('Engagement Strategy'))
+                            ->options([
+                                'house_to_house'  => __('House to House'),
+                                'coffee_ceremony' => __('Coffee Ceremony'),
+                                'organization'    => __('Organization'),
+                            ])
+                            ->required()
+                            ->live(),
 
+                        Forms\Components\Select::make('violation_type')
+                            ->label(__('Violation Type (የጥሰት አይነት)'))
+                            ->options(AwarenessEngagement::violationLabels())
+                            ->required(),
 
-                        // ── Sub-Section: Dynamic Profiles ──
+                        Forms\Components\TextInput::make('round_number')
+                            ->label(__('Round'))
+                            ->numeric()
+                            ->default(1)
+                            ->required(),
+
+                        // ── Sub-Section: Dynamic Profiles (House-to-House) ──
                         Group::make([
                             Forms\Components\TextInput::make('citizen_name')
                                 ->label(__('Citizen Name'))
                                 ->placeholder(__('Full name as stated'))
                                 ->required(),
-                            Grid::make(1)
+                            Grid::make(2)
                                 ->schema([
                                     Forms\Components\Select::make('citizen_gender')
                                         ->label(__('Gender'))
@@ -165,20 +174,27 @@ class AwarenessEngagementResource extends Resource
                                     Forms\Components\Hidden::make('citizen_registration_date')
                                         ->default(now()),
                                 ]),
-                        ])->visible(fn (Get $get) => $get('engagement_type') === 'house_to_house'),
+                        ])
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get) => $get('engagement_type') === 'house_to_house'),
 
+                        // ── Sub-Section: Dynamic Profiles (Coffee Ceremony) ──
                         Group::make([
-                            Grid::make(1)
+                            Grid::make(2)
                                 ->schema([
                                     Forms\Components\TextInput::make('headcount')
                                         ->label(__('Attendance Count'))
                                         ->numeric()
                                         ->required(),
                                     Forms\Components\TextInput::make('stakeholder_partner')
-                                        ->label(__('Partner Stakeholder')),
+                                        ->label(__('Partner Stakeholder'))
+                                        ->placeholder(__('e.g. Local Elders / Community Group')),
                                 ]),
-                        ])->visible(fn (Get $get) => $get('engagement_type') === 'coffee_ceremony'),
+                        ])
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get) => $get('engagement_type') === 'coffee_ceremony'),
 
+                        // ── Sub-Section: Dynamic Profiles (Organization) ──
                         Group::make([
                             Forms\Components\Select::make('organization_type')
                                 ->label(__('Organization Detail'))
@@ -193,14 +209,16 @@ class AwarenessEngagementResource extends Resource
                                 ])
                                 ->required()
                                 ->searchable(),
-                            Grid::make(1)
+                            Grid::make(2)
                                 ->schema([
                                     Forms\Components\TextInput::make('org_headcount_male')->label(__('Male Total'))->numeric(),
                                     Forms\Components\TextInput::make('org_headcount_female')->label(__('Female Total'))->numeric(),
                                 ]),
-                        ])->visible(fn (Get $get) => $get('engagement_type') === 'organization'),
+                        ])
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get) => $get('engagement_type') === 'organization'),
 
-                        // ── Sub-Section: Participants ──
+                        // ── Sub-Section: Participants Repeater (Coffee Ceremony) ──
                         Forms\Components\Repeater::make('attendees')
                             ->label(__('Additional Participants'))
                             ->relationship('attendees')
@@ -209,88 +227,90 @@ class AwarenessEngagementResource extends Resource
                                 Forms\Components\Select::make('gender')->label(__('Gender'))
                                     ->options(['male' => __('Male'), 'female' => __('Female')])->required(),
                                 Forms\Components\TextInput::make('age')->label(__('Age'))->numeric()->required(),
-                            ])->columns(1)
+                            ])
+                            ->columns(3)
+                            ->columnSpanFull()
                             ->collapsed()
                             ->itemLabel(fn (array $state): ?string => $state['name_am'] ?? null)
                             ->visible(fn (Get $get) => $get('engagement_type') === 'coffee_ceremony'),
 
+                        // ── Sub-Section: Geographic Location ──
+                        Forms\Components\Select::make('sub_city_id')
+                            ->label(__('Sub-City'))
+                            ->options(function () use ($subCityNameCol) {
+                                return SubCity::orderBy('name_am')->get()->mapWithKeys(function ($sc) use ($subCityNameCol) {
+                                    $label = $sc->{$subCityNameCol} ?: ($sc->name_am ?: $sc->name_en);
+                                    return [$sc->id => $label];
+                                });
+                            })
+                            ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityId())
+                            ->visible(fn () => auth()->user()->hasRole('super_admin'))
+                            ->required(),
 
-                        // ── Sub-Section: Context & Verification ──
-                        Grid::make(1)
-                            ->schema([
-                                Forms\Components\Hidden::make('session_datetime')
-                                    ->default(now()),
-                                Forms\Components\TextInput::make('round_number')
-                                    ->label(__('Round'))
-                                    ->numeric()->default(1)->required(),
-                                Forms\Components\Select::make('violation_type')
-                                    ->label(__('Violation Type (የጥሰት አይነት)'))
-                                    ->options(AwarenessEngagement::violationLabels())
-                                    ->required(),
-                            ]),
+                        Forms\Components\TextInput::make('sub_city_display')
+                            ->label(__('Sub-City'))
+                            ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityName())
+                            ->readOnly()
+                            ->visible(fn () => !auth()->user()->hasRole('super_admin')),
 
-                        Grid::make(1)
-                            ->schema([
-                                Forms\Components\Select::make('sub_city_id')
-                                    ->label(__('Sub-City'))
-                                    ->options(\App\Models\SubCity::orderBy('name_am')->pluck('name_am', 'id')->toArray())
-                                    ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityId())
-                                    ->visible(fn () => auth()->user()->hasRole('super_admin'))
-                                    ->required(),
+                        Forms\Components\Hidden::make('sub_city_id')
+                            ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityId())
+                            ->visible(fn () => !auth()->user()->hasRole('super_admin')),
 
-                                Forms\Components\TextInput::make('sub_city_display')
-                                    ->label(__('Sub-City'))
-                                    ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityName())
-                                    ->readOnly()
-                                    ->visible(fn () => !auth()->user()->hasRole('super_admin')),
+                        Forms\Components\Select::make('woreda_id')
+                            ->label(__('Woreda'))
+                            ->options(function () use ($woredaNameCol) {
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId();
+                                if (!$subCityId) return [];
+                                return Woreda::where('sub_city_id', $subCityId)
+                                    ->orderBy('name_am')
+                                    ->get()
+                                    ->mapWithKeys(function ($w) use ($woredaNameCol) {
+                                        $label = $w->{$woredaNameCol} ?: ($w->name_am ?: $w->name_en);
+                                        return [$w->id => $label];
+                                    });
+                            })
+                            ->default(fn () => \App\Helpers\JurisdictionHelper::getWoredaId())
+                            ->visible(fn () => auth()->user()->hasRole('super_admin') || !\App\Helpers\JurisdictionHelper::getWoredaId())
+                            ->required(),
 
-                                Forms\Components\Hidden::make('sub_city_id')
-                                    ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityId())
-                                    ->visible(fn () => !auth()->user()->hasRole('super_admin')),
+                        Forms\Components\TextInput::make('woreda_display')
+                            ->label(__('Woreda'))
+                            ->default(fn () => Woreda::find(\App\Helpers\JurisdictionHelper::getWoredaId())?->name_am ?? '—')
+                            ->readOnly()
+                            ->visible(fn () => !auth()->user()->hasRole('super_admin') && \App\Helpers\JurisdictionHelper::getWoredaId()),
 
-                                Forms\Components\Select::make('woreda_id')
-                                    ->label(__('Woreda'))
-                                    ->options(function () {
-                                        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId();
-                                        if (!$subCityId) return [];
-                                        return \App\Models\Woreda::where('sub_city_id', $subCityId)
-                                            ->orderBy('name_am')
-                                            ->pluck('name_am', 'id')
-                                            ->toArray();
-                                    })
-                                    ->default(fn () => \App\Helpers\JurisdictionHelper::getWoredaId())
-                                    ->visible(fn () => auth()->user()->hasRole('super_admin') || !\App\Helpers\JurisdictionHelper::getWoredaId())
-                                    ->required(),
+                        Forms\Components\Hidden::make('woreda_id')
+                            ->default(fn () => \App\Helpers\JurisdictionHelper::getWoredaId())
+                            ->visible(fn () => !auth()->user()->hasRole('super_admin') && \App\Helpers\JurisdictionHelper::getWoredaId()),
 
-                                Forms\Components\TextInput::make('woreda_display')
-                                    ->label(__('Woreda'))
-                                    ->default(fn () => \App\Models\Woreda::find(\App\Helpers\JurisdictionHelper::getWoredaId())?->name_am ?? '—')
-                                    ->readOnly()
-                                    ->visible(fn () => !auth()->user()->hasRole('super_admin') && \App\Helpers\JurisdictionHelper::getWoredaId()),
+                        Forms\Components\TextInput::make('block_number')
+                            ->label(__('Block No.')),
 
-                                Forms\Components\Hidden::make('woreda_id')
-                                    ->default(fn () => \App\Helpers\JurisdictionHelper::getWoredaId())
-                                    ->visible(fn () => !auth()->user()->hasRole('super_admin') && \App\Helpers\JurisdictionHelper::getWoredaId()),
-                                Forms\Components\TextInput::make('block_number')
-                                    ->label(__('Block No.')),
-                            ]),
+                        Forms\Components\DateTimePicker::make('session_datetime')
+                            ->label(__('Session Date & Time'))
+                            ->default(now())
+                            ->required(),
 
-
-                        Grid::make(1)
+                        // ── Sub-Section: Media & Verification ──
+                        Grid::make(2)
+                            ->columnSpanFull()
                             ->schema([
                                 Forms\Components\ViewField::make('officer_signature')
+                                    ->label(__('Officer Signature'))
                                     ->view('filament.forms.components.offline-signature')
                                     ->required(),
                                 Forms\Components\ViewField::make('violation_photo_path')
+                                    ->label(__('Evidence Photos'))
                                     ->view('filament.forms.components.offline-photo'),
                             ]),
-                        
+
                         Forms\Components\Textarea::make('final_description')
                             ->label(__('Final Description'))
                             ->placeholder(__('Enter any additional details or final description about the engagement'))
                             ->nullable()
                             ->columnSpanFull(),
-                        
+
                         Forms\Components\Textarea::make('rejection_note')
                             ->label(__('Rejection Reason'))
                             ->visible(fn ($record) => $record && $record->status === 'rejected')
@@ -302,7 +322,6 @@ class AwarenessEngagementResource extends Resource
                 Forms\Components\Hidden::make('created_by')->default(fn() => auth()->id()),
             ]);
     }
-
 
     public static function getEloquentQuery(): Builder
     {
@@ -323,7 +342,7 @@ class AwarenessEngagementResource extends Resource
                     $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
                     return $query->where('sub_city_id', $subCityId);
                 }
-                
+
                 // Field roles (Paramilitary / Field) see their own logs always
                 if ($user->hasAnyRole(['paramilitary', 'field'])) {
                     return $query->where('created_by', $user->id);
@@ -339,43 +358,130 @@ class AwarenessEngagementResource extends Resource
             })
             ->columns([
                 Tables\Columns\TextColumn::make('engagement_code')
-                    ->label(__('Code'))->searchable()->copyable()->hidden(),
+                    ->label(__('Code'))
+                    ->searchable()
+                    ->copyable()
+                    ->badge()
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('engagement_type')
-                    ->label(__('Engagement Strategy'))
-                    ->badge()->formatStateUsing(fn($state) => ucfirst(str_replace('_', ' ', $state))),
+                    ->label(__('Strategy'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'house_to_house'  => __('House to House'),
+                        'coffee_ceremony' => __('Coffee Ceremony'),
+                        'organization'    => __('Organization'),
+                        default           => $state ? ucfirst(str_replace('_', ' ', $state)) : '—',
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        'house_to_house'  => 'info',
+                        'coffee_ceremony' => 'warning',
+                        'organization'    => 'success',
+                        default           => 'gray',
+                    }),
+
                 Tables\Columns\TextColumn::make('campaign.name_am')
-                    ->label(__('Campaign')),
-                Tables\Columns\TextColumn::make('woreda.name_am')
-                    ->label(__('Woreda')),
+                    ->label(__('Campaign'))
+                    ->searchable()
+                    ->limit(25),
+
+                Tables\Columns\TextColumn::make('violation_type')
+                    ->label(__('Violation Type'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => AwarenessEngagement::violationLabels()[$state] ?? ucfirst(str_replace('_', ' ', $state ?? '')))
+                    ->color('primary')
+                    ->limit(24),
+
+                Tables\Columns\TextColumn::make('reach')
+                    ->label(__('Citizens Reached'))
+                    ->state(function (AwarenessEngagement $record): int {
+                        if ($record->engagement_type === 'house_to_house') {
+                            return 1;
+                        }
+                        if ($record->engagement_type === 'coffee_ceremony') {
+                            return (int) ($record->headcount ?? 0);
+                        }
+                        if ($record->engagement_type === 'organization') {
+                            return (int) (($record->org_headcount_male ?? 0) + ($record->org_headcount_female ?? 0));
+                        }
+                        return 0;
+                    })
+                    ->numeric()
+                    ->alignRight()
+                    ->weight(\Filament\Support\Enums\FontWeight::Bold),
+
                 Tables\Columns\TextColumn::make('subCity.name_am')
-                    ->label(__('Sub-City')),
+                    ->label(__('Sub-City'))
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('woreda.name_am')
+                    ->label(__('Woreda'))
+                    ->sortable(),
+
                 Tables\Columns\TextColumn::make('createdBy.name')
-                    ->label(__('Created By')),
+                    ->label(__('Created By'))
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
-                    ->color(fn($state) => match ($state) {
-                        'draft' => 'gray',
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'draft'     => __('Draft'),
+                        'submitted' => __('Pending Review'),
+                        'approved'  => __('Approved'),
+                        'rejected'  => __('Rejected'),
+                        default     => ucfirst($state ?? ''),
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        'draft'     => 'gray',
                         'submitted' => 'warning',
-                        'approved' => 'success',
-                        'rejected' => 'danger',
-                        default => 'secondary',
+                        'approved'  => 'success',
+                        'rejected'  => 'danger',
+                        default     => 'secondary',
                     }),
-                Tables\Columns\TextColumn::make('session_datetime')->label(__('Date & Time'))->dateTime(),
+
+                Tables\Columns\TextColumn::make('session_datetime')
+                    ->label(__('Date & Time'))
+                    ->dateTime()
+                    ->sortable(),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('engagement_type')
+                    ->label(__('Strategy'))
+                    ->options([
+                        'house_to_house'  => __('House to House'),
+                        'coffee_ceremony' => __('Coffee Ceremony'),
+                        'organization'    => __('Organization'),
+                    ]),
+                Tables\Filters\SelectFilter::make('status')
+                    ->label(__('Status'))
+                    ->options([
+                        'draft'     => __('Draft'),
+                        'submitted' => __('Pending Review'),
+                        'approved'  => __('Approved'),
+                        'rejected'  => __('Rejected'),
+                    ]),
+                Tables\Filters\SelectFilter::make('violation_type')
+                    ->label(__('Violation Type'))
+                    ->options(AwarenessEngagement::violationLabels()),
+                Tables\Filters\SelectFilter::make('campaign_id')
+                    ->label(__('Campaign'))
+                    ->relationship('campaign', 'name_am'),
+                Tables\Filters\SelectFilter::make('sub_city_id')
+                    ->label(__('Sub-City'))
+                    ->relationship('subCity', 'name_am')
+                    ->visible(fn () => auth()->user()->hasRole('super_admin')),
             ])
             ->actions([
                 // 1. Submit for Approval (Draft/Rejected -> Submitted)
                 Action::make('submit')
-
                     ->label(__('Submit'))
                     ->icon('heroicon-o-paper-airplane')
                     ->color('warning')
                     ->visible(fn($record) => 
                         in_array($record->status, ['draft', 'rejected']) && 
-                        auth()->id() === $record->created_by &&
+                        (auth()->id() === $record->created_by || auth()->user()->hasRole('super_admin')) &&
                         (!$record->campaign || !$record->campaign->end_date || today()->lte($record->campaign->end_date))
                     )
                     ->requiresConfirmation()
@@ -389,11 +495,10 @@ class AwarenessEngagementResource extends Resource
 
                 // 2. Approve (Submitted -> Approved)
                 Action::make('approve')
-
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasRole('woreda_coordinator'))
+                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
                     ->action(function ($record) {
                         $record->update([
                             'status' => 'approved',
@@ -405,11 +510,10 @@ class AwarenessEngagementResource extends Resource
 
                 // 3. Reject (Submitted -> Rejected)
                 Action::make('reject')
-
                     ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasRole('woreda_coordinator'))
+                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
                     ->form([
                         Forms\Components\Textarea::make('rejection_note')
                             ->label(__('Rejection Reason'))
@@ -429,28 +533,28 @@ class AwarenessEngagementResource extends Resource
                 DeleteAction::make()
                     ->visible(fn($record) => static::canDelete($record)),
             ])
-
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ])
             ->defaultSort('created_at', 'desc');
-
     }
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            RelationManagers\VolunteerTipsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListAwarenessEngagements::route('/'),
+            'index'  => Pages\ListAwarenessEngagements::route('/'),
             'create' => Pages\CreateAwarenessEngagement::route('/create'),
-            'view' => Pages\ViewAwarenessEngagement::route('/{record}'),
-            'edit' => Pages\EditAwarenessEngagement::route('/{record}/edit'),
+            'view'   => Pages\ViewAwarenessEngagement::route('/{record}'),
+            'edit'   => Pages\EditAwarenessEngagement::route('/{record}/edit'),
         ];
     }
 }

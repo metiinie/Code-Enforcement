@@ -51,6 +51,11 @@ class AwarenessEngagement extends Model
         return $this->hasMany(EngagementAttendee::class, 'engagement_id');
     }
 
+    public function volunteerTips()
+    {
+        return $this->hasMany(VolunteerTip::class, 'engagement_id');
+    }
+
 
 
     public function subCity()

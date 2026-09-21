@@ -3,22 +3,23 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CampaignResource\Pages;
+use App\Filament\Resources\CampaignResource\RelationManagers;
 use App\Models\Campaign;
 use App\Models\SubCity;
 use App\Models\Woreda;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Forms;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Filament\Actions\EditAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
-
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction as TableViewAction;
+use Filament\Forms;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CampaignResource extends Resource
 {
@@ -29,7 +30,10 @@ class CampaignResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['subCity', 'woreda']);
+        $query = parent::getEloquentQuery()
+            ->with(['subCity', 'woreda'])
+            ->withCount('engagements');
+
         $user = auth()->user();
 
         if ($user->hasRole('super_admin')) {
@@ -106,13 +110,17 @@ class CampaignResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $locale = app()->getLocale();
+        $subCityNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+        $woredaNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+
         return $schema
             ->columns(1)
             ->schema([
                 Section::make(__('Campaign Record'))
                     ->description(__('Fill in all required fields accurately for the campaign.'))
                     ->icon('heroicon-m-megaphone')
-                    ->columns(1)
+                    ->columns(2)
                     ->schema([
 
                         Forms\Components\TextInput::make('name_am')
@@ -164,11 +172,16 @@ class CampaignResource extends Resource
                         Forms\Components\DatePicker::make('end_date')
                             ->label(__('End Date'))
                             ->required()
-                            ->after('start_date'),
+                            ->afterOrEqual('start_date'),
 
                         Forms\Components\Select::make('sub_city_id')
                             ->label(__('Sub-City'))
-                            ->options(SubCity::all()->pluck('name_am', 'id'))
+                            ->options(function () use ($subCityNameCol) {
+                                return SubCity::all()->mapWithKeys(function ($sc) use ($subCityNameCol) {
+                                    $label = $sc->{$subCityNameCol} ?: ($sc->name_am ?: $sc->name_en);
+                                    return [$sc->id => $label];
+                                });
+                            })
                             ->default(fn () => \App\Helpers\JurisdictionHelper::getSubCityId())
                             ->visible(fn () => auth()->user()->hasRole('super_admin'))
                             ->live()
@@ -186,14 +199,16 @@ class CampaignResource extends Resource
 
                         Forms\Components\Select::make('woreda_id')
                             ->label(__('Woreda'))
-                            ->options(function (callable $get) {
+                            ->options(function (callable $get) use ($woredaNameCol) {
                                 $subCityId = $get('sub_city_id');
                                 if (!$subCityId) {
                                     $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId();
                                 }
                                 if (!$subCityId) return [];
-                                return Woreda::where('sub_city_id', $subCityId)
-                                    ->pluck('name_am', 'id');
+                                return Woreda::where('sub_city_id', $subCityId)->get()->mapWithKeys(function ($w) use ($woredaNameCol) {
+                                    $label = $w->{$woredaNameCol} ?: ($w->name_am ?: $w->name_en);
+                                    return [$w->id => $label];
+                                });
                             })
                             ->default(fn () => \App\Helpers\JurisdictionHelper::getWoredaId())
                             ->visible(fn () => auth()->user()->hasRole('super_admin') || !\App\Helpers\JurisdictionHelper::getWoredaId())
@@ -224,7 +239,9 @@ class CampaignResource extends Resource
                                 ->label(__('Organizations / Associations'))
                                 ->placeholder(__('List the community groups or associations to be engaged'))
                                 ->rows(4),
-                        ])->visible(fn (callable $get) => $get('category') === 'organization'),
+                        ])
+                        ->columnSpanFull()
+                        ->visible(fn (callable $get) => $get('category') === 'organization'),
 
                         Forms\Components\Hidden::make('created_by')
                             ->default(fn () => auth()->id()),
@@ -240,22 +257,30 @@ class CampaignResource extends Resource
                     ->label(__('Code'))
                     ->searchable()
                     ->copyable()
-                    ->hidden(),
+                    ->badge()
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('name_am')
                     ->label(__('Campaign Name (Amharic)'))
-                    ->searchable(),
+                    ->searchable()
+                    ->weight(\Filament\Support\Enums\FontWeight::SemiBold),
+
                 Tables\Columns\TextColumn::make('name_en')
                     ->label(__('Campaign Name (English)'))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('subCity.name_am')
                     ->label(__('Sub-City'))
                     ->searchable()
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('woreda.name_am')
                     ->label(__('Woreda'))
                     ->searchable()
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('category')
                     ->label(__('Category'))
                     ->badge()
@@ -271,10 +296,35 @@ class CampaignResource extends Resource
                         'organization'    => 'success',
                         default           => 'gray',
                     }),
-                Tables\Columns\TextColumn::make('start_date')->label(__('Start Date'))->date()->sortable(),
-                Tables\Columns\TextColumn::make('end_date')->label(__('End Date'))->date()->sortable(),
-                Tables\Columns\TextColumn::make('status')->label(__('Status'))
+
+                Tables\Columns\TextColumn::make('engagements_count')
+                    ->label(__('Engagements'))
+                    ->counts('engagements')
                     ->badge()
+                    ->color('primary')
+                    ->alignCenter()
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('start_date')
+                    ->label(__('Start Date'))
+                    ->date()
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('end_date')
+                    ->label(__('End Date'))
+                    ->date()
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'draft'     => __('Draft'),
+                        'active'    => __('Active'),
+                        'completed' => __('Completed'),
+                        'cancelled' => __('Cancelled'),
+                        default     => ucfirst($state ?? ''),
+                    })
                     ->color(fn ($state) => match ($state) {
                         'draft'     => 'gray',
                         'active'    => 'success',
@@ -291,15 +341,21 @@ class CampaignResource extends Resource
                         'coffee_ceremony' => __('Coffee Ceremony'),
                         'organization'    => __('Organization'),
                     ]),
-                Tables\Filters\SelectFilter::make('status')->label(__('Status'))
+                Tables\Filters\SelectFilter::make('status')
+                    ->label(__('Status'))
                     ->options([
                         'draft'     => __('Draft'),
                         'active'    => __('Active'),
                         'completed' => __('Completed'),
                         'cancelled' => __('Cancelled'),
                     ]),
+                Tables\Filters\SelectFilter::make('sub_city_id')
+                    ->label(__('Sub-City'))
+                    ->relationship('subCity', 'name_am')
+                    ->visible(fn () => auth()->user()->hasRole('super_admin')),
             ])
             ->actions([
+                TableViewAction::make(),
                 EditAction::make()
                     ->visible(fn ($record) => 
                         auth()->user()->hasAnyRole(['woreda_coordinator', 'admin', 'super_admin']) &&
@@ -316,7 +372,9 @@ class CampaignResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            RelationManagers\EngagementsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
@@ -324,6 +382,7 @@ class CampaignResource extends Resource
         return [
             'index'  => Pages\ListCampaigns::route('/'),
             'create' => Pages\CreateCampaign::route('/create'),
+            'view'   => Pages\ViewCampaign::route('/{record}'),
             'edit'   => Pages\EditCampaign::route('/{record}/edit'),
         ];
     }
