@@ -61,7 +61,7 @@ class ShiftResource extends Resource
         ];
 
         return $schema->schema([
-            Section::make(__('Shift type'))
+            Section::make(__('Shift Type'))
                 ->description(__('Times use the Ethiopian 12-hour clock (hours 1–12), with two periods: day (ከ 7:00 ሰዓት) and evening–dawn (ከ 7:00 ምሽት). Stored and interpreted only in this system; comparisons use Africa/Addis_Ababa.'))
                 ->schema([
                     Forms\Components\TextInput::make('name')
@@ -105,14 +105,26 @@ class ShiftResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label(__('Name'))->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('start_eth')
-                    ->label(__('Start'))
-                    ->formatStateUsing(fn ($state) => filled($state) ? (string) $state : '—'),
+                    ->label(__('Start Time (Ethiopian)'))
+                    ->formatStateUsing(function ($state, Shift $record) {
+                        if (! filled($state)) {
+                            return '—';
+                        }
+                        $cycle = EthiopianTime::cycleLabel($record->start_cycle);
+                        return "{$state} ({$cycle})";
+                    }),
                 Tables\Columns\TextColumn::make('end_eth')
-                    ->label(__('End'))
-                    ->formatStateUsing(fn ($state) => filled($state) ? (string) $state : '—'),
-                Tables\Columns\IconColumn::make('is_active')->boolean()->label('Active'),
+                    ->label(__('End Time (Ethiopian)'))
+                    ->formatStateUsing(function ($state, Shift $record) {
+                        if (! filled($state)) {
+                            return '—';
+                        }
+                        $cycle = EthiopianTime::cycleLabel($record->end_cycle);
+                        return "{$state} ({$cycle})";
+                    }),
+                Tables\Columns\IconColumn::make('is_active')->boolean()->label(__('Active')),
                 Tables\Columns\TextColumn::make('shift_assignments_count')
-                    ->label('Assignments')
+                    ->label(__('Assignments'))
                     ->visible(function (): bool {
                         $user = auth()->user();
 

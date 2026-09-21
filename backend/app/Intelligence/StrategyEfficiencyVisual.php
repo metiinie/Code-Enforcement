@@ -10,6 +10,7 @@ class StrategyEfficiencyVisual extends ChartWidget
 {
     protected static bool $isLazy = false;
     protected static ?int $sort = 2;
+    protected ?string $maxHeight = '280px';
     protected int|string|array $columnSpan = 'full';
 
     public function getHeading(): ?string

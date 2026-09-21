@@ -36,6 +36,7 @@ class AwarenessLogAnalytic extends Page
     {
         return [
             IntelligenceOverview::class,
+            StrategyEfficiencyVisual::class,
         ];
     }
 
