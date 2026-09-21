@@ -69,25 +69,25 @@ class EmployeeReports extends Page
     {
         return $schema
             ->schema([
-                Section::make('Ad hoc filters')
+                Section::make(__('Ad hoc filters'))
                     ->schema([
                         Forms\Components\Select::make('group_by')
-                            ->label('Group by')
+                            ->label(__('Group by'))
                             ->options([
-                                'sub_city' => 'Sub City',
-                                'woreda' => 'Woreda',
+                                'sub_city' => __('Sub City'),
+                                'woreda' => __('Woreda'),
                             ])
                             ->required()
                             ->live(),
                         Forms\Components\Select::make('sub_city_id')
-                            ->label('Sub City')
+                            ->label(__('Sub City'))
                             ->options(fn (): array => SubCity::query()->orderBy('code')->pluck('name_am', 'id')->all())
                             ->searchable()
                             ->preload()
                             ->live()
                             ->afterStateUpdated(fn ($state, callable $set) => $set('woreda_id', null)),
                         Forms\Components\Select::make('woreda_id')
-                            ->label('Woreda')
+                            ->label(__('Woreda'))
                             ->options(function (callable $get): array {
                                 return Woreda::query()
                                     ->when($get('sub_city_id'), fn ($query, $subCityId) => $query->where('sub_city_id', $subCityId))
@@ -98,28 +98,28 @@ class EmployeeReports extends Page
                             ->searchable()
                             ->preload(),
                         Forms\Components\Select::make('status')
-                            ->label('Status')
+                            ->label(__('Status'))
                             ->options([
-                                'active' => 'Active',
-                                'suspended' => 'Suspended',
-                                'on_leave' => 'On Leave',
-                                'retired' => 'Retired',
-                                'terminated' => 'Terminated',
+                                'active' => __('Active'),
+                                'suspended' => __('Suspended'),
+                                'on_leave' => __('On Leave'),
+                                'retired' => __('Retired'),
+                                'terminated' => __('Terminated'),
                             ])
-                            ->placeholder('All statuses'),
+                            ->placeholder(__('All statuses')),
                         Forms\Components\Select::make('employee_type')
-                            ->label('Employee Type')
+                            ->label(__('Employee Type'))
                             ->options([
-                                'para_military_officer' => 'Para Military Officer',
-                                'civil_employee' => 'Civil Employee',
-                                'district_para_military' => 'District Para Military',
+                                'para_military_officer' => __('Para Military Officer'),
+                                'civil_employee' => __('Civil Employee'),
+                                'district_para_military' => __('District Para Military'),
                             ])
-                            ->placeholder('All types'),
+                            ->placeholder(__('All types')),
                         Forms\Components\Select::make('position')
-                            ->label('Job Position')
+                            ->label(__('Job Position'))
                             ->options(fn (): array => Employee::jobPositionOptions())
                             ->searchable()
-                            ->placeholder('All positions'),
+                            ->placeholder(__('All positions')),
                     ])
                     ->columns(4),
             ])
@@ -156,54 +156,54 @@ class EmployeeReports extends Page
 
     public function getTotalsProperty(): array
     {
-        return $this->buildRow(null, 'Total', $this->employeeQuery()->get());
+        return $this->buildRow(null, __('Total'), $this->employeeQuery()->get());
     }
 
     public function getUniformGroupsProperty(): array
     {
         return [
             'shirt' => [
-                'label' => 'Shirt',
+                'label' => __('Shirt'),
                 'field' => 'shirt_size',
                 'sizes' => $this->clothingSizes,
             ],
             'pant' => [
-                'label' => 'Pant',
+                'label' => __('Pant'),
                 'field' => 'pant_size',
                 'sizes' => $this->clothingSizes,
             ],
             'casual_shoe' => [
-                'label' => 'Casual Shoe',
+                'label' => __('Casual Shoe'),
                 'field' => 'shoe_size_casual',
                 'sizes' => $this->shoeSizes,
             ],
             'leather_shoe' => [
-                'label' => 'Leather Shoe',
+                'label' => __('Leather Shoe'),
                 'field' => 'shoe_size_leather',
                 'sizes' => $this->shoeSizes,
             ],
             'hat' => [
-                'label' => 'Hat',
+                'label' => __('Hat'),
                 'field' => 'hat_size',
                 'sizes' => $this->hatSizes,
             ],
             'cloth' => [
-                'label' => 'Cloth',
+                'label' => __('Cloth'),
                 'field' => 'cloth_size',
                 'sizes' => $this->clothingSizes,
             ],
             'rain_cloth' => [
-                'label' => 'Rain Cloth',
+                'label' => __('Rain Cloth'),
                 'field' => 'rain_cloth_size',
                 'sizes' => $this->clothingSizes,
             ],
             'jacket' => [
-                'label' => 'Jacket',
+                'label' => __('Jacket'),
                 'field' => 'jacket_size',
                 'sizes' => $this->clothingSizes,
             ],
             't_shirt' => [
-                'label' => 'T-Shirt',
+                'label' => __('T-Shirt'),
                 'field' => 't_shirt_size',
                 'sizes' => $this->clothingSizes,
             ],
@@ -307,14 +307,14 @@ class EmployeeReports extends Page
 
     protected function csvHeaders(): array
     {
-        $headers = ['No', 'Group', 'Employees'];
+        $headers = [__('No'), __('Group'), __('Employees')];
 
         foreach ($this->uniformGroups as $group) {
             foreach ($group['sizes'] as $size) {
                 $headers[] = $group['label'] . ' ' . $size;
             }
 
-            $headers[] = $group['label'] . ' Total';
+            $headers[] = $group['label'] .  ' ' . __('Total');
         }
 
         return $headers;

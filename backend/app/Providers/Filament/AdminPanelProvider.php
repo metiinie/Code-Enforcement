@@ -41,9 +41,9 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             // Notification bell icon in top bar with database-backed notifications
             ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
-            // Client-side navigations with instant hover prefetching
-            ->spa(condition: true, hasPrefetching: true)
+            ->databaseNotificationsPolling('60s')
+            // Client-side navigations without aggressive hover prefetching (prevents single-threaded dev server queue bottleneck)
+            ->spa(condition: true, hasPrefetching: false)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,

@@ -16,40 +16,40 @@ class EmployeeForm
         return $schema
             ->columns(1)
             ->schema([
-                Tabs::make('Employee Information')
+                Tabs::make(__('Employee Information'))
                     ->columnSpanFull()
                     ->tabs([
-                        Tab::make('Personal Information')
+                        Tab::make(__('Personal Information'))
                             ->icon('heroicon-o-user')
                             ->schema([
-                                Section::make('Name in Amharic')
+                                Section::make(__('Name in Amharic'))
                                     ->schema([
                                         \Filament\Forms\Components\TextInput::make('first_name_am')
-                                            ->label('First Name (አማርኛ)')
+                                            ->label(__('First Name (Amharic)'))
                                             ->required()
                                             ->maxLength(255),
                                         \Filament\Forms\Components\TextInput::make('last_name_am')
-                                            ->label('Last Name (አማርኛ)')
+                                            ->label(__('Last Name (Amharic)'))
                                             ->required()
                                             ->maxLength(255),
                                     ])->columns(2),
 
-                                Section::make('Name in English')
+                                Section::make(__('Name in English'))
                                     ->schema([
                                         \Filament\Forms\Components\TextInput::make('first_name_en')
-                                            ->label('First Name (English)')
+                                            ->label(__('First Name (English)'))
                                             ->maxLength(255),
                                         \Filament\Forms\Components\TextInput::make('last_name_en')
-                                            ->label('Last Name (English)')
+                                            ->label(__('Last Name (English)'))
                                             ->maxLength(255),
                                     ])->columns(2),
 
-                                Section::make('Basic Information')
+                                Section::make(__('Basic Information'))
                                     ->schema([
                                         \Filament\Forms\Components\Select::make('gender')
                                             ->options([
-                                                'male' => 'Male (ወንድ)',
-                                                'female' => 'Female (ሴት)',
+                                                'male' => __('Male')),
+                                                'female' => __('Female')),
                                             ])
                                             ->required(),
                                         \Filament\Forms\Components\TextInput::make('age')
@@ -65,7 +65,7 @@ class EmployeeForm
                                             ->maxLength(255),
                                     ])->columns(2),
 
-                                Section::make('Contact Information')
+                                Section::make(__('Contact Information'))
                                     ->schema([
                                         \Filament\Forms\Components\TextInput::make('email')
                                             ->email()
@@ -80,28 +80,28 @@ class EmployeeForm
                                             ->maxLength(20),
                                     ])->columns(2),
 
-                                Section::make('Identification')
+                                Section::make(__('Identification'))
                                     ->schema([
                                         \Filament\Forms\Components\TextInput::make('national_id')
-                                            ->label('National ID / Driver License')
+                                            ->label(__('National ID / Driver License'))
                                             ->maxLength(255),
                                         \Filament\Forms\Components\TextInput::make('ethio_coder')
-                                            ->label('Ethio Coder ID')
+                                            ->label(__('Ethio Coder ID'))
                                             ->maxLength(255),
                                     ])->columns(2),
                             ]),
 
-                        Tab::make('Location')
+                        Tab::make(__('Location'))
                             ->icon('heroicon-o-map-pin')
                             ->schema([
                                 \Filament\Forms\Components\Select::make('sub_city_id')
-                                    ->label('Sub City (ክፍለ ከተማ)')
+                                    ->label(__('Sub City'))
                                     ->options(\App\Models\SubCity::all()->pluck('name_am', 'id'))
                                     ->required()
                                     ->reactive(),
 
                                 \Filament\Forms\Components\Select::make('woreda_id')
-                                    ->label('Woreda (ወረዳ)')
+                                    ->label(__('Woreda'))
                                     ->options(function (callable $get) {
                                         $subCityId = $get('sub_city_id');
                                         if ($subCityId) {
@@ -113,42 +113,42 @@ class EmployeeForm
                                     ->required(),
 
                                 \Filament\Forms\Components\TextInput::make('kebele')
-                                    ->label('Kebele (ቀበሌ)')
+                                    ->label(__('Kebele'))
                                     ->maxLength(255),
 
                                 \Filament\Forms\Components\TextInput::make('house_number')
-                                    ->label('House Number (የቤት ቁጥር)')
+                                    ->label(__('House Number'))
                                     ->maxLength(255),
                             ])->columns(2),
 
-                        Tab::make('Employment')
+                        Tab::make(__('Employment'))
                             ->icon('heroicon-o-briefcase')
                             ->schema([
                                 \Filament\Forms\Components\TextInput::make('employee_id')
-                                    ->label('Employee ID (የሰራተኛ መለያ)')
+                                    ->label(__('Employee ID'))
                                     ->required()
                                     ->unique(ignoreRecord: true)
                                     ->maxLength(50),
 
                                 \Filament\Forms\Components\TextInput::make('position')
-                                    ->label('Position (የስራ መደብ)')
+                                    ->label(__('Position'))
                                     ->required()
                                     ->maxLength(255),
 
                                 \Filament\Forms\Components\Select::make('rank')
                                     ->options([
-                                        'officer' => 'Officer',
-                                        'senior_officer' => 'Senior Officer',
-                                        'supervisor' => 'Supervisor',
-                                        'manager' => 'Manager',
-                                        'director' => 'Director',
+                                        'officer' => __('Officer'),
+                                        'senior_officer' => __('Senior Officer'),
+                                        'supervisor' => __('Supervisor'),
+                                        'manager' => __('Manager'),
+                                        'director' => __('Director'),
                                     ]),
 
                                 \Filament\Forms\Components\Select::make('employee_type')
                                     ->options([
-                                        'permanent' => 'Permanent',
-                                        'contract' => 'Contract',
-                                        'temporary' => 'Temporary',
+                                        'permanent' => __('Permanent'),
+                                        'contract' => __('Contract'),
+                                        'temporary' => __('Temporary'),
                                     ]),
 
                                 \Filament\Forms\Components\TextInput::make('salary')
@@ -160,18 +160,18 @@ class EmployeeForm
 
                                 \Filament\Forms\Components\Select::make('status')
                                     ->options([
-                                        'active' => 'Active',
-                                        'inactive' => 'Inactive',
-                                        'on_leave' => 'On Leave',
-                                        'terminated' => 'Terminated',
-                                        'suspended' => 'Suspended',
+                                        'active' => __('Active'),
+                                        'inactive' => __('Inactive'),
+                                        'on_leave' => __('On Leave'),
+                                        'terminated' => __('Terminated'),
+                                        'suspended' => __('Suspended'),
                                     ])
                                     ->required()
                                     ->default('active')
                                     ->reactive(),
 
                                 \Filament\Forms\Components\Toggle::make('is_suspended_payment')
-                                    ->label('Suspend Payment?')
+                                    ->label(__('Suspend Payment?'))
                                     ->visible(fn($get) => $get('status') === 'suspended'),
 
                                 \Filament\Forms\Components\TextInput::make('suspension_reason')
@@ -182,40 +182,40 @@ class EmployeeForm
 
                             ])->columns(2),
 
-                        Tab::make('Education')
+                        Tab::make(__('Education'))
                             ->icon('heroicon-o-academic-cap')
                             ->schema([
                                 \Filament\Forms\Components\Select::make('education_level')
                                     ->options([
-                                        'high_school' => 'High School',
-                                        'certificate' => 'Certificate',
-                                        'diploma' => 'Diploma',
-                                        'degree' => 'Bachelor\'s Degree',
-                                        'masters' => 'Master\'s Degree',
-                                        'phd' => 'PHD',
+                                        'high_school' => __('High School'),
+                                        'certificate' => __('Certificate'),
+                                        'diploma' => __('Diploma'),
+                                        'degree' => __('Bachelor\'s Degree'),
+                                        'masters' => __('Master\'s Degree'),
+                                        'phd' => __('PHD'),
                                     ]),
                                 \Filament\Forms\Components\TextInput::make('field_of_study')
                                     ->maxLength(255),
                                 \Filament\Forms\Components\TextInput::make('institution')
-                                    ->label('Educational Institution')
+                                    ->label(__('Educational Institution'))
                                     ->maxLength(255),
                             ])->columns(2),
 
-                        Tab::make('Uniform Sizes')
+                        Tab::make(__('Uniform Sizes'))
                             ->icon('heroicon-o-puzzle-piece')
                             ->schema([
-                                \Filament\Forms\Components\TextInput::make('shirt_size')->label('Shirt Size'),
-                                \Filament\Forms\Components\TextInput::make('pant_size')->label('Pant Size'),
-                                \Filament\Forms\Components\TextInput::make('shoe_size_casual')->label('Shoe Size (Casual)'),
-                                \Filament\Forms\Components\TextInput::make('shoe_size_leather')->label('Shoe Size (Leather)'),
-                                \Filament\Forms\Components\TextInput::make('hat_size')->label('Hat Size'),
-                                \Filament\Forms\Components\TextInput::make('cloth_size')->label('Cloth Size'),
-                                \Filament\Forms\Components\TextInput::make('rain_cloth_size')->label('Rain Cloth Size'),
-                                \Filament\Forms\Components\TextInput::make('jacket_size')->label('Jacket Size'),
-                                \Filament\Forms\Components\TextInput::make('t_shirt_size')->label('T-Shirt Size'),
+                                \Filament\Forms\Components\TextInput::make('shirt_size')->label(__('Shirt Size')),
+                                \Filament\Forms\Components\TextInput::make('pant_size')->label(__('Pant Size')),
+                                \Filament\Forms\Components\TextInput::make('shoe_size_casual')->label(__('Shoe Size (Casual)')),
+                                \Filament\Forms\Components\TextInput::make('shoe_size_leather')->label(__('Shoe Size (Leather)')),
+                                \Filament\Forms\Components\TextInput::make('hat_size')->label(__('Hat Size')),
+                                \Filament\Forms\Components\TextInput::make('cloth_size')->label(__('Cloth Size')),
+                                \Filament\Forms\Components\TextInput::make('rain_cloth_size')->label(__('Rain Cloth Size')),
+                                \Filament\Forms\Components\TextInput::make('jacket_size')->label(__('Jacket Size')),
+                                \Filament\Forms\Components\TextInput::make('t_shirt_size')->label(__('T-Shirt Size')),
                             ])->columns(3),
 
-                        Tab::make('Training')
+                        Tab::make(__('Training'))
                             ->icon('heroicon-o-academic-cap') // or another icon
                             ->schema([
                                 \Filament\Forms\Components\TextInput::make('training_round')

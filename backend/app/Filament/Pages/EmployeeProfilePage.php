@@ -43,8 +43,8 @@ class EmployeeProfilePage extends Page
     public function getTitle(): string|Htmlable
     {
         return $this->employee
-            ? ($this->employee->full_name_en ?: $this->employee->full_name_am)
-            : 'My Profile';
+            ? ($this->employee->full_name_am ?: $this->employee->full_name_en)
+            : __('My Profile');
     }
 
     public function getMaxContentWidth(): Width|string|null
@@ -85,125 +85,135 @@ class EmployeeProfilePage extends Page
         return $schema
             ->record($this->employee)
             ->schema([
-                Tabs::make('My Profile')
+                Tabs::make(__('My Profile'))
                     ->columnSpanFull()
                     ->tabs([
-                        Tab::make('Personal Information')
+                        Tab::make(__('Personal Information'))
                             ->icon('heroicon-o-user')
                             ->schema([
-                                Section::make('Photo')
+                                Section::make(__('Photo'))
                                     ->schema([
                                         ImageEntry::make('photo')
-                                            ->label('Employee Photo')
+                                            ->label(__('Employee Photo'))
                                             ->disk('public')
                                             ->circular()
                                             ->height(120),
                                     ]),
 
-                                Section::make('Name Details')
+                                Section::make(__('Name Details'))
                                     ->schema([
-                                        TextEntry::make('first_name_am')->label('First Name (አማርኛ)'),
-                                        TextEntry::make('last_name_am')->label('Last Name (አማርኛ)'),
-                                        TextEntry::make('first_name_en')->label('First Name (English)'),
-                                        TextEntry::make('last_name_en')->label('Last Name (English)'),
+                                        TextEntry::make('first_name_am')->label(__('First Name (Amharic)')),
+                                        TextEntry::make('last_name_am')->label(__('Last Name (Amharic)')),
+                                        TextEntry::make('first_name_en')->label(__('First Name (English)')),
+                                        TextEntry::make('last_name_en')->label(__('Last Name (English)')),
                                     ])
                                     ->columns(2),
-                                Section::make('Basic & Contact')
+                                Section::make(__('Basic & Contact'))
                                     ->schema([
-                                        TextEntry::make('gender'),
-                                        TextEntry::make('age'),
-                                        TextEntry::make('birth_date')->date(),
-                                        TextEntry::make('birthplace'),
-                                        TextEntry::make('email'),
-                                        TextEntry::make('phone'),
-                                        TextEntry::make('emergency_contact'),
+                                        TextEntry::make('gender')->label(__('Gender')),
+                                        TextEntry::make('age')->label(__('Age')),
+                                        TextEntry::make('birth_date')->label(__('Birth Date'))->date(),
+                                        TextEntry::make('birthplace')->label(__('Birthplace')),
+                                        TextEntry::make('email')->label(__('Email')),
+                                        TextEntry::make('phone')->label(__('Phone')),
+                                        TextEntry::make('emergency_contact')->label(__('Emergency Contact')),
                                     ])
                                     ->columns(2),
-                                Section::make('Identification')
+                                Section::make(__('Identification'))
                                     ->schema([
-                                        TextEntry::make('national_id')->label('National ID'),
-                                        TextEntry::make('ethio_coder')->label('Ethio Coder ID'),
+                                        TextEntry::make('national_id')->label(__('National ID')),
+                                        TextEntry::make('ethio_coder')->label(__('Ethio Coder ID')),
                                     ])
                                     ->columns(2),
                             ]),
-                        Tab::make('Location')
+                        Tab::make(__('Location'))
                             ->icon('heroicon-o-map-pin')
                             ->schema([
                                 TextEntry::make('location_type')
-                                    ->label('Office Type')
-                                    ->formatStateUsing(fn (?string $state): string => $state === 'head_office' ? 'Head Office' : 'Sub City / Woreda Office'),
-                                TextEntry::make('subCity.name_am')->label('Sub City'),
-                                TextEntry::make('woreda.name_am')->label('Woreda'),
-                                TextEntry::make('kebele'),
-                                TextEntry::make('house_number'),
+                                    ->label(__('Office Type'))
+                                    ->formatStateUsing(fn (?string $state): string => $state === 'head_office' ? __('Head Office') : __('Sub City / Woreda Office')),
+                                TextEntry::make('subCity.name_am')->label(__('Sub City')),
+                                TextEntry::make('woreda.name_am')->label(__('Woreda')),
+                                TextEntry::make('kebele')->label(__('Kebele')),
+                                TextEntry::make('house_number')->label(__('House Number')),
                             ])
                             ->columns(2),
-                        Tab::make('Employment')
+                        Tab::make(__('Employment'))
                             ->icon('heroicon-o-briefcase')
                             ->schema([
-                                TextEntry::make('employee_id')->label('Paramilitary ID'),
-                                TextEntry::make('position'),
-                                TextEntry::make('job_level')->label('Level (የስራ መደቡ ደረጃ)'),
-                                TextEntry::make('rank')->badge(),
+                                TextEntry::make('employee_id')->label(__('Paramilitary ID')),
+                                TextEntry::make('position')->label(__('Position')),
+                                TextEntry::make('job_level')->label(__('Level (የስራ መደቡ ደረጃ)')),
+                                TextEntry::make('rank')->label(__('Rank'))->badge(),
                                 TextEntry::make('employee_type')
+                                    ->label(__('Employee Type'))
                                     ->formatStateUsing(fn ($state) => match ($state) {
-                                        'para_military_officer' => 'Para Military Officer',
-                                        'civil_employee' => 'Civil Employee',
-                                        'district_para_military' => 'District Para Military',
+                                        'para_military_officer' => __('Para Military Officer'),
+                                        'civil_employee' => __('Civil Employee'),
+                                        'district_para_military' => __('District Para Military'),
                                         default => $state,
                                     }),
-                                TextEntry::make('salary')->money('ETB'),
-                                TextEntry::make('hire_date')->date(),
+                                TextEntry::make('salary')->label(__('Salary'))->money('ETB'),
+                                TextEntry::make('hire_date')->label(__('Hire Date'))->date(),
                                 TextEntry::make('status')
+                                    ->label(__('Status'))
                                     ->badge()
+                                    ->formatStateUsing(fn ($state) => match ($state) {
+                                        'active' => __('Active'),
+                                        'suspended' => __('Suspended'),
+                                        'on_leave' => __('On Leave'),
+                                        'terminated' => __('Terminated'),
+                                        default => $state,
+                                    })
                                     ->color(fn ($state) => match ($state) {
                                         'active' => 'success',
                                         'suspended' => 'danger',
+                                        'on_leave' => 'warning',
                                         default => 'gray',
                                     }),
                             ])
                             ->columns(2),
-                        Tab::make('Education & Training')
+                        Tab::make(__('Education & Training'))
                             ->icon('heroicon-o-academic-cap')
                             ->schema([
-                                Section::make('Education')
+                                Section::make(__('Education'))
                                     ->schema([
                                         TextEntry::make('education_level')
-                                            ->label('Education Level')
+                                            ->label(__('Education Level'))
                                             ->formatStateUsing(fn ($state) => match ($state) {
-                                                'below_12' => 'Below Grade 12',
-                                                'complete_12' => 'Completed Grade 12',
-                                                'certificate' => 'Certificate',
-                                                'diploma' => 'Diploma',
-                                                'degree' => 'Bachelor Degree',
-                                                'masters' => 'Master\'s Degree',
-                                                'phd' => 'PhD',
+                                                'below_12' => __('Below Grade 12'),
+                                                'complete_12' => __('Completed Grade 12'),
+                                                'certificate' => __('Certificate'),
+                                                'diploma' => __('Diploma'),
+                                                'degree' => __('Bachelor Degree'),
+                                                'masters' => __('Master\'s Degree'),
+                                                'phd' => __('PhD'),
                                                 default => $state,
                                             }),
-                                        TextEntry::make('field_of_study'),
-                                        TextEntry::make('institution'),
+                                        TextEntry::make('field_of_study')->label(__('Field of Study')),
+                                        TextEntry::make('institution')->label(__('Institution')),
                                     ])
                                     ->columns(2),
-                                Section::make('Training')
+                                Section::make(__('Training'))
                                     ->schema([
-                                        TextEntry::make('training_round'),
-                                        TextEntry::make('last_training_date')->date(),
-                                        TextEntry::make('training_notes')->columnSpanFull(),
+                                        TextEntry::make('training_round')->label(__('Training Round')),
+                                        TextEntry::make('last_training_date')->label(__('Last Training Date'))->date(),
+                                        TextEntry::make('training_notes')->label(__('Training Notes'))->columnSpanFull(),
                                     ])
                                     ->columns(2),
                             ]),
-                        Tab::make('Uniform Sizes')
+                        Tab::make(__('Uniform Sizes'))
                             ->icon('heroicon-o-puzzle-piece')
                             ->schema([
-                                TextEntry::make('shirt_size'),
-                                TextEntry::make('pant_size'),
-                                TextEntry::make('shoe_size_casual'),
-                                TextEntry::make('shoe_size_leather'),
-                                TextEntry::make('hat_size'),
-                                TextEntry::make('cloth_size'),
-                                TextEntry::make('rain_cloth_size'),
-                                TextEntry::make('jacket_size'),
-                                TextEntry::make('t_shirt_size'),
+                                TextEntry::make('shirt_size')->label(__('Shirt Size')),
+                                TextEntry::make('pant_size')->label(__('Pant Size')),
+                                TextEntry::make('shoe_size_casual')->label(__('Shoe Size (Casual)')),
+                                TextEntry::make('shoe_size_leather')->label(__('Shoe Size (Leather)')),
+                                TextEntry::make('hat_size')->label(__('Hat Size')),
+                                TextEntry::make('cloth_size')->label(__('Cloth Size')),
+                                TextEntry::make('rain_cloth_size')->label(__('Rain Cloth Size')),
+                                TextEntry::make('jacket_size')->label(__('Jacket Size')),
+                                TextEntry::make('t_shirt_size')->label(__('T-Shirt Size')),
                             ])
                             ->columns(3),
                     ]),

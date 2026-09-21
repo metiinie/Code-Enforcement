@@ -69,70 +69,70 @@ class OfficerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->schema([
-            \Filament\Schemas\Components\Section::make('Officer Details')
+            \Filament\Schemas\Components\Section::make(__('Officer Details'))
                 ->schema([
                     \Filament\Forms\Components\TextInput::make('badge_number')
-                        ->label('Badge Number')
+                        ->label(__('Badge Number'))
                         ->required()
                         ->unique(ignoreRecord: true)
                         ->maxLength(50),
 
                     \Filament\Forms\Components\Select::make('user_id')
-                        ->label('Linked User Account')
+                        ->label(__('Linked User Account'))
                         ->options(fn () => User::pluck('name', 'id'))
                         ->searchable()
                         ->nullable(),
 
                     \Filament\Forms\Components\Select::make('department_id')
-                        ->label('Department')
+                        ->label(__('Department'))
                         ->options(fn () => Department::pluck('name_en', 'id'))
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\TextInput::make('rank')
-                        ->label('Rank (English)')
+                        ->label(__('Rank (English)'))
                         ->required()
                         ->maxLength(100),
 
                     \Filament\Forms\Components\TextInput::make('rank_am')
-                        ->label('Rank (አማርኛ)')
+                        ->label(__('Rank (Amharic)'))
                         ->maxLength(100),
 
                     \Filament\Forms\Components\Select::make('specialization')
-                        ->label('Specialization')
+                        ->label(__('Specialization'))
                         ->options([
-                            'general' => 'General Law Enforcement',
-                            'financial_crimes' => 'Financial Crimes',
-                            'narcotics' => 'Narcotics',
-                            'traffic' => 'Traffic Enforcement',
-                            'cybercrime' => 'Cybercrime',
-                            'investigations' => 'Criminal Investigations',
-                            'administration' => 'Administration',
+                            'general' => __('General Law Enforcement'),
+                            'financial_crimes' => __('Financial Crimes'),
+                            'narcotics' => __('Narcotics'),
+                            'traffic' => __('Traffic Enforcement'),
+                            'cybercrime' => __('Cybercrime'),
+                            'investigations' => __('Criminal Investigations'),
+                            'administration' => __('Administration'),
                         ])
                         ->nullable(),
 
                     \Filament\Forms\Components\TextInput::make('phone')
-                        ->label('Contact Phone')
+                        ->label(__('Contact Phone'))
                         ->tel()
                         ->maxLength(20),
 
                     \Filament\Forms\Components\DatePicker::make('date_joined')
-                        ->label('Date Joined'),
+                        ->label(__('Date Joined')),
 
                     \Filament\Forms\Components\Select::make('status')
-                        ->label('Status')
+                        ->label(__('Status'))
                         ->options([
-                            'active' => 'Active',
-                            'on_leave' => 'On Leave',
-                            'suspended' => 'Suspended',
-                            'retired' => 'Retired',
-                            'transferred' => 'Transferred',
+                            'active' => __('Active'),
+                            'on_leave' => __('On Leave'),
+                            'suspended' => __('Suspended'),
+                            'retired' => __('Retired'),
+                            'transferred' => __('Transferred'),
                         ])
                         ->required()
                         ->default('active'),
 
                     \Filament\Forms\Components\Textarea::make('notes')
-                        ->label('Notes')
+                        ->label(__('Notes'))
                         ->maxLength(500)
                         ->columnSpanFull(),
                 ])->columns(1),
@@ -144,30 +144,30 @@ class OfficerResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('badge_number')
-                    ->label('Badge #')
+                    ->label(__('Badge #'))
                     ->searchable()
                     ->sortable()
                     ->copyable(),
 
                 Tables\Columns\TextColumn::make('user.name')
-                    ->label('Officer Name')
+                    ->label(__('Officer Name'))
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('rank')
-                    ->label('Rank')
+                    ->label(__('Rank'))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('department.name_en')
-                    ->label('Department')
+                    ->label(__('Department'))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('specialization')
-                    ->label('Specialization')
+                    ->label(__('Specialization'))
                     ->formatStateUsing(fn($state) => ucwords(str_replace('_', ' ', $state ?? '')))
                     ->badge(),
 
                 Tables\Columns\TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn($state) => match ($state) {
                         'active' => 'success',
@@ -178,21 +178,21 @@ class OfficerResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('date_joined')
-                    ->label('Joined')
+                    ->label(__('Joined'))
                     ->date()
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('department_id')
-                    ->label('Department')
+                    ->label(__('Department'))
                     ->options(fn () => Department::pluck('name_en', 'id')),
 
                 SelectFilter::make('status')
                     ->options([
-                        'active' => 'Active',
-                        'on_leave' => 'On Leave',
-                        'suspended' => 'Suspended',
-                        'retired' => 'Retired',
+                        'active' => __('Active'),
+                        'on_leave' => __('On Leave'),
+                        'suspended' => __('Suspended'),
+                        'retired' => __('Retired'),
                     ]),
             ])
             ->actions([

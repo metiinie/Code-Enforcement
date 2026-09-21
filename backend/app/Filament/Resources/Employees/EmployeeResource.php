@@ -30,22 +30,22 @@ class EmployeeResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Human Resources');
+        return __('Human Resources'));
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Employees');
+        return __('Employees'));
     }
 
     public static function getModelLabel(): string
     {
-        return __('Employee');
+        return __('Employee'));
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Employees');
+        return __('Employees'));
     }
 
     public static function getEloquentQuery(): Builder
@@ -126,7 +126,7 @@ class EmployeeResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees'))) {
+        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees')) {
             return false;
         }
 
@@ -138,7 +138,7 @@ class EmployeeResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees'))) {
+        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees')) {
             return false;
         }
 
@@ -151,7 +151,7 @@ class EmployeeResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees'))) {
+        if (! $user || (! $user->can('assign_shifts') && ! $user->can('manage_employees')) {
             return false;
         }
 

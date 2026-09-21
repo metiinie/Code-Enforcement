@@ -13,31 +13,31 @@ class DepartmentForm
         return $schema
             ->columns(1)
             ->schema([
-                Section::make('Department Information')
+                Section::make(__('Department Information'))
                     ->columnSpanFull()
                     ->schema([
                         \Filament\Forms\Components\TextInput::make('name_am')
-                            ->label('Name (አማርኛ)')
+                            ->label(__('Name (Amharic)'))
                             ->required()
                             ->maxLength(255),
 
                         \Filament\Forms\Components\TextInput::make('name_en')
-                            ->label('Name (English)')
+                            ->label(__('Name (English)'))
                             ->required()
                             ->maxLength(255),
 
                         \Filament\Forms\Components\TextInput::make('code')
-                            ->label('Department Code')
+                            ->label(__('Department Code'))
                             ->required()
                             ->maxLength(50),
 
                         \Filament\Forms\Components\Textarea::make('description')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->maxLength(500)
                             ->columnSpanFull(),
 
                         \Filament\Forms\Components\Select::make('head_of_department_id')
-                            ->label('Head of Department')
+                            ->label(__('Head of Department'))
                             ->options(User::whereHas('roles', function ($query) {
                                 $query->whereIn('name', ['director', 'manager']);
                             })->pluck('name', 'id'))

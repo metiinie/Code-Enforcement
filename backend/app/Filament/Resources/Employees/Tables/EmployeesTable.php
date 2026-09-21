@@ -18,27 +18,27 @@ class EmployeesTable
         return $table
             ->columns([
                 \Filament\Tables\Columns\TextColumn::make('employee_id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->searchable()
                     ->sortable(),
 
                 \Filament\Tables\Columns\TextColumn::make('full_name_am')
-                    ->label('Name (አማርኛ)')
+                    ->label(__('Name (Amharic)'))
                     ->getStateUsing(fn($record) => "{$record->first_name_am} {$record->last_name_am}")
                     ->searchable(['first_name_am', 'last_name_am']),
 
                 \Filament\Tables\Columns\TextColumn::make('full_name_en')
-                    ->label('Name (English)')
+                    ->label(__('Name (English)'))
                     ->getStateUsing(fn($record) => "{$record->first_name_en} {$record->last_name_en}")
                     ->searchable(['first_name_en', 'last_name_en'])
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 \Filament\Tables\Columns\TextColumn::make('position')
-                    ->label('Position')
+                    ->label(__('Position'))
                     ->searchable(),
 
                 \Filament\Tables\Columns\TextColumn::make('phone')
-                    ->label('Phone')
+                    ->label(__('Phone'))
                     ->searchable(),
 
                 \Filament\Tables\Columns\TextColumn::make('status')
@@ -58,15 +58,15 @@ class EmployeesTable
             ->filters([
                 \Filament\Tables\Filters\SelectFilter::make('gender')
                     ->options([
-                        'male' => 'Male',
-                        'female' => 'Female',
+                        'male' => __('Male'),
+                        'female' => __('Female'),
                     ]),
                 \Filament\Tables\Filters\SelectFilter::make('status')
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                        'on_leave' => 'On Leave',
-                        'terminated' => 'Terminated',
+                        'active' => __('Active'),
+                        'inactive' => __('Inactive'),
+                        'on_leave' => __('On Leave'),
+                        'terminated' => __('Terminated'),
                     ]),
                 \Filament\Tables\Filters\TrashedFilter::make(),
             ])

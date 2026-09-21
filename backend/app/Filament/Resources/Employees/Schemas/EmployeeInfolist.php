@@ -14,20 +14,20 @@ class EmployeeInfolist
     {
         return $schema
             ->schema([
-                \Filament\Infolists\Components\Tabs::make('Employee Details')
+                \Filament\Infolists\Components\Tabs::make(__('Employee Details'))
                     ->columnSpanFull()
                     ->tabs([
-                        \Filament\Infolists\Components\Tabs\Tab::make('Personal Information')
+                        \Filament\Infolists\Components\Tabs\Tab::make(__('Personal Information'))
                             ->schema([
-                                \Filament\Infolists\Components\Section::make('Name Details')
+                                \Filament\Infolists\Components\Section::make(__('Name Details'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('first_name_am')->label('First Name (አማርኛ)'),
-                                        \Filament\Infolists\Components\TextEntry::make('last_name_am')->label('Last Name (አማርኛ)'),
-                                        \Filament\Infolists\Components\TextEntry::make('first_name_en')->label('First Name (English)'),
-                                        \Filament\Infolists\Components\TextEntry::make('last_name_en')->label('Last Name (English)'),
+                                        \Filament\Infolists\Components\TextEntry::make('first_name_am')->label(__('First Name (Amharic)')),
+                                        \Filament\Infolists\Components\TextEntry::make('last_name_am')->label(__('Last Name (Amharic)')),
+                                        \Filament\Infolists\Components\TextEntry::make('first_name_en')->label(__('First Name (English)')),
+                                        \Filament\Infolists\Components\TextEntry::make('last_name_en')->label(__('Last Name (English)')),
                                     ])->columns(2),
 
-                                \Filament\Infolists\Components\Section::make('Basic & Contact')
+                                \Filament\Infolists\Components\Section::make(__('Basic & Contact'))
                                     ->schema([
                                         \Filament\Infolists\Components\TextEntry::make('gender'),
                                         \Filament\Infolists\Components\TextEntry::make('age'),
@@ -38,24 +38,24 @@ class EmployeeInfolist
                                         \Filament\Infolists\Components\TextEntry::make('emergency_contact'),
                                     ])->columns(2),
 
-                                \Filament\Infolists\Components\Section::make('Identification')
+                                \Filament\Infolists\Components\Section::make(__('Identification'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('national_id')->label('National ID'),
-                                        \Filament\Infolists\Components\TextEntry::make('ethio_coder')->label('Ethio Coder ID'),
+                                        \Filament\Infolists\Components\TextEntry::make('national_id')->label(__('National ID')),
+                                        \Filament\Infolists\Components\TextEntry::make('ethio_coder')->label(__('Ethio Coder ID')),
                                     ])->columns(2),
                             ]),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make('Location')
+                        \Filament\Infolists\Components\Tabs\Tab::make(__('Location'))
                             ->schema([
-                                \Filament\Infolists\Components\TextEntry::make('subCity.name_am')->label('Sub City'),
-                                \Filament\Infolists\Components\TextEntry::make('woreda.name_am')->label('Woreda'),
+                                \Filament\Infolists\Components\TextEntry::make('subCity.name_am')->label(__('Sub City')),
+                                \Filament\Infolists\Components\TextEntry::make('woreda.name_am')->label(__('Woreda')),
                                 \Filament\Infolists\Components\TextEntry::make('kebele'),
                                 \Filament\Infolists\Components\TextEntry::make('house_number'),
                             ])->columns(2),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make('Employment')
+                        \Filament\Infolists\Components\Tabs\Tab::make(__('Employment'))
                             ->schema([
-                                \Filament\Infolists\Components\TextEntry::make('employee_id')->label('Employee ID'),
+                                \Filament\Infolists\Components\TextEntry::make('employee_id')->label(__('Employee ID')),
                                 \Filament\Infolists\Components\TextEntry::make('position'),
                                 \Filament\Infolists\Components\TextEntry::make('rank')->badge(),
                                 \Filament\Infolists\Components\TextEntry::make('employee_type'),
@@ -75,15 +75,15 @@ class EmployeeInfolist
                                     ->visible(fn($record) => $record->status === 'suspended'),
                             ])->columns(2),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make('Education & Training')
+                        \Filament\Infolists\Components\Tabs\Tab::make(__('Education & Training'))
                             ->schema([
-                                \Filament\Infolists\Components\Section::make('Education')
+                                \Filament\Infolists\Components\Section::make(__('Education'))
                                     ->schema([
                                         \Filament\Infolists\Components\TextEntry::make('education_level'),
                                         \Filament\Infolists\Components\TextEntry::make('field_of_study'),
                                         \Filament\Infolists\Components\TextEntry::make('institution'),
                                     ])->columns(2),
-                                \Filament\Infolists\Components\Section::make('Training')
+                                \Filament\Infolists\Components\Section::make(__('Training'))
                                     ->schema([
                                         \Filament\Infolists\Components\TextEntry::make('training_round'),
                                         \Filament\Infolists\Components\TextEntry::make('last_training_date')->date(),
@@ -91,7 +91,7 @@ class EmployeeInfolist
                                     ])->columns(2),
                             ]),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make('Uniform Sizes')
+                        \Filament\Infolists\Components\Tabs\Tab::make(__('Uniform Sizes'))
                             ->schema([
                                 \Filament\Infolists\Components\TextEntry::make('shirt_size'),
                                 \Filament\Infolists\Components\TextEntry::make('pant_size'),

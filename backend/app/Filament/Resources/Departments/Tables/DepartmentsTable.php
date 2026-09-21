@@ -15,33 +15,33 @@ class DepartmentsTable
         return $table
             ->columns([
                 \Filament\Tables\Columns\TextColumn::make('code')
-                    ->label('Code')
+                    ->label(__('Code'))
                     ->searchable()
                     ->sortable()
                     ->hidden(),
 
                 \Filament\Tables\Columns\TextColumn::make('name_am')
-                    ->label('Name (አማርኛ)')
+                    ->label(__('Name (Amharic)'))
                     ->searchable(),
 
                 \Filament\Tables\Columns\TextColumn::make('name_en')
-                    ->label('Name (English)')
+                    ->label(__('Name (English)'))
                     ->searchable(),
 
                 \Filament\Tables\Columns\TextColumn::make('headOfDepartment.name')
-                    ->label('Head of Department')
-                    ->default('Not Assigned'),
+                    ->label(__('Head of Department'))
+                    ->default(__('Not Assigned')),
 
                 \Filament\Tables\Columns\TextColumn::make('officers_count')
-                    ->label('Officers')
+                    ->label(__('Officers'))
                     ->counts('officers'),
 
                 \Filament\Tables\Columns\TextColumn::make('complaints_count')
-                    ->label('Active Cases')
+                    ->label(__('Active Cases'))
                     ->counts('complaints'),
                     
                 \Filament\Tables\Columns\TextColumn::make('created_at')
-                    ->label('Created At')
+                    ->label(__('Created At'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

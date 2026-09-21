@@ -160,19 +160,19 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-lg font-semibold text-gray-950 dark:text-white">
-                Employee uniform size report
+                {{ __('Employee uniform size report') }}
             </h2>
             <p class="text-sm text-gray-600 dark:text-gray-400">
-                Grouped by {{ ($this->data['group_by'] ?? 'sub_city') === 'woreda' ? 'woreda' : 'sub city' }}. Each uniform type is shown in a separate table for easier review.
+                {{ __('Grouped by') }} {{ ($this->data['group_by'] ?? 'sub_city') === 'woreda' ? __('woreda') : __('sub city') }}. {{ __('Each uniform type is shown in a separate table for easier review.') }}
             </p>
         </div>
 
         <div class="flex flex-wrap gap-2">
             <x-filament::button type="button" color="gray" icon="heroicon-o-arrow-path" wire:click="resetFilters">
-                Reset
+                {{ __('Reset') }}
             </x-filament::button>
             <x-filament::button type="button" icon="heroicon-o-arrow-down-tray" wire:click="exportCsv">
-                Export CSV
+                {{ __('Export CSV') }}
             </x-filament::button>
         </div>
     </div>
@@ -192,12 +192,12 @@
                             {{ $group['label'] }}
                         </h3>
                         <p class="uniform-report-subtitle">
-                            Size distribution by {{ ($this->data['group_by'] ?? 'sub_city') === 'woreda' ? 'woreda' : 'sub city' }}
+                            {{ __('Size distribution by') }} {{ ($this->data['group_by'] ?? 'sub_city') === 'woreda' ? __('woreda') : __('sub city') }}
                         </p>
                     </div>
 
                     <div class="uniform-report-total">
-                        Total: {{ $totals['uniforms'][$key]['total'] }}
+                        {{ __('Total') }}: {{ $totals['uniforms'][$key]['total'] }}
                     </div>
                 </div>
 
@@ -206,13 +206,13 @@
                         <thead>
                             <tr>
                                 <th>
-                                    No
+                                    {{ __('No') }}
                                 </th>
                                 <th class="uniform-report-group-cell">
-                                    Group
+                                    {{ __('Group') }}
                                 </th>
                                 <th>
-                                    Employees
+                                    {{ __('Employees') }}
                                 </th>
                                 @foreach($group['sizes'] as $size)
                                     <th>
@@ -220,7 +220,7 @@
                                     </th>
                                 @endforeach
                                 <th class="uniform-report-total-cell">
-                                    Total
+                                    {{ __('Total') }}
                                 </th>
                             </tr>
                         </thead>
@@ -250,7 +250,7 @@
                             @empty
                                 <tr>
                                     <td colspan="{{ count($group['sizes']) + 4 }}" class="px-3 py-8 text-center text-gray-500">
-                                        No employees match the selected filters.
+                                        {{ __('No employees match the selected filters.') }}
                                     </td>
                                 </tr>
                             @endforelse

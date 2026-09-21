@@ -70,10 +70,10 @@ class UniformDistributionResource extends Resource
         return $schema
             ->columns(1)
             ->schema([
-                Section::make('Distribution Details')
+                Section::make(__('Distribution Details'))
                     ->schema([
                         Forms\Components\Select::make('employee_id')
-                            ->label('Employee')
+                            ->label(__('Employee'))
                             ->relationship('employee', 'first_name_en')
                             ->getOptionLabelFromRecordUsing(fn($record) => "{$record->first_name_en} {$record->last_name_en} ({$record->employee_id})")
                             ->searchable()
@@ -81,58 +81,58 @@ class UniformDistributionResource extends Resource
                             ->required(),
 
                         Forms\Components\Select::make('item_type')
-                            ->label('Item Type')
+                            ->label(__('Item Type'))
                             ->options([
-                                'shirt' => 'Shirt',
-                                'pant' => 'Pant',
-                                'jacket' => 'Jacket',
-                                'rain_coat' => 'Rain Coat',
-                                't_shirt' => 'T-Shirt',
-                                'hat' => 'Hat',
-                                'shoe_casual' => 'Shoe Casual',
-                                'shoe_leather' => 'Shoe Leather',
+                                'shirt' => __('Shirt'),
+                                'pant' => __('Pant'),
+                                'jacket' => __('Jacket'),
+                                'rain_coat' => __('Rain Coat'),
+                                't_shirt' => __('T-Shirt'),
+                                'hat' => __('Hat'),
+                                'shoe_casual' => __('Shoe Casual'),
+                                'shoe_leather' => __('Shoe Leather'),
                             ])
                             ->required(),
 
                         Forms\Components\TextInput::make('size')
-                            ->label('Size')
+                            ->label(__('Size'))
                             ->required()
                             ->maxLength(255),
 
                         Forms\Components\TextInput::make('quantity')
-                            ->label('Quantity')
+                            ->label(__('Quantity'))
                             ->numeric()
                             ->default(1)
                             ->required()
                             ->minValue(1),
 
                         Forms\Components\DatePicker::make('distribution_date')
-                            ->label('Distribution Date')
+                            ->label(__('Distribution Date'))
                             ->default(now())
                             ->required(),
 
                         Forms\Components\Select::make('distribution_type')
-                            ->label('Distribution Type')
+                            ->label(__('Distribution Type'))
                             ->options([
-                                'new' => 'New Issue',
-                                'replacement' => 'Replacement',
-                                'additional' => 'Additional',
+                                'new' => __('New Issue'),
+                                'replacement' => __('Replacement'),
+                                'additional' => __('Additional'),
                             ])
                             ->required(),
 
                         Forms\Components\TextInput::make('reason')
-                            ->label('Reason')
+                            ->label(__('Reason'))
                             ->maxLength(255),
 
                         Forms\Components\Select::make('issued_by')
-                            ->label('Issued By')
+                            ->label(__('Issued By'))
                             ->options(User::pluck('name', 'id'))
                             ->searchable()
                             ->default(auth()->id())
                             ->required(),
 
                         Forms\Components\Textarea::make('notes')
-                            ->label('Notes')
+                            ->label(__('Notes'))
                             ->maxLength(65535)
                             ->columnSpanFull(),
                     ])->columns(1)
@@ -144,35 +144,35 @@ class UniformDistributionResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('employee.employee_id')
-                    ->label('Emp ID')
+                    ->label(__('Emp ID'))
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('employee.full_name')
-                    ->label('Employee')
+                    ->label(__('Employee'))
                     ->getStateUsing(fn($record) => "{$record->employee->first_name_en} {$record->employee->last_name_en}")
                     ->searchable(['first_name_en', 'last_name_en']),
 
                 Tables\Columns\TextColumn::make('item_type')
-                    ->label('Item')
+                    ->label(__('Item'))
                     ->badge()
                     ->formatStateUsing(fn($state) => ucfirst(str_replace('_', ' ', $state))),
 
                 Tables\Columns\TextColumn::make('size')
-                    ->label('Size'),
+                    ->label(__('Size')),
 
                 Tables\Columns\TextColumn::make('quantity')
-                    ->label('Qty')
+                    ->label(__('Qty'))
                     ->numeric()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('distribution_date')
-                    ->label('Date')
+                    ->label(__('Date'))
                     ->date()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('distribution_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->color(fn(string $state): string => match ($state) {
                         'new' => 'success',
@@ -182,26 +182,26 @@ class UniformDistributionResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('issuedBy.name')
-                    ->label('Issued By')
+                    ->label(__('Issued By'))
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('item_type')
                     ->options([
-                        'shirt' => 'Shirt',
-                        'pant' => 'Pant',
-                        'jacket' => 'Jacket',
-                        'rain_coat' => 'Rain Coat',
-                        't_shirt' => 'T-Shirt',
-                        'hat' => 'Hat',
-                        'shoe_casual' => 'Shoe Casual',
-                        'shoe_leather' => 'Shoe Leather',
+                        'shirt' => __('Shirt'),
+                        'pant' => __('Pant'),
+                        'jacket' => __('Jacket'),
+                        'rain_coat' => __('Rain Coat'),
+                        't_shirt' => __('T-Shirt'),
+                        'hat' => __('Hat'),
+                        'shoe_casual' => __('Shoe Casual'),
+                        'shoe_leather' => __('Shoe Leather'),
                     ]),
                 Tables\Filters\SelectFilter::make('distribution_type')
                     ->options([
-                        'new' => 'New',
-                        'replacement' => 'Replacement',
-                        'additional' => 'Additional',
+                        'new' => __('New'),
+                        'replacement' => __('Replacement'),
+                        'additional' => __('Additional'),
                     ]),
             ])
             ->actions([
