@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attendance;
+use App\Models\DailyShiftReport;
+use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\Shift;
+use App\Models\ShiftAssignment;
+use App\Models\ShiftSwap;
+use App\Models\User;
+use App\Support\EthiopianTime;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+class ShiftManagementFeatureTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected User $superAdmin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->superAdmin = User::role('super_admin')->first();
+        if (! $this->superAdmin) {
+            $this->superAdmin = User::factory()->create();
+            $this->superAdmin->assignRole('super_admin');
+        }
+    }
+
+    protected function createEmployee(string $suffix = '1'): Employee
+    {
+        $user = User::factory()->create();
+
+        return Employee::create([
+            'user_id' => $user->id,
+            'employee_id' => 'EMP-'.uniqid(),
+            'first_name_am' => 'ተስፋዬ '.$suffix,
+            'last_name_am' => 'በቀለ',
+            'first_name_en' => 'Tesfaye '.$suffix,
+            'last_name_en' => 'Bekele',
+            'gender' => 'male',
+            'phone' => '0911'.rand(100000, 999999),
+            'status' => 'active',
+            'position' => 'Officer',
+        ]);
+    }
+
+    protected function createShift(string $name = 'ጠዋት ፈረቃ (Morning)'): Shift
+    {
+        return Shift::create([
+            'name' => $name,
+            'start_eth' => '01:45',
+            'start_cycle' => EthiopianTime::CYCLE_DAY,
+            'end_eth' => '07:00',
+            'end_cycle' => EthiopianTime::CYCLE_DAY,
+            'is_active' => true,
+            'description' => 'የጠዋት የቁጥጥር ስራ',
+        ]);
+    }
+
+    protected function createShiftAssignment(Employee $emp, Shift $shift): ShiftAssignment
+    {
+        return ShiftAssignment::create([
+            'employee_id' => $emp->id,
+            'shift_id' => $shift->id,
+            'assigned_date' => today(),
+            'end_date' => today()->addDays(30),
+            'block' => 'Zone-A',
+            'specific_place' => 'መርካቶ አደባባይ',
+            'description' => 'ህገወጥ ንግድ መቆጣጠር',
+            'status' => 'scheduled',
+        ]);
+    }
+
+    public function test_super_admin_can_access_all_shift_management_pages(): void
+    {
+        $endpoints = [
+            '/admin/shifts',
+            '/admin/shifts/create',
+            '/admin/shift-assignments',
+            '/admin/shift-assignments/create',
+            '/admin/attendances',
+            '/admin/attendances/create',
+            '/admin/shift-swaps',
+            '/admin/shift-swaps/create',
+            '/admin/leave-requests',
+            '/admin/leave-requests/create',
+            '/admin/shift-reports',
+            '/admin/shift-reports/create',
+        ];
+
+        foreach ($endpoints as $url) {
+            $response = $this->actingAs($this->superAdmin)->get($url);
+            $response->assertSuccessful("Failed asserting that super admin can access {$url}");
+        }
+    }
+
+    public function test_shift_types_and_cycles_creation(): void
+    {
+        $morningShift = Shift::create([
+            'name' => 'Morning Shift (1:45 - 7:00)',
+            'start_eth' => '01:45',
+            'start_cycle' => EthiopianTime::CYCLE_DAY,
+            'end_eth' => '07:00',
+            'end_cycle' => EthiopianTime::CYCLE_DAY,
+            'is_active' => true,
+        ]);
+
+        $afternoonShift = Shift::create([
+            'name' => 'Afternoon Shift (7:00 - 12:45)',
+            'start_eth' => '07:00',
+            'start_cycle' => EthiopianTime::CYCLE_DAY,
+            'end_eth' => '12:45',
+            'end_cycle' => EthiopianTime::CYCLE_EVENING,
+            'is_active' => true,
+        ]);
+
+        $nightShift = Shift::create([
+            'name' => 'Night Shift (12:45 - 4:00)',
+            'start_eth' => '12:45',
+            'start_cycle' => EthiopianTime::CYCLE_EVENING,
+            'end_eth' => '04:00',
+            'end_cycle' => EthiopianTime::CYCLE_EVENING,
+            'is_active' => true,
+        ]);
+
+        $this->assertDatabaseHas('shifts', ['id' => $morningShift->id, 'is_active' => 1]);
+        $this->assertDatabaseHas('shifts', ['id' => $afternoonShift->id, 'start_cycle' => EthiopianTime::CYCLE_DAY]);
+        $this->assertDatabaseHas('shifts', ['id' => $nightShift->id, 'end_cycle' => EthiopianTime::CYCLE_EVENING]);
+    }
+
+    public function test_shift_assignment_and_muster_roll_readiness_recording(): void
+    {
+        $employee = $this->createEmployee('Muster');
+        $shift = $this->createShift();
+        $assignment = $this->createShiftAssignment($employee, $shift);
+
+        $this->assertDatabaseHas('shift_assignments', [
+            'id' => $assignment->id,
+            'employee_id' => $employee->id,
+            'block' => 'Zone-A',
+        ]);
+
+        // Simulate supervisor completing muster roll readiness check
+        $attendance = Attendance::firstOrCreateForShiftAssignmentToday($assignment);
+        $attendance->remarks = 'Readiness muster verified: uniform, badge, penalty pad, warning booklet, baton.';
+        $attendance->save();
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'shift_assignment_id' => $assignment->id,
+            'employee_id' => $employee->id,
+        ]);
+        $this->assertStringContainsString('Readiness muster verified', $attendance->fresh()->remarks);
+    }
+
+    public function test_attendance_status_calculation(): void
+    {
+        $employee = $this->createEmployee('Attendance');
+        $shift = $this->createShift();
+        $assignment = $this->createShiftAssignment($employee, $shift);
+
+        $attendance = Attendance::firstOrCreateForShiftAssignmentToday($assignment);
+        $this->assertEquals(Attendance::STATUS_PENDING, $attendance->attendance_status);
+
+        // Check-in
+        $attendance->check_in = now('Africa/Addis_Ababa');
+        $attendance->check_in_location = 'Megenagna Post';
+        $attendance->calculateAttendanceStatus();
+        $attendance->save();
+
+        $this->assertNotNull($attendance->fresh()->check_in);
+        $this->assertContains($attendance->fresh()->attendance_status, [
+            Attendance::STATUS_PRESENT,
+            Attendance::STATUS_LATE,
+        ]);
+    }
+
+    public function test_shift_swap_approval_and_automatic_reassignment(): void
+    {
+        $officerFrom = $this->createEmployee('From');
+        $officerTo = $this->createEmployee('To');
+        $shift = $this->createShift();
+        $assignment = $this->createShiftAssignment($officerFrom, $shift);
+
+        $swap = ShiftSwap::create([
+            'employee_from' => $officerFrom->id,
+            'employee_to' => $officerTo->id,
+            'shift_assignment_id' => $assignment->id,
+            'status' => 'pending',
+            'reason' => 'የግል ጉዳይ ስላለብኝ ፈረቃ መለዋወጥ እፈልጋለሁ።',
+        ]);
+
+        $this->assertDatabaseHas('shift_swaps', ['id' => $swap->id, 'status' => 'pending']);
+
+        // Approve swap
+        $swap->status = 'approved';
+        $swap->approved_by = $this->superAdmin->id;
+        $swap->save();
+
+        // Verify observer transferred assignment to officerTo
+        $this->assertEquals($officerTo->id, $assignment->fresh()->employee_id);
+    }
+
+    public function test_leave_request_approval_and_employee_status_synchronization(): void
+    {
+        $employee = $this->createEmployee('Leave');
+        $this->assertEquals('active', $employee->status);
+
+        $leave = LeaveRequest::create([
+            'employee_id' => $employee->id,
+            'leave_type' => 'annual',
+            'start_date' => today(),
+            'end_date' => today()->addDays(5),
+            'reason' => 'ዓመታዊ እረፍት',
+            'status' => LeaveRequest::STATUS_PENDING,
+        ]);
+
+        $this->assertDatabaseHas('leave_requests', ['id' => $leave->id, 'status' => 'pending']);
+
+        // Approve leave
+        $leave->status = LeaveRequest::STATUS_APPROVED;
+        $leave->reviewed_by = $this->superAdmin->id;
+        $leave->reviewed_at = now();
+        $leave->review_note = 'የተፈቀደ';
+        $leave->save();
+
+        // Verify employee status automatically changed to on_leave
+        $this->assertEquals('on_leave', $employee->fresh()->status);
+    }
+
+    public function test_daily_shift_report_creation_and_metrics(): void
+    {
+        $employee = $this->createEmployee('Reporter');
+        $shift = $this->createShift();
+        $assignment = $this->createShiftAssignment($employee, $shift);
+
+        $report = DailyShiftReport::create([
+            'employee_id' => $employee->id,
+            'shift_assignment_id' => $assignment->id,
+            'report_text' => 'የዛሬ ውሎ በተሳካ ሁኔታ ተጠናቋል። በዞን ሀ የተደረገ ቁጥጥር እና የደንብ ማስከበር ስራ።',
+            'incident_count' => 3,
+            'penalty_count' => 5,
+            'submitted_at' => now('Africa/Addis_Ababa'),
+        ]);
+
+        $this->assertDatabaseHas('daily_shift_reports', [
+            'id' => $report->id,
+            'employee_id' => $employee->id,
+            'shift_assignment_id' => $assignment->id,
+            'incident_count' => 3,
+            'penalty_count' => 5,
+        ]);
+
+        $this->assertEquals($employee->id, $report->employee->id);
+        $this->assertEquals($assignment->id, $report->shiftAssignment->id);
+    }
+}
