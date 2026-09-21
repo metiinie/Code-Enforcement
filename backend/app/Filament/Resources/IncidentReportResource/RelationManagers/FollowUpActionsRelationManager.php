@@ -26,37 +26,40 @@ class FollowUpActionsRelationManager extends RelationManager
     {
         return $schema->schema([
             Forms\Components\Select::make('action_type_id')
-                ->label('Action Type')
+                ->label(__('Action Type'))
                 ->options(ActionType::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'))
                 ->searchable()
                 ->required(),
             Forms\Components\Select::make('status')
+                ->label(__('Status'))
                 ->options([
-                    'pending' => 'Pending',
-                    'in_progress' => 'In Progress',
-                    'done' => 'Done',
+                    'pending' => __('Pending'),
+                    'in_progress' => __('In Progress'),
+                    'done' => __('Done'),
                 ])
                 ->default('pending')
                 ->required()
                 ->live(),
             Forms\Components\DatePicker::make('due_date')
+                ->label(__('Due Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection(),
             Forms\Components\DateTimePicker::make('completed_at')
-                ->label(app()->getLocale() === 'am' ? 'የተጠናቀቀበት ጊዜ' : 'Completed At')
+                ->label(__('Completed At'))
                 ->seconds(false)
                 ->visible(fn ($get) => $get('status') === 'done'),
             Forms\Components\Select::make('assigned_to')
-                ->label('Assigned To')
+                ->label(__('Assigned To'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable(),
             Forms\Components\Select::make('assigned_by')
-                ->label('Assigned By')
+                ->label(__('Assigned By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->default(auth()->id()),
             Forms\Components\Textarea::make('notes')
+                ->label(__('Notes'))
                 ->maxLength(8000)
                 ->columnSpanFull(),
         ])->columns(2);
@@ -66,23 +69,30 @@ class FollowUpActionsRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('actionType.name')->label('Action')->searchable(),
-                Tables\Columns\TextColumn::make('due_date')->date()->toggleable(),
+                Tables\Columns\TextColumn::make('actionType.name')->label(__('Action'))->searchable(),
+                Tables\Columns\TextColumn::make('due_date')->label(__('Due Date'))->date()->toggleable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'in_progress' => __('In Progress'),
+                        'done' => __('Done'),
+                        default => $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'in_progress' => 'info',
                         'done' => 'success',
                         default => 'secondary',
                     }),
-                Tables\Columns\TextColumn::make('assignedTo.name')->label('Assigned To')->toggleable(),
-                Tables\Columns\TextColumn::make('completed_at')->dateTime()->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('assignedTo.name')->label(__('Assigned To'))->toggleable(),
+                Tables\Columns\TextColumn::make('completed_at')->label(__('Completed At'))->dateTime()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([
                 CreateAction::make()
-                    ->label(app()->getLocale() === 'am' ? 'ክትትል ጨምር' : 'Add Follow-up Action')
+                    ->label(__('Add Follow-up Action'))
                     ->visible(fn () => auth()->user()?->hasRole('admin')
                         || auth()->user()?->hasRole('supervisor')
                         || auth()->user()?->can('manage_penalty_action')),

@@ -27,49 +27,48 @@ class ConfiscatedAssetsRelationManager extends RelationManager
     {
         return $schema->schema([
             Forms\Components\TextInput::make('description')
-                ->label(app()->getLocale() === 'am' ? 'የንብረት ዝርዝር' : 'Asset Description')
+                ->label(__('Asset Description'))
                 ->required()
                 ->maxLength(255)
                 ->columnSpanFull(),
             Forms\Components\TextInput::make('quantity')
-                ->label(app()->getLocale() === 'am' ? 'ብዛት' : 'Quantity')
+                ->label(__('Quantity'))
                 ->numeric()
                 ->default(1)
                 ->minValue(1)
                 ->required(),
             Forms\Components\TextInput::make('unit')
-                ->label(app()->getLocale() === 'am' ? 'የመለኪያ' : 'Unit')
+                ->label(__('Unit'))
                 ->maxLength(30),
             Forms\Components\Toggle::make('is_perishable')
-                ->label(app()->getLocale() === 'am' ? 'የሚበላሽ' : 'Perishable')
+                ->label(__('Perishable'))
                 ->default(false),
             Forms\Components\TextInput::make('seizure_receipt_number')
-                ->label(app()->getLocale() === 'am' ? 'የውረሳ ደረሰኝ ቁ.' : 'Seizure Receipt #')
+                ->label(__('Seizure Receipt #'))
                 ->maxLength(50),
             Forms\Components\DatePicker::make('seized_date')
-                ->label(app()->getLocale() === 'am' ? 'የተወረሰ��ት ቀን' : 'Seized Date')
+                ->label(__('Seized Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->default(now())
                 ->required(),
             Forms\Components\Select::make('seized_by')
-                ->label(app()->getLocale() === 'am' ? 'ያወረሰው ኦፊሰር' : 'Seized By')
+                ->label(__('Seized By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->default(auth()->id())
                 ->required(),
             Forms\Components\Select::make('status')
-                ->label(app()->getLocale() === 'am' ? 'ሁኔታ' : 'Status')
+                ->label(__('Status'))
                 ->options(function (Get $get, ?Model $record) {
-                    $am = app()->getLocale() === 'am';
                     $all = [
-                        'seized' => $am ? 'ተወርሷል' : 'Seized',
-                        'handed_over' => $am ? 'ተረክቧል' : 'Handed Over',
-                        'estimated' => $am ? 'ግምት ተሰጥቷል' : 'Estimated',
-                        'transferred' => $am ? 'ተዛውሯል' : 'Transferred',
-                        'sold' => $am ? 'ተሸጧል' : 'Sold',
-                        'disposed' => $am ? 'ተወግዷል' : 'Disposed',
+                        'seized' => __('Seized'),
+                        'handed_over' => __('Handed Over'),
+                        'estimated' => __('Estimated'),
+                        'transferred' => __('Transferred'),
+                        'sold' => __('Sold'),
+                        'disposed' => __('Disposed'),
                     ];
 
                     // New assets always start at 'seized'.
@@ -92,19 +91,19 @@ class ConfiscatedAssetsRelationManager extends RelationManager
 
             // Handover fields
             Forms\Components\DatePicker::make('handover_date')
-                ->label(app()->getLocale() === 'am' ? 'የተረከቡበት ቀን' : 'Handover Date')
+                ->label(__('Handover Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->visible(fn (Get $get) => in_array($get('status'), ['handed_over', 'estimated', 'transferred', 'sold', 'disposed'])),
             Forms\Components\Select::make('received_by')
-                ->label(app()->getLocale() === 'am' ? 'ተረካቢ' : 'Received By')
+                ->label(__('Received By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->visible(fn (Get $get) => in_array($get('status'), ['handed_over', 'estimated', 'transferred', 'sold', 'disposed'])),
 
             Forms\Components\DatePicker::make('transfer_deadline')
-                ->label(app()->getLocale() === 'am' ? 'የማስተላለፊያ ገደብ (3 ቀን)' : 'Transfer Deadline (3 days)')
+                ->label(__('Transfer Deadline (3 days)'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
@@ -112,13 +111,13 @@ class ConfiscatedAssetsRelationManager extends RelationManager
 
             // Estimation fields
             Forms\Components\TextInput::make('estimated_value')
-                ->label(app()->getLocale() === 'am' ? 'የዋጋ ግምት (ብር)' : 'Estimated Value (Birr)')
+                ->label(__('Estimated Value (Birr)'))
                 ->numeric()
                 ->prefix('ETB')
                 ->minValue(0)
                 ->visible(fn (Get $get) => in_array($get('status'), ['estimated', 'transferred', 'sold', 'disposed'])),
             Forms\Components\DatePicker::make('estimation_date')
-                ->label(app()->getLocale() === 'am' ? 'ግምት የተሰጠበት ቀን' : 'Estimation Date')
+                ->label(__('Estimation Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
@@ -127,27 +126,27 @@ class ConfiscatedAssetsRelationManager extends RelationManager
 
             // Transfer fields
             Forms\Components\DatePicker::make('transferred_date')
-                ->label(app()->getLocale() === 'am' ? 'የተዛወረበት ቀን' : 'Transfer Date')
+                ->label(__('Transfer Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->visible(fn (Get $get) => in_array($get('status'), ['transferred', 'sold'])),
             Forms\Components\Select::make('transferred_to_sub_city_id')
-                ->label(app()->getLocale() === 'am' ? 'የተዛወረበት ክ/ከተማ' : 'Transferred to Sub City')
+                ->label(__('Transferred to Sub City'))
                 ->options(SubCity::pluck('name_am', 'id'))
                 ->searchable()
                 ->visible(fn (Get $get) => in_array($get('status'), ['transferred', 'sold'])),
 
             // Sale fields
             Forms\Components\DatePicker::make('sold_date')
-                ->label(app()->getLocale() === 'am' ? 'የተሸጠበት ቀን' : 'Sold Date')
+                ->label(__('Sold Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->default(now())
                 ->visible(fn (Get $get) => $get('status') === 'sold'),
             Forms\Components\TextInput::make('sold_amount')
-                ->label(app()->getLocale() === 'am' ? 'የሽያጭ ገንዘብ (ብር)' : 'Sold Amount (Birr)')
+                ->label(__('Sold Amount (Birr)'))
                 ->numeric()
                 ->prefix('ETB')
                 ->minValue(0.01)
@@ -161,14 +160,14 @@ class ConfiscatedAssetsRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\TextInput::make('authority_share')
-                ->label(app()->getLocale() === 'am' ? 'የባለስልጣኑ ድርሻ (60%)' : 'Authority Share (60%)')
+                ->label(__('Authority Share (60%)'))
                 ->numeric()
                 ->prefix('ETB')
                 ->disabled()
                 ->dehydrated()
                 ->visible(fn (Get $get) => $get('status') === 'sold'),
             Forms\Components\TextInput::make('city_finance_share')
-                ->label(app()->getLocale() === 'am' ? 'የከተማ ፋይናንስ (40%)' : 'City Finance (40%)')
+                ->label(__('City Finance (40%)'))
                 ->numeric()
                 ->prefix('ETB')
                 ->disabled()
@@ -177,18 +176,18 @@ class ConfiscatedAssetsRelationManager extends RelationManager
 
             // Disposal fields
             Forms\Components\DatePicker::make('disposed_date')
-                ->label(app()->getLocale() === 'am' ? 'የተወገደበት ቀን' : 'Disposed Date')
+                ->label(__('Disposed Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->default(now())
                 ->visible(fn (Get $get) => $get('status') === 'disposed'),
             Forms\Components\TextInput::make('disposal_reason')
-                ->label(app()->getLocale() === 'am' ? 'የማስወገጃ ምክንያት' : 'Disposal Reason')
+                ->label(__('Disposal Reason'))
                 ->visible(fn (Get $get) => $get('status') === 'disposed'),
 
             Forms\Components\Textarea::make('notes')
-                ->label(app()->getLocale() === 'am' ? 'ማስታወሻ' : 'Notes')
+                ->label(__('Notes'))
                 ->maxLength(5000)
                 ->columnSpanFull(),
         ])->columns(2);
@@ -199,32 +198,32 @@ class ConfiscatedAssetsRelationManager extends RelationManager
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('description')
-                    ->label(app()->getLocale() === 'am' ? 'ዝርዝር' : 'Description')
+                    ->label(__('Description'))
                     ->searchable()
                     ->wrap()
                     ->limit(50),
                 Tables\Columns\TextColumn::make('quantity')
-                    ->label(app()->getLocale() === 'am' ? 'ብዛት' : 'Qty'),
+                    ->label(__('Qty')),
                 Tables\Columns\TextColumn::make('estimated_value')
-                    ->label(app()->getLocale() === 'am' ? 'ግምት' : 'Value')
+                    ->label(__('Value'))
                     ->money('ETB'),
                 Tables\Columns\TextColumn::make('seized_date')
-                    ->label(app()->getLocale() === 'am' ? 'ቀን' : 'Seized')
+                    ->label(__('Seized'))
                     ->date()
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_perishable')
-                    ->label(app()->getLocale() === 'am' ? 'የሚበላሽ' : 'Perish.')
+                    ->label(__('Perish.'))
                     ->boolean(),
                 Tables\Columns\TextColumn::make('status')
-                    ->label(app()->getLocale() === 'am' ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'seized' => app()->getLocale() === 'am' ? 'ተወርሷል' : 'Seized',
-                        'handed_over' => app()->getLocale() === 'am' ? 'ተረክቧል' : 'Handed Over',
-                        'estimated' => app()->getLocale() === 'am' ? 'ግምት' : 'Estimated',
-                        'transferred' => app()->getLocale() === 'am' ? 'ተዛውሯል' : 'Transferred',
-                        'sold' => app()->getLocale() === 'am' ? 'ተሸጧል' : 'Sold',
-                        'disposed' => app()->getLocale() === 'am' ? 'ተወግዷል' : 'Disposed',
+                        'seized' => __('Seized'),
+                        'handed_over' => __('Handed Over'),
+                        'estimated' => __('Estimated'),
+                        'transferred' => __('Transferred'),
+                        'sold' => __('Sold'),
+                        'disposed' => __('Disposed'),
                         default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -237,14 +236,14 @@ class ConfiscatedAssetsRelationManager extends RelationManager
                         default => 'secondary',
                     }),
                 Tables\Columns\TextColumn::make('sold_amount')
-                    ->label(app()->getLocale() === 'am' ? 'ሽያጭ' : 'Sold')
+                    ->label(__('Sold'))
                     ->money('ETB')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('seized_date', 'desc')
             ->headerActions([
                 CreateAction::make()
-                    ->label(app()->getLocale() === 'am' ? 'ንብረት ውረስ' : 'Seize Asset')
+                    ->label(__('Seize Asset'))
                     ->visible(fn () => auth()->user()?->hasRole('admin')
                         || auth()->user()?->hasRole('officer')
                         || auth()->user()?->can('seize_assets')

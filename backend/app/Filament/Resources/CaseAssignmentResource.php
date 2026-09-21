@@ -41,48 +41,46 @@ class CaseAssignmentResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $am = app()->getLocale() === 'am';
-
         return $schema->columns(1)->schema([
-            \Filament\Schemas\Components\Section::make($am ? 'የምደባ ዝርዝር' : 'Assignment Details')
+            \Filament\Schemas\Components\Section::make(__('Assignment Details'))
                 ->schema([
                     \Filament\Forms\Components\Select::make('complaint_id')
-                        ->label($am ? 'ቅሬታ' : 'Complaint')
+                        ->label(__('Complaint'))
                         ->options(fn () => Complaint::pluck('ticket_number', 'id'))
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('officer_id')
-                        ->label($am ? 'ኦፊሰር' : 'Assign to Officer')
+                        ->label(__('Assign to Officer'))
                         ->options(fn () => Officer::with('user')->get()->pluck('user.name', 'id'))
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('assigned_by')
-                        ->label($am ? 'የመደበው' : 'Assigned By')
+                        ->label(__('Assigned By'))
                         ->options(fn () => User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'supervisor']))->pluck('name', 'id'))
                         ->searchable()
                         ->default(auth()->id()),
 
                     \Filament\Forms\Components\Select::make('status')
-                        ->label($am ? 'ሁኔታ' : 'Status')
+                        ->label(__('Status'))
                         ->options([
-                            'assigned' => $am ? 'ተመድቧል' : 'Assigned',
-                            'in_progress' => $am ? 'በሂደት ላይ' : 'In Progress',
-                            'completed' => $am ? 'ተጠናቋል' : 'Completed',
-                            'reassigned' => $am ? 'እንደገና ተመድቧል' : 'Reassigned',
+                            'assigned' => __('Assigned'),
+                            'in_progress' => __('In Progress'),
+                            'completed' => __('Completed'),
+                            'reassigned' => __('Reassigned'),
                         ])
                         ->default('assigned')
                         ->required(),
 
                     \Filament\Forms\Components\DatePicker::make('due_date')
-                        ->label($am ? 'የገደብ ቀን' : 'Due Date')
+                        ->label(__('Due Date'))
                         ->ethiopic()
                         ->firstDayOfWeek(1)
                         ->closeOnDateSelection(),
 
                     \Filament\Forms\Components\Textarea::make('notes')
-                        ->label($am ? 'ማስታወሻ' : 'Assignment Notes')
+                        ->label(__('Assignment Notes'))
                         ->columnSpanFull(),
                 ])->columns(1),
         ]);
@@ -90,28 +88,26 @@ class CaseAssignmentResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $am = app()->getLocale() === 'am';
-
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('complaint.ticket_number')
-                    ->label($am ? 'ቲኬት ቁ.' : 'Ticket #')
+                    ->label(__('Ticket #'))
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('complaint.complaint_type')
-                    ->label($am ? 'የቅሬታ አይነት' : 'Complaint Type')
+                    ->label(__('Complaint Type'))
                     ->formatStateUsing(fn($state) => ucwords(str_replace('_', ' ', $state ?? ''))),
 
                 Tables\Columns\TextColumn::make('officer.user.name')
-                    ->label($am ? 'ኦፊሰር' : 'Assigned Officer')
+                    ->label(__('Assigned Officer'))
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('assignedBy.name')
-                    ->label($am ? 'የመደበው' : 'Assigned By'),
+                    ->label(__('Assigned By')),
 
                 Tables\Columns\TextColumn::make('status')
-                    ->label($am ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn($state) => match ($state) {
                         'assigned' => 'info',
@@ -122,24 +118,24 @@ class CaseAssignmentResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('due_date')
-                    ->label($am ? 'የገደብ ቀን' : 'Due Date')
+                    ->label(__('Due Date'))
                     ->date()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label($am ? 'የተመደበበት' : 'Assigned On')
+                    ->label(__('Assigned On'))
                     ->dateTime()
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
-                    ->label($am ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->options([
-                        'assigned' => $am ? 'ተመድቧል' : 'Assigned',
-                        'in_progress' => $am ? 'በሂደት ላይ' : 'In Progress',
-                        'completed' => $am ? 'ተጠናቋል' : 'Completed',
-                        'reassigned' => $am ? 'እንደገና ተመድቧል' : 'Reassigned',
+                        'assigned' => __('Assigned'),
+                        'in_progress' => __('In Progress'),
+                        'completed' => __('Completed'),
+                        'reassigned' => __('Reassigned'),
                     ]),
             ])
             ->actions([

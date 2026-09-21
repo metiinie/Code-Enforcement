@@ -1,16 +1,15 @@
 @php
     $record = $getRecord();
     $status = $record->status;
-    $am = app()->getLocale() === 'am';
 
     $steps = [
-        'open'            => ['label' => $am ? 'ጅምር'              : 'Open',            'icon' => 'heroicon-o-clipboard-document-list'],
-        'warning_issued'  => ['label' => $am ? 'ማስጠንቀቂያ'          : 'Warning',         'icon' => 'heroicon-o-exclamation-triangle'],
-        'penalty_issued'  => ['label' => $am ? 'ቅጣት'              : 'Penalty',          'icon' => 'heroicon-o-document-text'],
-        'payment_pending' => ['label' => $am ? 'ክፍያ በመጠበቅ'        : 'Pending',          'icon' => 'heroicon-o-clock'],
-        'paid'            => ['label' => $am ? 'ተከፍሏል'            : 'Paid',             'icon' => 'heroicon-o-check-circle'],
-        'court_filed'     => ['label' => $am ? 'ክስ ቀርቧል'          : 'Court',            'icon' => 'heroicon-o-building-library'],
-        'closed'          => ['label' => $am ? 'ያለቀ'               : 'Closed',           'icon' => 'heroicon-o-lock-closed'],
+        'open'            => ['label' => __('Open'),            'icon' => 'heroicon-o-clipboard-document-list'],
+        'warning_issued'  => ['label' => __('Warning Issued'),  'icon' => 'heroicon-o-exclamation-triangle'],
+        'penalty_issued'  => ['label' => __('Penalty Issued'),  'icon' => 'heroicon-o-document-text'],
+        'payment_pending' => ['label' => __('Payment Pending'), 'icon' => 'heroicon-o-clock'],
+        'paid'            => ['label' => __('Paid'),            'icon' => 'heroicon-o-check-circle'],
+        'court_filed'     => ['label' => __('Court Filed'),     'icon' => 'heroicon-o-building-library'],
+        'closed'          => ['label' => __('Closed'),          'icon' => 'heroicon-o-lock-closed'],
     ];
 
     $isCourtPath = in_array($status, ['court_filed']) ||
@@ -41,7 +40,7 @@
 
     $events->push([
         'date' => $record->created_at,
-        'label' => $am ? 'ደንብ መተላለፍ ተመዘገበ' : 'Violation Recorded',
+        'label' => __('Violation Recorded'),
         'by' => $record->reportedByUser?->name,
         'color' => '#6b7280',
     ]);
@@ -49,7 +48,7 @@
     if ($record->verified_by) {
         $events->push([
             'date' => $record->updated_at,
-            'label' => $am ? 'በሽፍት መሪ ተረጋግጧል' : 'Verified by Shift Leader',
+            'label' => __('Verified by Shift Leader'),
             'by' => $record->verifiedByUser?->name,
             'color' => '#10b981',
         ]);
@@ -57,8 +56,8 @@
 
     foreach ($record->warningLetters()->with('issuedByUser')->orderBy('issued_date')->get() as $wl) {
         $type = $wl->warning_type === 'three_day'
-            ? ($am ? 'የ3 ቀን ማስጠንቀቂያ ደብዳቤ ተሰጠ' : '3-Day Warning Letter Issued')
-            : ($am ? 'የ24 ሰዓት ማስጠንቀቂያ ተሰጠ' : '24-Hour Warning Issued');
+            ? __('3-Day Warning Letter Issued')
+            : __('24-Hour Warning Issued');
         $events->push([
             'date' => $wl->issued_date ?? $wl->created_at,
             'label' => $type,
@@ -68,7 +67,7 @@
         if ($wl->escalated_to_task_force) {
             $events->push([
                 'date' => $wl->escalation_date ?? $wl->updated_at,
-                'label' => $am ? 'ወደ ታስክ ፎርስ ተላልፏል' : 'Escalated to Task Force',
+                'label' => __('Escalated to Task Force'),
                 'by' => null,
                 'color' => '#ef4444',
             ]);
@@ -78,14 +77,14 @@
     foreach ($record->penaltyReceipts()->with('issuedByUser')->orderBy('issued_date')->get() as $pr) {
         $events->push([
             'date' => $pr->issued_date ?? $pr->created_at,
-            'label' => ($am ? 'የቅጣት ደረሰኝ #' : 'Penalty Receipt #') . $pr->receipt_number,
+            'label' => __('Penalty Receipt #') . $pr->receipt_number,
             'by' => $pr->issuedByUser?->name,
             'color' => '#3b82f6',
         ]);
         if ($pr->payment_status === 'paid') {
             $events->push([
                 'date' => $pr->paid_date ?? $pr->updated_at,
-                'label' => ($am ? 'ክፍያ ተፈጽሟል — ETB ' : 'Payment Received — ETB ') . number_format($pr->paid_amount, 2),
+                'label' => __('Payment Received — ETB ') . number_format($pr->paid_amount, 2),
                 'by' => null,
                 'color' => '#10b981',
             ]);
@@ -93,7 +92,7 @@
         if ($pr->payment_status === 'court_filed') {
             $events->push([
                 'date' => $pr->court_filed_date ?? $pr->updated_at,
-                'label' => $am ? 'ወደ ፍርድ ቤት ቀርቧል' : 'Filed to Court',
+                'label' => __('Filed to Court'),
                 'by' => null,
                 'color' => '#ef4444',
             ]);
@@ -103,7 +102,7 @@
     foreach ($record->confiscatedAssets()->with('seizedByUser')->orderBy('seized_date')->get() as $ca) {
         $events->push([
             'date' => $ca->seized_date ?? $ca->created_at,
-            'label' => ($am ? 'ንብረት ተያዘ — ' : 'Asset Seized — ') . $ca->description,
+            'label' => __('Asset Seized — ') . $ca->description,
             'by' => $ca->seizedByUser?->name,
             'color' => '#3b82f6',
         ]);
@@ -122,7 +121,7 @@
     @php $curColor = $currentColors[$status] ?? '#6b7280'; @endphp
     <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
         <span style="font-size:13px; font-weight:600; color:#6b7280;">
-            {{ $am ? 'የአሁኑ ሁኔታ' : 'Current Status' }}:
+            {{ __('Current Status') }}:
         </span>
         <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 14px; border-radius:999px; font-size:13px; font-weight:700; color:#fff; background:{{ $curColor }}; letter-spacing:0.3px;">
             <x-filament::icon :icon="$steps[$status]['icon']" style="width:16px; height:16px;" />
@@ -214,7 +213,7 @@
                 @if ($index < $currentIndex)
                     <span style="font-size:10px; color:#10b981;">&#10003;</span>
                 @elseif ($index === $currentIndex)
-                    <span style="font-size:10px; color:{{ $currentColors[$stepKey] ?? '#6b7280' }};">&#9679; {{ $am ? 'አሁን' : 'Now' }}</span>
+                    <span style="font-size:10px; color:{{ $currentColors[$stepKey] ?? '#6b7280' }};">&#9679; {{ __('Now') }}</span>
                 @endif
             </div>
         @endforeach
@@ -224,7 +223,7 @@
     @if ($events->count() > 0)
         <div style="margin-top:24px; border-top:1px solid #e5e7eb; padding-top:16px;">
             <h4 style="font-size:14px; font-weight:700; color:#374151; margin-bottom:14px;">
-                {{ $am ? 'የእርምጃ ታሪክ' : 'Escalation Timeline' }}
+                {{ __('Escalation Timeline') }}
             </h4>
             <div style="position:relative; padding-left:28px;">
                 {{-- Vertical line --}}
@@ -247,7 +246,7 @@
                             </div>
                             @if ($event['by'])
                                 <div style="margin-top:3px; font-size:12px; color:#6b7280;">
-                                    {{ $am ? 'በ' : 'By' }} {{ $event['by'] }}
+                                    {{ __('By') }} {{ $event['by'] }}
                                 </div>
                             @endif
                         </div>

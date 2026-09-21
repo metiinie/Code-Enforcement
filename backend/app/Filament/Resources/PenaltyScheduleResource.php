@@ -44,27 +44,27 @@ class PenaltyScheduleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            Section::make(app()->getLocale() === 'am' ? 'የቅጣት ሰንጠረዥ መረጃ' : 'Schedule Information')
+            Section::make(__('Schedule Information'))
                 ->schema([
                     Forms\Components\TextInput::make('name_am')
-                        ->label(app()->getLocale() === 'am' ? 'ስም (አማርኛ)' : 'Name (Amharic)')
+                        ->label(__('Name (Amharic)'))
                         ->required()
                         ->maxLength(255),
                     Forms\Components\TextInput::make('name_en')
-                        ->label(app()->getLocale() === 'am' ? 'ስም (እንግሊዝኛ)' : 'Name (English)')
+                        ->label(__('Name (English)'))
                         ->maxLength(255),
                     Forms\Components\TextInput::make('level')
-                        ->label(app()->getLocale() === 'am' ? 'ደረጃ' : 'Level')
+                        ->label(__('Level'))
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(10)
                         ->required()
                         ->unique(ignoreRecord: true),
                     Forms\Components\Toggle::make('is_active')
-                        ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active')
+                        ->label(__('Active'))
                         ->default(true),
                     Forms\Components\Textarea::make('description')
-                        ->label(app()->getLocale() === 'am' ? 'ማብራሪያ' : 'Description')
+                        ->label(__('Description'))
                         ->maxLength(5000)
                         ->columnSpanFull(),
                 ])
@@ -77,18 +77,18 @@ class PenaltyScheduleResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('level')
-                    ->label(app()->getLocale() === 'am' ? 'ደረጃ' : 'Level')
+                    ->label(__('Level'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('name_am')
-                    ->label(app()->getLocale() === 'am' ? 'ስም' : 'Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('violation_types_count')
-                    ->label(app()->getLocale() === 'am' ? 'የጥፋት አይነቶች' : 'Violation Types')
+                    ->label(__('Violation Types'))
                     ->counts('violationTypes')
                     ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')
-                    ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active')
+                    ->label(__('Active'))
                     ->boolean(),
             ])
             ->defaultSort('level')

@@ -41,17 +41,17 @@ class ActionTypeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            \Filament\Schemas\Components\Section::make(app()->getLocale() === 'am' ? 'የእርምጃ አይነት' : 'Action Type')
+            \Filament\Schemas\Components\Section::make(__('Action Type'))
                 ->schema([
                     Forms\Components\TextInput::make('name')
                         ->required()
                         ->maxLength(120)
                         ->unique(ignoreRecord: true),
                     Forms\Components\Toggle::make('is_active')
-                        ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active')
+                        ->label(__('Active'))
                         ->default(true),
                     Forms\Components\Textarea::make('description')
-                        ->label(app()->getLocale() === 'am' ? 'ማብራሪያ' : 'Description')
+                        ->label(__('Description'))
                         ->maxLength(5000)
                         ->columnSpanFull(),
                 ])
@@ -64,16 +64,16 @@ class ActionTypeResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->label(app()->getLocale() === 'am' ? 'ስም' : 'Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('description')
-                    ->label(app()->getLocale() === 'am' ? 'ማብራሪያ' : 'Description')
+                    ->label(__('Description'))
                     ->limit(50)
                     ->toggleable(),
                 Tables\Columns\IconColumn::make('is_active')
                     ->boolean()
-                    ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active'),
+                    ->label(__('Active')),
             ])
             ->defaultSort('name')
             ->actions([

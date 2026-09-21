@@ -49,34 +49,32 @@ class IncidentReportResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $am = app()->getLocale() === 'am';
-
         return $schema->schema([
-            Section::make($am ? 'የክስተት ሪፖርት' : 'Incident Reporting')
+            Section::make(__('Incident Reporting'))
                 ->schema([
                     Forms\Components\Select::make('employee_id')
-                        ->label($am ? 'ሰራተኛ' : 'Employee')
+                        ->label(__('Employee'))
                         ->options(Employee::query()->orderBy('first_name_am')->get()->mapWithKeys(fn ($e) => [$e->id => $e->employee_id.' - '.$e->full_name_am])->all())
                         ->searchable()
                         ->required(),
                     Forms\Components\Select::make('incident_type')
-                        ->label($am ? 'የክስተት አይነት' : 'Incident Type')
+                        ->label(__('Incident Type'))
                         ->options([
-                            'misconduct' => $am ? 'ጥፋት' : 'Misconduct',
-                            'non_compliance' => $am ? 'አለመከተል' : 'Non-compliance',
-                            'violation' => $am ? 'ጥሰት' : 'Violation',
-                            'attendance' => $am ? 'ቅጥ' : 'Attendance',
-                            'harassment' => $am ? 'ትንኮሳ' : 'Harassment',
-                            'corruption' => $am ? 'ሙስና' : 'Corruption',
-                            'other' => $am ? 'ሌላ' : 'Other',
+                            'misconduct' => __('Misconduct'),
+                            'non_compliance' => __('Non-compliance'),
+                            'violation' => __('Violation'),
+                            'attendance' => __('Attendance'),
+                            'harassment' => __('Harassment'),
+                            'corruption' => __('Corruption'),
+                            'other' => __('Other'),
                         ])
                         ->required()
                         ->live(),
                     Forms\Components\TextInput::make('location')
-                        ->label($am ? 'ቦታ' : 'Location')
+                        ->label(__('Location'))
                         ->maxLength(255),
                     Forms\Components\DatePicker::make('incident_date')
-                        ->label($am ? 'ቀን' : 'Date')
+                        ->label(__('Date'))
                         ->ethiopic()
                         ->firstDayOfWeek(1)
                         ->closeOnDateSelection()
@@ -84,24 +82,24 @@ class IncidentReportResource extends Resource
                         ->default(now())
                         ->required(),
                     Forms\Components\Textarea::make('description')
-                        ->label($am ? 'ዝርዝር' : 'Description')
+                        ->label(__('Description'))
                         ->required()
                         ->maxLength(8000)
                         ->columnSpanFull(),
                     Grid::make(2)
                         ->schema([
                             Forms\Components\Select::make('status')
-                                ->label($am ? 'ሁኔታ' : 'Status')
+                                ->label(__('Status'))
                                 ->options([
-                                    'reported' => $am ? 'ሪፖርት ተደርጓል' : 'Reported',
-                                    'penalty_assigned' => $am ? 'ቅጣት ተመድቧል' : 'Penalty Assigned',
-                                    'in_follow_up' => $am ? 'ክትትል ላይ' : 'In Follow-up',
-                                    'closed' => $am ? 'ተዘግቷል' : 'Closed',
+                                    'reported' => __('Reported'),
+                                    'penalty_assigned' => __('Penalty Assigned'),
+                                    'in_follow_up' => __('In Follow-up'),
+                                    'closed' => __('Closed'),
                                 ])
                                 ->default('reported')
                                 ->required(),
                             Forms\Components\Select::make('reported_by')
-                                ->label($am ? 'ያሳወቀው' : 'Reported By')
+                                ->label(__('Reported By'))
                                 ->options(\App\Models\User::pluck('name', 'id'))
                                 ->searchable()
                                 ->default(auth()->id()),
@@ -116,20 +114,39 @@ class IncidentReportResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('employee.employee_id')
-                    ->label('Paramilitary ID')
+                    ->label(__('Paramilitary ID'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('employee.full_name_am')
-                    ->label('Paramilitary Name')
+                    ->label(__('Paramilitary Name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('incident_type')
+                    ->label(__('Incident Type'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => ucfirst(str_replace('_', ' ', $state))),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'misconduct' => __('Misconduct'),
+                        'non_compliance' => __('Non-compliance'),
+                        'violation' => __('Violation'),
+                        'attendance' => __('Attendance'),
+                        'harassment' => __('Harassment'),
+                        'corruption' => __('Corruption'),
+                        'other' => __('Other'),
+                        default => ucfirst(str_replace('_', ' ', $state)),
+                    }),
                 Tables\Columns\TextColumn::make('incident_date')
+                    ->label(__('Date'))
                     ->date()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'reported' => __('Reported'),
+                        'penalty_assigned' => __('Penalty Assigned'),
+                        'in_follow_up' => __('In Follow-up'),
+                        'closed' => __('Closed'),
+                        default => $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'reported' => 'secondary',
                         'penalty_assigned' => 'warning',
@@ -138,7 +155,7 @@ class IncidentReportResource extends Resource
                         default => 'secondary',
                     }),
                 Tables\Columns\TextColumn::make('reportedBy.name')
-                    ->label('Reported By')
+                    ->label(__('Reported By'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
@@ -148,23 +165,23 @@ class IncidentReportResource extends Resource
             ->defaultSort('incident_date', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
-                    ->label(app()->getLocale() === 'am' ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->options([
-                        'reported' => app()->getLocale() === 'am' ? 'ሪፖርት ተደርጓል' : 'Reported',
-                        'penalty_assigned' => app()->getLocale() === 'am' ? 'ቅጣት ተመድቧል' : 'Penalty Assigned',
-                        'in_follow_up' => app()->getLocale() === 'am' ? 'ክትትል ላይ' : 'In Follow-up',
-                        'closed' => app()->getLocale() === 'am' ? 'ተዘግቷል' : 'Closed',
+                        'reported' => __('Reported'),
+                        'penalty_assigned' => __('Penalty Assigned'),
+                        'in_follow_up' => __('In Follow-up'),
+                        'closed' => __('Closed'),
                     ]),
                 Tables\Filters\SelectFilter::make('incident_type')
-                    ->label(app()->getLocale() === 'am' ? 'የክስተት አይነት' : 'Incident Type')
+                    ->label(__('Incident Type'))
                     ->options([
-                        'misconduct' => app()->getLocale() === 'am' ? 'ጥፋት' : 'Misconduct',
-                        'non_compliance' => app()->getLocale() === 'am' ? 'አለመከተል' : 'Non-compliance',
-                        'violation' => app()->getLocale() === 'am' ? 'ጥሰት' : 'Violation',
-                        'attendance' => app()->getLocale() === 'am' ? 'ቅጥ' : 'Attendance',
-                        'harassment' => app()->getLocale() === 'am' ? 'ትንኮሳ' : 'Harassment',
-                        'corruption' => app()->getLocale() === 'am' ? 'ሙስና' : 'Corruption',
-                        'other' => app()->getLocale() === 'am' ? 'ሌላ' : 'Other',
+                        'misconduct' => __('Misconduct'),
+                        'non_compliance' => __('Non-compliance'),
+                        'violation' => __('Violation'),
+                        'attendance' => __('Attendance'),
+                        'harassment' => __('Harassment'),
+                        'corruption' => __('Corruption'),
+                        'other' => __('Other'),
                     ]),
             ])
             ->headerActions([

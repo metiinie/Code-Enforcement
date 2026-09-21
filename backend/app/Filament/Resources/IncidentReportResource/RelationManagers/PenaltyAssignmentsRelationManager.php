@@ -28,12 +28,12 @@ class PenaltyAssignmentsRelationManager extends RelationManager
     {
         return $schema->schema([
             Forms\Components\Select::make('penalty_type_id')
-                ->label('Penalty Type')
+                ->label(__('Penalty Type'))
                 ->options(PenaltyType::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id'))
                 ->searchable()
                 ->required(),
             Forms\Components\DatePicker::make('assigned_date')
-                ->label(app()->getLocale() === 'am' ? 'የተመደበበት ቀን' : 'Assigned Date')
+                ->label(__('Assigned Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
@@ -47,7 +47,7 @@ class PenaltyAssignmentsRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\TextInput::make('duration_days')
-                ->label(app()->getLocale() === 'am' ? 'የቀን ብዛት' : 'Duration (Days)')
+                ->label(__('Duration (Days)'))
                 ->numeric()
                 ->minValue(1)
                 ->live()
@@ -58,28 +58,30 @@ class PenaltyAssignmentsRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\DatePicker::make('due_date')
-                ->label(app()->getLocale() === 'am' ? 'የማስረከቢያ ቀን' : 'Due Date')
+                ->label(__('Due Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection(),
             Forms\Components\Select::make('status')
+                ->label(__('Status'))
                 ->options([
-                    'assigned' => 'Assigned',
-                    'completed' => 'Completed',
-                    'revoked' => 'Revoked',
+                    'assigned' => __('Assigned'),
+                    'completed' => __('Completed'),
+                    'revoked' => __('Revoked'),
                 ])
                 ->default('assigned')
                 ->required(),
             Forms\Components\Select::make('assigned_to')
-                ->label('Assigned To')
+                ->label(__('Assigned To'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable(),
             Forms\Components\Select::make('assigned_by')
-                ->label('Assigned By')
+                ->label(__('Assigned By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->default(auth()->id()),
             Forms\Components\Textarea::make('notes')
+                ->label(__('Notes'))
                 ->maxLength(8000)
                 ->columnSpanFull(),
         ])->columns(2);
@@ -89,23 +91,30 @@ class PenaltyAssignmentsRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('penaltyType.name')->label('Penalty')->searchable(),
-                Tables\Columns\TextColumn::make('assigned_date')->date()->sortable(),
-                Tables\Columns\TextColumn::make('due_date')->date()->toggleable(),
+                Tables\Columns\TextColumn::make('penaltyType.name')->label(__('Penalty'))->searchable(),
+                Tables\Columns\TextColumn::make('assigned_date')->label(__('Assigned Date'))->date()->sortable(),
+                Tables\Columns\TextColumn::make('due_date')->label(__('Due Date'))->date()->toggleable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'assigned' => __('Assigned'),
+                        'completed' => __('Completed'),
+                        'revoked' => __('Revoked'),
+                        default => $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'assigned' => 'warning',
                         'completed' => 'success',
                         'revoked' => 'danger',
                         default => 'secondary',
                     }),
-                Tables\Columns\TextColumn::make('assignedTo.name')->label('Assigned To')->toggleable(),
+                Tables\Columns\TextColumn::make('assignedTo.name')->label(__('Assigned To'))->toggleable(),
             ])
             ->defaultSort('assigned_date', 'desc')
             ->headerActions([
                 CreateAction::make()
-                    ->label('Assign Penalty')
+                    ->label(__('Assign Penalty'))
                     ->visible(fn () => auth()->user()?->hasRole('admin')
                         || auth()->user()?->hasRole('supervisor')
                         || auth()->user()?->can('manage_penalty_action')),

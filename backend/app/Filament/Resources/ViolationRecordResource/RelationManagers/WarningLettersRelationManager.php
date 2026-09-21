@@ -36,37 +36,30 @@ class WarningLettersRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
-        $am = app()->getLocale() === 'am';
         $existingCount = $this->violatorWarningCount();
         $nextCount     = $existingCount + 1;
 
         $countNote = match (true) {
-            $nextCount >= 3 => ($am
-                ? "⚠ {$nextCount}ኛ ማስጠንቀቂያ — ቅጣት ቀጥለኛ ሆኖ ራስ-ሰር ይፈጠራል!"
-                : "⚠ Warning #{$nextCount} — a penalty receipt will be auto-created after save!"),
-            $nextCount === 2 => ($am
-                ? "🔶 {$nextCount}ኛ ማስጠንቀቂያ — ቀጣዩ ማስጠንቀቂያ ቅጣቱን ያስጀምራል"
-                : "🔶 Warning #{$nextCount} — the next one will trigger an automatic penalty"),
-            default => ($am
-                ? "1ኛ ማስጠንቀቂያ — {$existingCount}/3 ማስጠንቀቂያ ደርሷል"
-                : "Warning #1 — {$existingCount} of 3 warnings used"),
+            $nextCount >= 3 => __('⚠ Warning #:count — a penalty receipt will be auto-created after save!', ['count' => $nextCount]),
+            $nextCount === 2 => __('🔶 Warning #:count — the next one will trigger an automatic penalty', ['count' => $nextCount]),
+            default => __('Warning #1 — :count of 3 warnings used', ['count' => $existingCount]),
         };
 
         return $schema->schema([
             Forms\Components\Placeholder::make('warning_threshold_info')
-                ->label($am ? 'የማስጠንቀቂያ ቆጠራ' : 'Warning Count')
+                ->label(__('Warning Count'))
                 ->content($countNote)
                 ->columnSpanFull(),
             Forms\Components\TextInput::make('reference_number')
-                ->label(app()->getLocale() === 'am' ? 'ቁጥር' : 'Reference Number')
+                ->label(__('Reference Number'))
                 ->required()
                 ->unique(ignoreRecord: true)
                 ->maxLength(80),
             Forms\Components\Select::make('warning_type')
-                ->label(app()->getLocale() === 'am' ? 'የማስጠንቀቂያ አይነት' : 'Warning Type')
+                ->label(__('Warning Type'))
                 ->options([
-                    'three_day' => app()->getLocale() === 'am' ? 'የ3 ቀን ማስጠንቀቂያ' : '3-Day Warning',
-                    'twenty_four_hour' => app()->getLocale() === 'am' ? 'የ24 ሰዓት ማስጠንቀቂያ' : '24-Hour Warning',
+                    'three_day' => __('3-Day Warning'),
+                    'twenty_four_hour' => __('24-Hour Warning'),
                 ])
                 ->required()
                 ->live()
@@ -84,7 +77,7 @@ class WarningLettersRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\DatePicker::make('issued_date')
-                ->label(app()->getLocale() === 'am' ? 'ቀን' : 'Issued Date')
+                ->label(__('Issued Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
@@ -105,31 +98,31 @@ class WarningLettersRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\DateTimePicker::make('deadline')
-                ->label(app()->getLocale() === 'am' ? 'የገደብ ጊዜ' : 'Deadline')
+                ->label(__('Deadline'))
                 ->required()
                 ->seconds(false),
             Forms\Components\TextInput::make('regulation_number')
-                ->label(app()->getLocale() === 'am' ? 'ደንብ ቁጥር' : 'Regulation Number')
+                ->label(__('Regulation Number'))
                 ->default(fn (RelationManager $livewire) => $livewire->ownerRecord->regulation_number),
             Forms\Components\TextInput::make('article')
-                ->label(app()->getLocale() === 'am' ? 'አንቀጽ' : 'Article')
+                ->label(__('Article'))
                 ->default(fn (RelationManager $livewire) => $livewire->ownerRecord->article),
             Forms\Components\TextInput::make('sub_article')
-                ->label(app()->getLocale() === 'am' ? 'ንዑስ አንቀጽ' : 'Sub Article')
+                ->label(__('Sub Article'))
                 ->default(fn (RelationManager $livewire) => $livewire->ownerRecord->sub_article),
             Forms\Components\Select::make('delivery_method')
-                ->label(app()->getLocale() === 'am' ? 'የማስረከቢያ መንገድ' : 'Delivery Method')
+                ->label(__('Delivery Method'))
                 ->options([
-                    'in_person' => app()->getLocale() === 'am' ? 'በአካል' : 'In Person',
-                    'posted' => app()->getLocale() === 'am' ? 'በመለጠፍ' : 'Posted',
+                    'in_person' => __('In Person'),
+                    'posted' => __('Posted'),
                 ])
                 ->default('in_person')
                 ->required(),
             Forms\Components\Toggle::make('violator_accepted')
-                ->label(app()->getLocale() === 'am' ? 'ተቀብሏል' : 'Violator Accepted')
+                ->label(__('Violator Accepted'))
                 ->default(true),
             Forms\Components\Toggle::make('complied')
-                ->label(app()->getLocale() === 'am' ? 'ተፈጻሚ ሆኗል' : 'Complied')
+                ->label(__('Complied'))
                 ->live()
                 ->afterStateUpdated(function (Set $set, $state) {
                     if ($state) {
@@ -139,11 +132,11 @@ class WarningLettersRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\DateTimePicker::make('complied_at')
-                ->label(app()->getLocale() === 'am' ? 'የተፈጸመበት ጊዜ' : 'Complied At')
+                ->label(__('Complied At'))
                 ->seconds(false)
                 ->visible(fn (Get $get) => $get('complied')),
             Forms\Components\Toggle::make('escalated_to_task_force')
-                ->label(app()->getLocale() === 'am' ? 'ወደ ግብረ ኃይል ተላልፏል' : 'Escalated to Task Force')
+                ->label(__('Escalated to Task Force'))
                 ->live()
                 ->afterStateUpdated(function (Set $set, $state) {
                     if ($state) {
@@ -153,23 +146,23 @@ class WarningLettersRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\DatePicker::make('escalation_date')
-                ->label(app()->getLocale() === 'am' ? 'የተላለፈበት ቀን' : 'Escalation Date')
+                ->label(__('Escalation Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->visible(fn (Get $get) => $get('escalated_to_task_force')),
             Forms\Components\Select::make('issued_by')
-                ->label(app()->getLocale() === 'am' ? 'ኦፊሰር 1' : 'Issued By')
+                ->label(__('Issued By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->default(auth()->id())
                 ->required(),
             Forms\Components\Select::make('issued_by_officer_2')
-                ->label(app()->getLocale() === 'am' ? 'ኦፊሰር 2' : 'Officer 2')
+                ->label(__('Officer 2'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable(),
             Forms\Components\Textarea::make('notes')
-                ->label(app()->getLocale() === 'am' ? 'ማስታወሻ' : 'Notes')
+                ->label(__('Notes'))
                 ->maxLength(5000)
                 ->columnSpanFull(),
         ])->columns(2);
@@ -180,14 +173,14 @@ class WarningLettersRelationManager extends RelationManager
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('reference_number')
-                    ->label(app()->getLocale() === 'am' ? 'ቁጥር' : 'Ref #')
+                    ->label(__('Ref #'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('warning_type')
-                    ->label(app()->getLocale() === 'am' ? 'አይነት' : 'Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'three_day' => app()->getLocale() === 'am' ? 'የ3 ቀን' : '3-Day',
-                        'twenty_four_hour' => app()->getLocale() === 'am' ? 'የ24 ሰዓት' : '24-Hour',
+                        'three_day' => __('3-Day'),
+                        'twenty_four_hour' => __('24-Hour'),
                         default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -196,44 +189,36 @@ class WarningLettersRelationManager extends RelationManager
                         default => 'secondary',
                     }),
                 Tables\Columns\TextColumn::make('issued_date')
-                    ->label(app()->getLocale() === 'am' ? 'ቀን' : 'Issued')
+                    ->label(__('Issued'))
                     ->date(),
                 Tables\Columns\TextColumn::make('deadline')
-                    ->label(app()->getLocale() === 'am' ? 'ገደብ' : 'Deadline')
+                    ->label(__('Deadline'))
                     ->dateTime(),
                 Tables\Columns\IconColumn::make('violator_accepted')
-                    ->label(app()->getLocale() === 'am' ? 'ተቀብሏል' : 'Accepted')
+                    ->label(__('Accepted'))
                     ->boolean(),
                 Tables\Columns\IconColumn::make('complied')
-                    ->label(app()->getLocale() === 'am' ? 'ተፈጻሚ' : 'Complied')
+                    ->label(__('Complied'))
                     ->boolean(),
                 Tables\Columns\IconColumn::make('escalated_to_task_force')
-                    ->label(app()->getLocale() === 'am' ? 'ግብረ ኃይል' : 'Task Force')
+                    ->label(__('Task Force'))
                     ->boolean()
                     ->trueColor('danger'),
             ])
             ->description(function () {
-                $am    = app()->getLocale() === 'am';
                 $count = $this->violatorWarningCount();
                 if ($count >= 3) {
-                    return $am
-                        ? "ደንብ ተላላፊው {$count} ማስጠንቀቂያ ደርሷቸዋል — ቅጣቱ ሊፈጠር ይችላል"
-                        : "Violator has {$count} total warnings — penalty auto-creation threshold reached";
+                    return __('Violator has :count total warnings — penalty auto-creation threshold reached', ['count' => $count]);
                 }
-                return $am
-                    ? "ደንብ ተላላፊው {$count} / 3 ማስጠንቀቂያ ደርሷቸዋል"
-                    : "Violator has {$count} / 3 total warnings";
+                return __('Violator has :count / 3 total warnings', ['count' => $count]);
             })
             ->defaultSort('issued_date', 'desc')
             ->headerActions([
                 CreateAction::make()
                     ->label(function () {
-                        $am    = app()->getLocale() === 'am';
                         $count = $this->violatorWarningCount();
                         $next  = $count + 1;
-                        return $am
-                            ? "ማስጠንቀቂያ ስጥ ({$count}/3)"
-                            : "Issue Warning ({$count}/3)" . ($next >= 3 ? ' — Penalty will auto-create' : '');
+                        return __('Issue Warning (:count/3)', ['count' => $count]) . ($next >= 3 ? (' — ' . __('Penalty will auto-create')) : '');
                     })
                     ->color(function () {
                         $count = $this->violatorWarningCount();

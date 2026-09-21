@@ -25,12 +25,12 @@ class PenaltyReceiptRelationManager extends RelationManager
     {
         return $schema->schema([
             Forms\Components\TextInput::make('receipt_number')
-                ->label(app()->getLocale() === 'am' ? 'ደረሰኝ ቁጥር' : 'Receipt Number')
+                ->label(__('Receipt Number'))
                 ->required()
                 ->unique(ignoreRecord: true)
                 ->maxLength(50),
             Forms\Components\DatePicker::make('issued_date')
-                ->label(app()->getLocale() === 'am' ? 'የተሰጠበት ቀን' : 'Issued Date')
+                ->label(__('Issued Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
@@ -43,87 +43,87 @@ class PenaltyReceiptRelationManager extends RelationManager
                     }
                 }),
             Forms\Components\TimePicker::make('issued_time')
-                ->label(app()->getLocale() === 'am' ? 'ሰዓት' : 'Time')
+                ->label(__('Time'))
                 ->seconds(false),
             Forms\Components\TextInput::make('fine_amount')
-                ->label(app()->getLocale() === 'am' ? 'የቅጣት መጠን (ብር)' : 'Fine Amount (Birr)')
+                ->label(__('Fine Amount (Birr)'))
                 ->numeric()
                 ->prefix('ETB')
                 ->minValue(0)
                 ->required()
                 ->default(fn (RelationManager $livewire) => $livewire->ownerRecord->fine_amount ?? 0),
             Forms\Components\DatePicker::make('payment_deadline')
-                ->label(app()->getLocale() === 'am' ? 'የክፍያ ገደብ ቀን (3 ቀን)' : 'Payment Deadline (3 days)')
+                ->label(__('Payment Deadline (3 days)'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->required(),
             Forms\Components\Select::make('payment_status')
-                ->label(app()->getLocale() === 'am' ? 'የክፍያ ሁኔታ' : 'Payment Status')
+                ->label(__('Payment Status'))
                 ->options([
-                    'pending' => app()->getLocale() === 'am' ? 'በመጠበቅ' : 'Pending',
-                    'paid' => app()->getLocale() === 'am' ? 'ተከፍሏል' : 'Paid',
-                    'overdue' => app()->getLocale() === 'am' ? 'ጊዜ ያለፈበት' : 'Overdue',
-                    'court_filed' => app()->getLocale() === 'am' ? 'ክስ ቀርቧል' : 'Court Filed',
-                    'court_paid' => app()->getLocale() === 'am' ? 'በፍ/ቤት ተከፍሏል' : 'Court Paid',
+                    'pending' => __('Pending'),
+                    'paid' => __('Paid'),
+                    'overdue' => __('Overdue'),
+                    'court_filed' => __('Court Filed'),
+                    'court_paid' => __('Court Paid'),
                 ])
                 ->default('pending')
                 ->required()
                 ->live(),
             Forms\Components\DatePicker::make('paid_date')
-                ->label(app()->getLocale() === 'am' ? 'የተከፈለበት ቀን' : 'Paid Date')
+                ->label(__('Paid Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->visible(fn (Get $get) => in_array($get('payment_status'), ['paid', 'court_paid'])),
             Forms\Components\TextInput::make('paid_amount')
-                ->label(app()->getLocale() === 'am' ? 'የተከፈለ መጠን' : 'Paid Amount')
+                ->label(__('Paid Amount'))
                 ->numeric()
                 ->prefix('ETB')
                 ->minValue(0)
                 ->visible(fn (Get $get) => in_array($get('payment_status'), ['paid', 'court_paid'])),
             Forms\Components\Toggle::make('is_court_case')
-                ->label(app()->getLocale() === 'am' ? 'የፍርድ ቤት ጉዳይ' : 'Court Case')
+                ->label(__('Court Case'))
                 ->live()
                 ->visible(fn (Get $get) => in_array($get('payment_status'), ['court_filed', 'court_paid'])),
             Forms\Components\TextInput::make('court_fine_amount')
-                ->label(app()->getLocale() === 'am' ? 'የፍ/ቤት ቅጣት (2x)' : 'Court Fine (2x)')
+                ->label(__('Court Fine (2x)'))
                 ->numeric()
                 ->prefix('ETB')
-                ->hint(app()->getLocale() === 'am' ? 'የመጀመሪያው ቅጣት ሁለት እጥፍ' : 'Double the original fine')
+                ->hint(__('Double the original fine'))
                 ->visible(fn (Get $get) => $get('is_court_case')),
             Forms\Components\DatePicker::make('court_filed_date')
-                ->label(app()->getLocale() === 'am' ? 'ክስ የቀረበበት ቀን' : 'Court Filed Date')
+                ->label(__('Court Filed Date'))
                 ->ethiopic()
                 ->firstDayOfWeek(1)
                 ->closeOnDateSelection()
                 ->visible(fn (Get $get) => $get('is_court_case')),
             Forms\Components\Toggle::make('receipt_refused')
-                ->label(app()->getLocale() === 'am' ? 'ደረሰኙን አልቀበልም ብሏል' : 'Violator Refused Receipt')
+                ->label(__('Violator Refused Receipt'))
                 ->live(),
             Forms\Components\Select::make('issued_by')
-                ->label(app()->getLocale() === 'am' ? 'ያወጣው ኦፊሰር' : 'Issued By')
+                ->label(__('Issued By'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->default(auth()->id())
                 ->required(),
             Forms\Components\Select::make('witness_officer_1')
-                ->label(app()->getLocale() === 'am' ? 'ምስክር ኦፊሰር 1' : 'Witness Officer 1')
+                ->label(__('Witness Officer 1'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->visible(fn (Get $get) => $get('receipt_refused')),
             Forms\Components\Select::make('witness_officer_2')
-                ->label(app()->getLocale() === 'am' ? 'ምስክር ኦፊሰር 2' : 'Witness Officer 2')
+                ->label(__('Witness Officer 2'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->visible(fn (Get $get) => $get('receipt_refused')),
             Forms\Components\Select::make('witness_officer_3')
-                ->label(app()->getLocale() === 'am' ? 'ምስክር ኦፊሰር 3' : 'Witness Officer 3')
+                ->label(__('Witness Officer 3'))
                 ->options(User::pluck('name', 'id'))
                 ->searchable()
                 ->visible(fn (Get $get) => $get('receipt_refused')),
             Forms\Components\Textarea::make('notes')
-                ->label(app()->getLocale() === 'am' ? 'ማስታወሻ' : 'Notes')
+                ->label(__('Notes'))
                 ->maxLength(5000)
                 ->columnSpanFull(),
         ])->columns(2);
@@ -134,20 +134,28 @@ class PenaltyReceiptRelationManager extends RelationManager
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('receipt_number')
-                    ->label(app()->getLocale() === 'am' ? 'ደረሰኝ ቁ.' : 'Receipt #')
+                    ->label(__('Receipt #'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('fine_amount')
-                    ->label(app()->getLocale() === 'am' ? 'ቅጣት' : 'Fine')
+                    ->label(__('Fine'))
                     ->money('ETB'),
                 Tables\Columns\TextColumn::make('issued_date')
-                    ->label(app()->getLocale() === 'am' ? 'ቀን' : 'Issued')
+                    ->label(__('Issued'))
                     ->date(),
                 Tables\Columns\TextColumn::make('payment_deadline')
-                    ->label(app()->getLocale() === 'am' ? 'የክፍያ ገደብ' : 'Deadline')
+                    ->label(__('Deadline'))
                     ->date(),
                 Tables\Columns\TextColumn::make('payment_status')
-                    ->label(app()->getLocale() === 'am' ? 'ክፍያ' : 'Payment')
+                    ->label(__('Payment'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'paid' => __('Paid'),
+                        'overdue' => __('Overdue'),
+                        'court_filed' => __('Court Filed'),
+                        'court_paid' => __('Court Paid'),
+                        default => $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'paid' => 'success',
@@ -157,24 +165,24 @@ class PenaltyReceiptRelationManager extends RelationManager
                         default => 'secondary',
                     }),
                 Tables\Columns\IconColumn::make('receipt_refused')
-                    ->label(app()->getLocale() === 'am' ? 'ተቀባይነት' : 'Refused')
+                    ->label(__('Refused'))
                     ->boolean()
                     ->trueIcon('heroicon-o-x-circle')
                     ->falseIcon('heroicon-o-check-circle')
                     ->trueColor('danger')
                     ->falseColor('success'),
                 Tables\Columns\TextColumn::make('authority_share')
-                    ->label(app()->getLocale() === 'am' ? 'ባለስልጣን 60%' : 'Authority 60%')
+                    ->label(__('Authority 60%'))
                     ->money('ETB')
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('city_finance_share')
-                    ->label(app()->getLocale() === 'am' ? 'ፋይናንስ 40%' : 'City 40%')
+                    ->label(__('City 40%'))
                     ->money('ETB')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->headerActions([
                 CreateAction::make()
-                    ->label(app()->getLocale() === 'am' ? 'ደረሰኝ ስጥ' : 'Issue Receipt')
+                    ->label(__('Issue Receipt'))
                     ->visible(function () {
                         $user = auth()->user();
                         $hasPermission = $user?->hasRole('admin')

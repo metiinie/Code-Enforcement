@@ -3,7 +3,10 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ComplaintResource\Pages;
+use App\Models\CaseAssignment;
 use App\Models\Complaint;
+use App\Models\Escalation;
+use App\Models\Officer;
 use Filament\Forms;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
@@ -165,6 +168,18 @@ class ComplaintResource extends Resource
                         $record->update([
                             'assigned_to' => $data['assigned_to'],
                             'status' => 'assigned',
+                            'assigned_at' => now(),
+                        ]);
+
+                        // Create a CaseAssignment record (find officer by user_id)
+                        $officer = Officer::where('user_id', $data['assigned_to'])->first();
+                        CaseAssignment::create([
+                            'complaint_id' => $record->id,
+                            'officer_id' => $officer?->id ?? 0,
+                            'assigned_by' => auth()->id(),
+                            'status' => 'assigned',
+                            'notes' => $data['assignment_note'] ?? null,
+                            'due_date' => now()->addDays(3),
                         ]);
 
                         Notification::make()
@@ -225,8 +240,31 @@ class ComplaintResource extends Resource
                             ->required(),
                     ])
                     ->action(function (Complaint $record, array $data) {
+                        // Map escalate_to selection to numeric level
+                        $levelMap = [
+                            'supervisor' => 1,
+                            'department_head' => 2,
+                            'director' => 3,
+                            'commissioner' => 4,
+                        ];
+
+                        // Find a user with the matching role to escalate to
+                        $escalateToRole = $data['escalate_to'];
+                        $escalateToUser = User::whereHas('roles', fn ($q) => $q->where('name', $escalateToRole === 'department_head' ? 'supervisor' : $escalateToRole))->first();
+
                         $record->update([
                             'status' => 'escalated',
+                        ]);
+
+                        // Create an Escalation record
+                        Escalation::create([
+                            'complaint_id' => $record->id,
+                            'escalated_by' => auth()->id(),
+                            'escalated_to' => $escalateToUser?->id,
+                            'level' => $levelMap[$escalateToRole] ?? 1,
+                            'reason' => $data['reason'],
+                            'notes' => $data['notes'] ?? null,
+                            'status' => 'open',
                         ]);
 
                         Notification::make()
@@ -335,17 +373,31 @@ class ComplaintResource extends Resource
                                 ->required(),
                         ])
                         ->action(function ($records, array $data) {
+                            $officer = Officer::where('user_id', $data['assigned_to'])->first();
+                            $count = 0;
+
                             foreach ($records as $record) {
                                 if (in_array($record->status, ['pending', 'under_review'])) {
                                     $record->update([
                                         'assigned_to' => $data['assigned_to'],
                                         'status' => 'assigned',
+                                        'assigned_at' => now(),
                                     ]);
+
+                                    CaseAssignment::create([
+                                        'complaint_id' => $record->id,
+                                        'officer_id' => $officer?->id ?? 0,
+                                        'assigned_by' => auth()->id(),
+                                        'status' => 'assigned',
+                                        'due_date' => now()->addDays(3),
+                                    ]);
+
+                                    $count++;
                                 }
                             }
 
                             Notification::make()
-                                ->title(count($records) . ' complaints assigned')
+                                ->title($count . ' complaints assigned')
                                 ->success()
                                 ->send();
                         }),

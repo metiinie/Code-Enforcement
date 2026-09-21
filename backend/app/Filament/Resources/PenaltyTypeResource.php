@@ -41,21 +41,21 @@ class PenaltyTypeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            \Filament\Schemas\Components\Section::make(app()->getLocale() === 'am' ? 'የቅጣት አይነት' : 'Penalty Type')
+            \Filament\Schemas\Components\Section::make(__('Penalty Type'))
                 ->schema([
                     Forms\Components\TextInput::make('name')
                         ->required()
                         ->maxLength(120)
                         ->unique(ignoreRecord: true),
                     Forms\Components\TextInput::make('default_duration_days')
-                        ->label(app()->getLocale() === 'am' ? 'ነባሪ ቆይታ (ቀናት)' : 'Default Duration (Days)')
+                        ->label(__('Default Duration (Days)'))
                         ->numeric()
                         ->minValue(1),
                     Forms\Components\Toggle::make('is_active')
-                        ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active')
+                        ->label(__('Active'))
                         ->default(true),
                     Forms\Components\Textarea::make('description')
-                        ->label(app()->getLocale() === 'am' ? 'ማብራሪያ' : 'Description')
+                        ->label(__('Description'))
                         ->maxLength(5000)
                         ->columnSpanFull(),
                 ])
@@ -68,19 +68,19 @@ class PenaltyTypeResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->label(app()->getLocale() === 'am' ? 'ስም' : 'Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('default_duration_days')
-                    ->label(app()->getLocale() === 'am' ? 'ነባሪ ቀናት' : 'Default Days')
+                    ->label(__('Default Days'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('description')
-                    ->label(app()->getLocale() === 'am' ? 'ማብራሪያ' : 'Description')
+                    ->label(__('Description'))
                     ->limit(50)
                     ->toggleable(),
                 Tables\Columns\IconColumn::make('is_active')
                     ->boolean()
-                    ->label(app()->getLocale() === 'am' ? 'ንቁ' : 'Active'),
+                    ->label(__('Active')),
             ])
             ->defaultSort('name')
             ->actions([

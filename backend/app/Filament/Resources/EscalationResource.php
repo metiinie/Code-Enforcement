@@ -41,57 +41,55 @@ class EscalationResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $am = app()->getLocale() === 'am';
-
         return $schema->columns(1)->schema([
-            \Filament\Schemas\Components\Section::make($am ? 'የእርከን ዝርዝር' : 'Escalation Details')
+            \Filament\Schemas\Components\Section::make(__('Escalation Details'))
                 ->schema([
                     \Filament\Forms\Components\Select::make('complaint_id')
-                        ->label($am ? 'ቅሬታ' : 'Complaint')
+                        ->label(__('Complaint'))
                         ->options(fn () => Complaint::pluck('ticket_number', 'id'))
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('escalated_by')
-                        ->label($am ? 'ያሳደገው' : 'Escalated By')
+                        ->label(__('Escalated By'))
                         ->options(fn () => User::pluck('name', 'id'))
                         ->searchable()
                         ->default(auth()->id()),
 
                     \Filament\Forms\Components\Select::make('escalated_to')
-                        ->label($am ? 'የተላለፈለት' : 'Escalated To')
+                        ->label(__('Escalated To'))
                         ->options(fn () => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'supervisor', 'director']))->pluck('name', 'id'))
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('level')
-                        ->label($am ? 'የእርከን ደረጃ' : 'Escalation Level')
+                        ->label(__('Escalation Level'))
                         ->options([
-                            '1' => $am ? 'ደረጃ 1 — ቡድን መሪ' : 'Level 1 — Team Lead',
-                            '2' => $am ? 'ደረጃ 2 — ተቆጣጣሪ' : 'Level 2 — Supervisor',
-                            '3' => $am ? 'ደረጃ 3 — ዳይሬክተር' : 'Level 3 — Director',
-                            '4' => $am ? 'ደረጃ 4 — ኮሚሽነር' : 'Level 4 — Commissioner',
+                            '1' => __('Level 1 — Team Lead'),
+                            '2' => __('Level 2 — Supervisor'),
+                            '3' => __('Level 3 — Director'),
+                            '4' => __('Level 4 — Commissioner'),
                         ])
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('status')
-                        ->label($am ? 'ሁኔታ' : 'Status')
+                        ->label(__('Status'))
                         ->options([
-                            'open' => $am ? 'ክፍት' : 'Open',
-                            'in_review' => $am ? 'በግምገማ ላይ' : 'In Review',
-                            'resolved' => $am ? 'ተፈትቷል' : 'Resolved',
-                            'closed' => $am ? 'ተዘግቷል' : 'Closed',
+                            'open' => __('Open'),
+                            'in_review' => __('In Review'),
+                            'resolved' => __('Resolved'),
+                            'closed' => __('Closed'),
                         ])
                         ->default('open')
                         ->required(),
 
                     \Filament\Forms\Components\Textarea::make('reason')
-                        ->label($am ? 'ምክንያት' : 'Reason for Escalation')
+                        ->label(__('Reason for Escalation'))
                         ->required()
                         ->columnSpanFull(),
 
                     \Filament\Forms\Components\Textarea::make('notes')
-                        ->label($am ? 'ማስታወሻ' : 'Additional Notes')
+                        ->label(__('Additional Notes'))
                         ->columnSpanFull(),
                 ])->columns(1),
         ]);
@@ -99,28 +97,26 @@ class EscalationResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $am = app()->getLocale() === 'am';
-
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('complaint.ticket_number')
-                    ->label($am ? 'ቲኬት ቁ.' : 'Ticket #')
+                    ->label(__('Ticket #'))
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('escalatedBy.name')
-                    ->label($am ? 'ያሳደገው' : 'Escalated By'),
+                    ->label(__('Escalated By')),
 
                 Tables\Columns\TextColumn::make('escalatedTo.name')
-                    ->label($am ? 'የተላለፈለት' : 'Escalated To'),
+                    ->label(__('Escalated To')),
 
                 Tables\Columns\TextColumn::make('level')
-                    ->label($am ? 'ደረጃ' : 'Level')
+                    ->label(__('Level'))
                     ->badge()
-                    ->formatStateUsing(fn ($state) => ($am ? 'ደረጃ ' : 'Level ') . $state),
+                    ->formatStateUsing(fn ($state) => __('Level') . ' ' . $state),
 
                 Tables\Columns\TextColumn::make('status')
-                    ->label($am ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn ($state) => match ($state) {
                         'open' => 'danger',
@@ -131,27 +127,27 @@ class EscalationResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label($am ? 'ቀን' : 'Escalated On')
+                    ->label(__('Escalated On'))
                     ->dateTime()
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->label($am ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->options([
-                        'open' => $am ? 'ክፍት' : 'Open',
-                        'in_review' => $am ? 'በግምገማ ላይ' : 'In Review',
-                        'resolved' => $am ? 'ተፈትቷል' : 'Resolved',
-                        'closed' => $am ? 'ተዘግቷል' : 'Closed',
+                        'open' => __('Open'),
+                        'in_review' => __('In Review'),
+                        'resolved' => __('Resolved'),
+                        'closed' => __('Closed'),
                     ]),
                 SelectFilter::make('level')
-                    ->label($am ? 'ደረጃ' : 'Level')
+                    ->label(__('Level'))
                     ->options([
-                        '1' => $am ? 'ደረጃ 1' : 'Level 1',
-                        '2' => $am ? 'ደረጃ 2' : 'Level 2',
-                        '3' => $am ? 'ደረጃ 3' : 'Level 3',
-                        '4' => $am ? 'ደረጃ 4' : 'Level 4',
+                        '1' => __('Level') . ' 1',
+                        '2' => __('Level') . ' 2',
+                        '3' => __('Level') . ' 3',
+                        '4' => __('Level') . ' 4',
                     ]),
             ])
             ->actions([

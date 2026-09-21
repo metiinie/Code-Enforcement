@@ -72,22 +72,20 @@ class SmsMessageResource extends Resource
 
     public static function table(Table $table): Table
     {
-        $am = app()->getLocale() === 'am';
-
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label($am ? 'ቀን' : 'Date')
+                    ->label(__('Date'))
                     ->dateTime()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('to')
-                    ->label($am ? 'ለ' : 'To')
+                    ->label(__('To'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('template_key')
-                    ->label($am ? 'አይነት' : 'Template')
+                    ->label(__('Template'))
                     ->badge(),
                 Tables\Columns\TextColumn::make('status')
-                    ->label($am ? 'ሁኔታ' : 'Status')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'queued'    => 'gray',
@@ -97,40 +95,40 @@ class SmsMessageResource extends Resource
                         default     => 'secondary',
                     }),
                 Tables\Columns\TextColumn::make('driver')
-                    ->label($am ? 'አቅራቢ' : 'Driver')
+                    ->label(__('Driver'))
                     ->badge(),
                 Tables\Columns\TextColumn::make('violator.full_name_am')
-                    ->label($am ? 'ደንብ ተላላፊ' : 'Violator')
+                    ->label(__('Violator'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('body')
-                    ->label($am ? 'መልዕክት' : 'Message')
+                    ->label(__('Message'))
                     ->limit(60)
                     ->wrap(),
                 Tables\Columns\TextColumn::make('sent_at')
-                    ->label($am ? 'ተልኳል' : 'Sent')
+                    ->label(__('Sent'))
                     ->dateTime()
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('error')
-                    ->label($am ? 'ስህተት' : 'Error')
+                    ->label(__('Error'))
                     ->limit(40)
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
-                        'queued'    => 'Queued',
-                        'sent'      => 'Sent',
-                        'delivered' => 'Delivered',
-                        'failed'    => 'Failed',
+                        'queued'    => __('Queued'),
+                        'sent'      => __('Sent'),
+                        'delivered' => __('Delivered'),
+                        'failed'    => __('Failed'),
                     ]),
                 Tables\Filters\SelectFilter::make('template_key')
                     ->options([
-                        'penalty_receipt'    => $am ? 'ቅጣት ደረሰኝ' : 'Penalty Receipt',
-                        'warning_24h'        => $am ? 'የ24 ሰዓት ማስጠንቀቂያ' : '24h Warning',
-                        'warning_3d'         => $am ? 'የ3 ቀን ማስጠንቀቂያ' : '3-Day Warning',
-                        'payment_overdue'    => $am ? 'ክፍያ ያለፈ' : 'Overdue',
-                        'court_filed'        => $am ? 'ክስ ቀርቧል' : 'Court Filed',
-                        'compliance_thanks'  => $am ? 'ምስጋና' : 'Thanks',
+                        'penalty_receipt'    => __('Penalty Receipt'),
+                        'warning_24h'        => __('24h Warning'),
+                        'warning_3d'         => __('3-Day Warning'),
+                        'payment_overdue'    => __('Overdue'),
+                        'court_filed'        => __('Court Filed'),
+                        'compliance_thanks'  => __('Thanks'),
                     ]),
             ])
             ->defaultSort('created_at', 'desc');

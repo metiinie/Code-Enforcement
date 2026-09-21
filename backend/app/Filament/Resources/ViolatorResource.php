@@ -49,62 +49,62 @@ class ViolatorResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            Section::make(app()->getLocale() === 'am' ? 'የደንብ ተላላፊ መረጃ' : 'Violator Information')
+            Section::make(__('Violator Information'))
                 ->schema([
                     Forms\Components\Select::make('type')
-                        ->label(app()->getLocale() === 'am' ? 'አይነት' : 'Type')
+                        ->label(__('Type'))
                         ->options([
-                            'individual' => app()->getLocale() === 'am' ? 'ግለሰብ' : 'Individual',
-                            'organization' => app()->getLocale() === 'am' ? 'ድርጅት' : 'Organization',
+                            'individual' => __('Individual'),
+                            'organization' => __('Organization'),
                         ])
                         ->default('individual')
                         ->required()
                         ->live(),
                     Forms\Components\TextInput::make('full_name_am')
-                        ->label(app()->getLocale() === 'am' ? 'ሙሉ ስም (አማርኛ)' : 'Full Name (Amharic)')
+                        ->label(__('Full Name (Amharic)'))
                         ->required()
                         ->maxLength(255),
                     Forms\Components\TextInput::make('full_name_en')
-                        ->label(app()->getLocale() === 'am' ? 'ሙሉ ስም (እንግሊዝኛ)' : 'Full Name (English)')
+                        ->label(__('Full Name (English)'))
                         ->maxLength(255),
                     Forms\Components\TextInput::make('phone')
-                        ->label(app()->getLocale() === 'am' ? 'ስልክ ቁጥር' : 'Phone')
+                        ->label(__('Phone'))
                         ->tel()
                         ->maxLength(20),
                     Forms\Components\TextInput::make('id_number')
-                        ->label(app()->getLocale() === 'am' ? 'መታወቂያ ቁጥር' : 'ID Number')
+                        ->label(__('ID Number'))
                         ->maxLength(50),
                 ])
                 ->columns(2),
 
-            Section::make(app()->getLocale() === 'am' ? 'አድራሻ' : 'Address')
+            Section::make(__('Address'))
                 ->schema([
                     Forms\Components\Select::make('sub_city_id')
-                        ->label(app()->getLocale() === 'am' ? 'ክፍለ ከተማ' : 'Sub City')
+                        ->label(__('Sub-City'))
                         ->options(fn () => SubCity::pluck('name_am', 'id'))
                         ->searchable()
                         ->live()
                         ->afterStateUpdated(fn (Set $set) => $set('woreda_id', null)),
                     Forms\Components\Select::make('woreda_id')
-                        ->label(app()->getLocale() === 'am' ? 'ወረዳ' : 'Woreda')
+                        ->label(__('Woreda'))
                         ->options(fn (Get $get) => $get('sub_city_id')
                             ? Woreda::where('sub_city_id', $get('sub_city_id'))->pluck('name_am', 'id')
                             : []
                         )
                         ->searchable(),
                     Forms\Components\TextInput::make('specific_location')
-                        ->label(app()->getLocale() === 'am' ? 'ልዩ ቦታ' : 'Specific Location')
+                        ->label(__('Specific Location'))
                         ->maxLength(255),
                     Forms\Components\TextInput::make('house_number')
-                        ->label(app()->getLocale() === 'am' ? 'ቤት ቁጥር' : 'House Number')
+                        ->label(__('House Number'))
                         ->maxLength(50),
                 ])
                 ->columns(2),
 
-            Section::make(app()->getLocale() === 'am' ? 'ተጨማሪ' : 'Additional')
+            Section::make(__('Additional'))
                 ->schema([
                     Forms\Components\Textarea::make('notes')
-                        ->label(app()->getLocale() === 'am' ? 'ማስታወሻ' : 'Notes')
+                        ->label(__('Notes'))
                         ->maxLength(5000)
                         ->columnSpanFull(),
                 ])
@@ -117,15 +117,15 @@ class ViolatorResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('full_name_am')
-                    ->label(app()->getLocale() === 'am' ? 'ስም' : 'Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('type')
-                    ->label(app()->getLocale() === 'am' ? 'አይነት' : 'Type')
+                    ->label(__('Type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'individual' => app()->getLocale() === 'am' ? 'ግለሰብ' : 'Individual',
-                        'organization' => app()->getLocale() === 'am' ? 'ድርጅት' : 'Organization',
+                        'individual' => __('Individual'),
+                        'organization' => __('Organization'),
                         default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -134,16 +134,16 @@ class ViolatorResource extends Resource
                         default => 'secondary',
                     }),
                 Tables\Columns\TextColumn::make('phone')
-                    ->label(app()->getLocale() === 'am' ? 'ስልክ' : 'Phone')
+                    ->label(__('Phone'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('subCity.name_am')
-                    ->label(app()->getLocale() === 'am' ? 'ክፍለ ከተማ' : 'Sub City')
+                    ->label(__('Sub-City'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('woreda.name_am')
-                    ->label(app()->getLocale() === 'am' ? 'ወረዳ' : 'Woreda')
+                    ->label(__('Woreda'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('violation_records_count')
-                    ->label(app()->getLocale() === 'am' ? 'ጥሰቶች' : 'Violations')
+                    ->label(__('Violations'))
                     ->counts('violationRecords')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
@@ -155,11 +155,11 @@ class ViolatorResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('type')
                     ->options([
-                        'individual' => app()->getLocale() === 'am' ? 'ግለሰብ' : 'Individual',
-                        'organization' => app()->getLocale() === 'am' ? 'ድርጅት' : 'Organization',
+                        'individual' => __('Individual'),
+                        'organization' => __('Organization'),
                     ]),
                 Tables\Filters\SelectFilter::make('sub_city_id')
-                    ->label(app()->getLocale() === 'am' ? 'ክፍለ ከተማ' : 'Sub City')
+                    ->label(__('Sub-City'))
                     ->options(fn () => SubCity::pluck('name_am', 'id')),
             ])
             ->actions([

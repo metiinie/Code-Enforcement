@@ -39,6 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ->broadcasting(false)
             // Avoids indexing every searchable resource on each request (major CPU win)
             ->globalSearch(false)
+            // Notification bell icon in top bar with database-backed notifications
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             // Client-side navigations with instant hover prefetching
             ->spa(condition: true, hasPrefetching: true)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
