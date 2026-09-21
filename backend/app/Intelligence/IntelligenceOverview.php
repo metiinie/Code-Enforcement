@@ -1,9 +1,9 @@
 <?php
+
 namespace App\Intelligence;
 
 use App\Models\AwarenessEngagement;
-use App\Models\Woreda;
-use App\Models\User;
+use App\Models\VolunteerTip;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,10 @@ class IntelligenceOverview extends BaseWidget
     // Polling every 30 seconds for real-time sync
     protected ?string $pollingInterval = '30s';
 
-    public static function canView(): bool { return true; }
+    public static function canView(): bool
+    {
+        return true;
+    }
 
     protected function getStats(): array
     {
@@ -36,11 +39,9 @@ class IntelligenceOverview extends BaseWidget
             $base->where('created_by', $user->id);
         }
 
-        // Standardized reach formula
-        $reachExpr = DB::raw("SUM(COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0))");
-
+        // Standardized reach formula (including 1 for house_to_house visits)
         $totalReach = (clone $base)->selectRaw(
-            "SUM(COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) as total"
+            "SUM(CASE WHEN engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) END) as total"
         )->value('total') ?? 0;
 
         $totalEngagements = (clone $base)->count();
@@ -50,6 +51,13 @@ class IntelligenceOverview extends BaseWidget
             ->when($user->hasRole('admin'), fn($q) => $q->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user)))
             ->when($user->hasRole('woreda_coordinator'), fn($q) => $q->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user)))
             ->when($user->hasAnyRole(['field_officer', 'paramilitary']), fn($q) => $q->where('created_by', $user->id))
+            ->count();
+
+        // Volunteer Tips
+        $tipsCount = VolunteerTip::query()
+            ->when($user->hasRole('admin'), fn($q) => $q->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user)))
+            ->when($user->hasRole('woreda_coordinator'), fn($q) => $q->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user)))
+            ->when($user->hasAnyRole(['field_officer', 'paramilitary']), fn($q) => $q->where('received_by', $user->id))
             ->count();
 
         // --- Role-specific stats ---
@@ -73,7 +81,13 @@ class IntelligenceOverview extends BaseWidget
                 ->color($pendingCount > 0 ? 'warning' : 'gray')
                 ->description(__('Awaiting review'));
 
-            // 4. Active Sub-Cities (with at least one engagement)
+            // 4. Volunteer tips from awareness
+            $stats[] = Stat::make(__('Volunteer Tips (Tikoma)'), number_format($tipsCount))
+                ->icon('heroicon-m-light-bulb')
+                ->color('warning')
+                ->description(__('Community policing tips'));
+
+            // 5. Active Sub-Cities (with at least one engagement)
             $activeSubCities = AwarenessEngagement::where('status', 'approved')
                 ->distinct('sub_city_id')
                 ->count('sub_city_id');
@@ -99,9 +113,15 @@ class IntelligenceOverview extends BaseWidget
             $stats[] = Stat::make(__('Pending Approvals'), number_format($pendingCount))
                 ->icon('heroicon-m-clock')
                 ->color($pendingCount > 0 ? 'warning' : 'gray')
-                ->description($user->hasRole('admin') ? __('Awaiting your review') : __('Awaiting review'));
+                ->description(__('Awaiting your review'));
 
-            // 4. Active Woredas in your sub-city
+            // 4. Volunteer tips
+            $stats[] = Stat::make(__('Volunteer Tips (Tikoma)'), number_format($tipsCount))
+                ->icon('heroicon-m-light-bulb')
+                ->color('warning')
+                ->description(__('In your sub-city'));
+
+            // 5. Active Woredas in your sub-city
             $activeWoredas = AwarenessEngagement::where('status', 'approved')
                 ->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user))
                 ->distinct('woreda_id')
@@ -129,7 +149,13 @@ class IntelligenceOverview extends BaseWidget
                 ->color($pendingCount > 0 ? 'warning' : 'gray')
                 ->description(__('Submitted, not yet approved'));
 
-            // 4. Officers active in this woreda
+            // 4. Volunteer tips
+            $stats[] = Stat::make(__('Volunteer Tips (Tikoma)'), number_format($tipsCount))
+                ->icon('heroicon-m-light-bulb')
+                ->color('warning')
+                ->description(__('Tips in this Woreda'));
+
+            // 5. Officers active in this woreda
             $activeOfficers = AwarenessEngagement::where('status', 'approved')
                 ->where('woreda_id', $user->woreda_id)
                 ->distinct('created_by')
@@ -158,7 +184,13 @@ class IntelligenceOverview extends BaseWidget
                 ->color($pendingCount > 0 ? 'warning' : 'gray')
                 ->description(__('Submitted, awaiting approval'));
 
-            // 4. My session this month
+            // 4. My volunteer tips
+            $stats[] = Stat::make(__('Volunteer Tips Logged'), number_format($tipsCount))
+                ->icon('heroicon-m-light-bulb')
+                ->color('warning')
+                ->description(__('Tips submitted by you'));
+
+            // 5. My sessions this month
             $thisMonth = AwarenessEngagement::where('created_by', $user->id)
                 ->whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)

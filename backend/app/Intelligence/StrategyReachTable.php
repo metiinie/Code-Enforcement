@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Intelligence;
 
 use App\Models\AwarenessEngagement;
@@ -9,23 +10,30 @@ use Illuminate\Support\Facades\DB;
 
 class StrategyReachTable extends BaseWidget
 {
-    protected static ?string $heading = "Strategy Reach Analysis";
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
     protected ?string $pollingInterval = '30s';
 
-    public static function canView(): bool { return true; }
+    public static function canView(): bool
+    {
+        return true;
+    }
+
+    protected function getTableHeading(): ?string
+    {
+        return __('Strategy Reach Analysis');
+    }
 
     public function table(Table $table): Table
     {
         $user = auth()->user();
 
-        // Build the raw subquery (DB::table avoids Eloquent SoftDelete scope on outer query)
+        // Build the raw subquery
         $sub = DB::table('awareness_engagements')
             ->where('status', 'approved')
             ->whereNull('deleted_at')
             ->select([
                 'engagement_type',
-                DB::raw("SUM(COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) as total_reach"),
+                DB::raw("SUM(CASE WHEN engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) END) as total_reach"),
                 DB::raw("COUNT(*) as session_count"),
                 DB::raw("MAX(id) as id"),
             ])
@@ -40,9 +48,6 @@ class StrategyReachTable extends BaseWidget
             $sub->where('created_by', $user->id);
         }
 
-        // Wrap in outer Eloquent query aliased as 'awareness_engagements'
-        // so Filament's secondary ORDER BY awareness_engagements.id resolves to
-        // the already-aggregated MAX(id) column — satisfying MySQL strict ONLY_FULL_GROUP_BY
         $query = AwarenessEngagement::withoutGlobalScopes()
             ->fromSub($sub, 'awareness_engagements');
 
@@ -50,12 +55,12 @@ class StrategyReachTable extends BaseWidget
             ->query($query)
             ->columns([
                 Tables\Columns\TextColumn::make('engagement_type')
-                    ->label('Strategy')
+                    ->label(__('Strategy'))
                     ->badge()
                     ->formatStateUsing(fn ($state) => match($state) {
-                        'coffee_ceremony' => 'Coffee Ceremony',
-                        'house_to_house'  => 'House to House',
-                        'organization'    => 'Organization',
+                        'coffee_ceremony' => __('Coffee Ceremony'),
+                        'house_to_house'  => __('House to House'),
+                        'organization'    => __('Organization'),
                         default           => ucfirst(str_replace('_', ' ', $state ?? '')),
                     })
                     ->color(fn ($state) => match($state) {
@@ -66,15 +71,22 @@ class StrategyReachTable extends BaseWidget
                     }),
 
                 Tables\Columns\TextColumn::make('session_count')
-                    ->label('Sessions')
+                    ->label(__('Sessions'))
                     ->numeric()
                     ->alignCenter(),
 
                 Tables\Columns\TextColumn::make('total_reach')
-                    ->label('Citizens Reached')
+                    ->label(__('Citizens Reached'))
                     ->numeric()
                     ->alignRight()
                     ->weight(\Filament\Support\Enums\FontWeight::Bold),
+
+                Tables\Columns\TextColumn::make('avg_reach')
+                    ->label(__('Avg. Reach/Session'))
+                    ->state(fn ($record) => $record->session_count > 0 ? round($record->total_reach / $record->session_count, 1) : 0)
+                    ->numeric()
+                    ->alignRight()
+                    ->color('gray'),
 
                 Tables\Columns\TextColumn::make('id')->hidden(),
             ])

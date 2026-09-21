@@ -1,9 +1,10 @@
 <?php
+
 namespace App\Intelligence;
 
 use App\Models\AwarenessEngagement;
+use App\Models\SubCity;
 use App\Models\Woreda;
-use App\Models\User;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -11,19 +12,30 @@ use Illuminate\Support\Facades\DB;
 
 class AdministrativePerformanceTable extends BaseWidget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 4;
     protected ?string $pollingInterval = '30s';
 
-    public static function canView(): bool { return true; }
+    public static function canView(): bool
+    {
+        return true;
+    }
 
     protected function getTableHeading(): string
     {
         $user = auth()->user();
-        if ($user->hasRole('super_admin'))        return 'Administrative Performance by Sub-City';
-        if ($user->hasRole('admin')) return 'Administrative Performance by Woreda';
-        if ($user->hasRole('woreda_coordinator'))  return 'Block & Officer Performance (My Woreda)';
-        if ($user->hasAnyRole(['field_officer', 'paramilitary']))         return 'My Latest Engagements';
-        return 'Administrative Performance';
+        if ($user->hasRole('super_admin')) {
+            return __('Administrative Performance by Sub-City');
+        }
+        if ($user->hasRole('admin')) {
+            return __('Administrative Performance by Woreda');
+        }
+        if ($user->hasRole('woreda_coordinator')) {
+            return __('Block & Officer Performance (My Woreda)');
+        }
+        if ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
+            return __('My Latest Engagements');
+        }
+        return __('Administrative Performance');
     }
 
     public function table(Table $table): Table
@@ -34,48 +46,48 @@ class AdministrativePerformanceTable extends BaseWidget
         // SUPER ADMIN: Sub-City level breakdown
         // ============================================================
         if ($user->hasRole('super_admin')) {
-            $baseQuery = \App\Models\SubCity::query();
+            $baseQuery = SubCity::query();
 
             return $table
                 ->query(
                     $baseQuery->select(
-                            'sub_cities.id',
-                            'sub_cities.name_am',
-                            'sub_cities.name_en',
-                            DB::raw("COALESCE((
-                                SELECT SUM(COALESCE(ae.headcount,0) + COALESCE(ae.org_headcount_male,0) + COALESCE(ae.org_headcount_female,0))
-                                FROM awareness_engagements ae
-                                WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
-                            ), 0) as total_reach"),
-                            DB::raw("COALESCE((
-                                SELECT COUNT(*)
-                                FROM awareness_engagements ae
-                                WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
-                            ), 0) as session_count"),
-                            DB::raw("COALESCE((
-                                SELECT COUNT(*)
-                                FROM awareness_engagements ae
-                                WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'submitted' AND ae.deleted_at IS NULL
-                            ), 0) as pending_count")
-                        )
+                        'sub_cities.id',
+                        'sub_cities.name_am',
+                        'sub_cities.name_en',
+                        DB::raw("COALESCE((
+                            SELECT SUM(CASE WHEN ae.engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(ae.headcount,0) + COALESCE(ae.org_headcount_male,0) + COALESCE(ae.org_headcount_female,0)) END)
+                            FROM awareness_engagements ae
+                            WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
+                        ), 0) as total_reach"),
+                        DB::raw("COALESCE((
+                            SELECT COUNT(*)
+                            FROM awareness_engagements ae
+                            WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
+                        ), 0) as session_count"),
+                        DB::raw("COALESCE((
+                            SELECT COUNT(*)
+                            FROM awareness_engagements ae
+                            WHERE ae.sub_city_id = sub_cities.id AND ae.status = 'submitted' AND ae.deleted_at IS NULL
+                        ), 0) as pending_count")
+                    )
                 )
                 ->columns([
                     Tables\Columns\TextColumn::make('name_am')
-                        ->label('Sub-City')
+                        ->label(__('Sub-City'))
                         ->searchable(),
                     Tables\Columns\TextColumn::make('session_count')
-                        ->label('Sessions')
+                        ->label(__('Sessions'))
                         ->numeric()
                         ->alignCenter()
                         ->sortable(),
                     Tables\Columns\TextColumn::make('pending_count')
-                        ->label('Pending')
+                        ->label(__('Pending'))
                         ->numeric()
                         ->alignCenter()
                         ->badge()
                         ->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),
                     Tables\Columns\TextColumn::make('total_reach')
-                        ->label('Citizens Reached')
+                        ->label(__('Citizens Reached'))
                         ->numeric()
                         ->alignRight()
                         ->sortable()
@@ -96,42 +108,42 @@ class AdministrativePerformanceTable extends BaseWidget
             return $table
                 ->query(
                     $baseQuery->select(
-                            'woredas.id',
-                            'woredas.name_am',
-                            DB::raw("COALESCE((
-                                SELECT SUM(COALESCE(ae.headcount,0) + COALESCE(ae.org_headcount_male,0) + COALESCE(ae.org_headcount_female,0))
-                                FROM awareness_engagements ae
-                                WHERE ae.woreda_id = woredas.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
-                            ), 0) as total_reach"),
-                            DB::raw("COALESCE((
-                                SELECT COUNT(*)
-                                FROM awareness_engagements ae
-                                WHERE ae.woreda_id = woredas.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
-                            ), 0) as session_count"),
-                            DB::raw("COALESCE((
-                                SELECT COUNT(*)
-                                FROM awareness_engagements ae
-                                WHERE ae.woreda_id = woredas.id AND ae.status = 'submitted' AND ae.deleted_at IS NULL
-                            ), 0) as pending_count")
-                        )
+                        'woredas.id',
+                        'woredas.name_am',
+                        DB::raw("COALESCE((
+                            SELECT SUM(CASE WHEN ae.engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(ae.headcount,0) + COALESCE(ae.org_headcount_male,0) + COALESCE(ae.org_headcount_female,0)) END)
+                            FROM awareness_engagements ae
+                            WHERE ae.woreda_id = woredas.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
+                        ), 0) as total_reach"),
+                        DB::raw("COALESCE((
+                            SELECT COUNT(*)
+                            FROM awareness_engagements ae
+                            WHERE ae.woreda_id = woredas.id AND ae.status = 'approved' AND ae.deleted_at IS NULL
+                        ), 0) as session_count"),
+                        DB::raw("COALESCE((
+                            SELECT COUNT(*)
+                            FROM awareness_engagements ae
+                            WHERE ae.woreda_id = woredas.id AND ae.status = 'submitted' AND ae.deleted_at IS NULL
+                        ), 0) as pending_count")
+                    )
                 )
                 ->columns([
                     Tables\Columns\TextColumn::make('name_am')
-                        ->label('Woreda')
+                        ->label(__('Woreda'))
                         ->searchable(),
                     Tables\Columns\TextColumn::make('session_count')
-                        ->label('Sessions')
+                        ->label(__('Sessions'))
                         ->numeric()
                         ->alignCenter()
                         ->sortable(),
                     Tables\Columns\TextColumn::make('pending_count')
-                        ->label('Pending')
+                        ->label(__('Pending'))
                         ->numeric()
                         ->alignCenter()
                         ->badge()
                         ->color(fn ($state) => $state > 0 ? 'warning' : 'gray'),
                     Tables\Columns\TextColumn::make('total_reach')
-                        ->label('Citizens Reached')
+                        ->label(__('Citizens Reached'))
                         ->numeric()
                         ->alignRight()
                         ->sortable()
@@ -154,7 +166,7 @@ class AdministrativePerformanceTable extends BaseWidget
                 ->select([
                     'block_number',
                     'created_by',
-                    DB::raw("SUM(COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) as total_reach"),
+                    DB::raw("SUM(CASE WHEN engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) END) as total_reach"),
                     DB::raw("COUNT(*) as session_count"),
                     DB::raw("MAX(id) as id"),
                 ])
@@ -167,19 +179,19 @@ class AdministrativePerformanceTable extends BaseWidget
                 ->query($query)
                 ->columns([
                     Tables\Columns\TextColumn::make('block_number')
-                        ->label('Block')
+                        ->label(__('Block'))
                         ->badge()
                         ->sortable(),
                     Tables\Columns\TextColumn::make('createdBy.name')
-                        ->label('Officer')
+                        ->label(__('Officer'))
                         ->searchable()
                         ->default('—'),
                     Tables\Columns\TextColumn::make('session_count')
-                        ->label('Sessions')
+                        ->label(__('Sessions'))
                         ->numeric()
                         ->alignCenter(),
                     Tables\Columns\TextColumn::make('total_reach')
-                        ->label('Citizens Reached')
+                        ->label(__('Citizens Reached'))
                         ->numeric()
                         ->alignRight()
                         ->sortable()
@@ -191,7 +203,7 @@ class AdministrativePerformanceTable extends BaseWidget
         }
 
         // ============================================================
-        // PARAMILITARY: Latest engagements (no GROUP BY — no issue)
+        // PARAMILITARY: Latest engagements
         // ============================================================
         return $table
             ->query(
@@ -205,25 +217,25 @@ class AdministrativePerformanceTable extends BaseWidget
                         'status',
                         'woreda_id',
                         'campaign_id',
-                        DB::raw("COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0) as total_reach"),
+                        DB::raw("CASE WHEN engagement_type = 'house_to_house' THEN 1 ELSE (COALESCE(headcount,0) + COALESCE(org_headcount_male,0) + COALESCE(org_headcount_female,0)) END as total_reach"),
                     ])
             )
             ->columns([
                 Tables\Columns\TextColumn::make('engagement_code')
-                    ->label('Code')
+                    ->label(__('Code'))
                     ->copyable()
                     ->fontFamily(\Filament\Support\Enums\FontFamily::Mono)
                     ->hidden(),
                 Tables\Columns\TextColumn::make('campaign.name_am')
-                    ->label('Campaign')
+                    ->label(__('Campaign'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('engagement_type')
-                    ->label('Strategy')
+                    ->label(__('Strategy'))
                     ->badge()
                     ->formatStateUsing(fn ($state) => match($state) {
-                        'coffee_ceremony' => 'Coffee Ceremony',
-                        'house_to_house'  => 'House to House',
-                        'organization'    => 'Organization',
+                        'coffee_ceremony' => __('Coffee Ceremony'),
+                        'house_to_house'  => __('House to House'),
+                        'organization'    => __('Organization'),
                         default           => ucfirst(str_replace('_', ' ', $state ?? '')),
                     })
                     ->color(fn ($state) => match($state) {
@@ -233,15 +245,21 @@ class AdministrativePerformanceTable extends BaseWidget
                         default           => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('woreda.name_am')
-                    ->label('Woreda')
+                    ->label(__('Woreda'))
                     ->default('—'),
                 Tables\Columns\TextColumn::make('session_datetime')
-                    ->label('Date')
+                    ->label(__('Date'))
                     ->dateTime('d M Y, H:i')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'approved'  => __('Approved'),
+                        'submitted' => __('Pending Review'),
+                        'rejected'  => __('Rejected'),
+                        default     => ucfirst($state ?? ''),
+                    })
                     ->color(fn ($state) => match($state) {
                         'approved'  => 'success',
                         'submitted' => 'warning',
@@ -249,7 +267,7 @@ class AdministrativePerformanceTable extends BaseWidget
                         default     => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('total_reach')
-                    ->label('Reach')
+                    ->label(__('Citizens Reached'))
                     ->numeric()
                     ->alignRight()
                     ->weight(\Filament\Support\Enums\FontWeight::Bold),
