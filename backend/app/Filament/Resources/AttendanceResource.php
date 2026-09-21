@@ -118,10 +118,10 @@ class AttendanceResource extends Resource
         $defaultEmployeeId = $employee?->id;
 
         return $schema->schema([
-            Section::make('Attendance')
+            Section::make(__('Attendance'))
                 ->schema([
                     Forms\Components\Select::make('employee_id')
-                        ->label('Employee')
+                        ->label(__('Employee'))
                         ->options(function () {
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
@@ -170,7 +170,7 @@ class AttendanceResource extends Resource
                             return (bool) ($user?->hasRole('officer') && $defaultEmployeeId);
                         }),
                     Forms\Components\Select::make('shift_assignment_id')
-                        ->label('Shift Assignment')
+                        ->label(__('Shift Assignment'))
                         ->options(fn (Get $get) => ShiftAssignment::query()
                             ->when($get('employee_id'), fn ($q, $v) => $q->where('employee_id', $v))
                             ->whereIn('status', ['scheduled', 'completed'])
@@ -199,7 +199,10 @@ class AttendanceResource extends Resource
                         ->ethiopic()
                         ->firstDayOfWeek(1)
                         ->seconds(false),
-                    Forms\Components\Textarea::make('remarks')->maxLength(1000)->columnSpanFull(),
+                    Forms\Components\Textarea::make('remarks')
+                        ->label(__('Reasons / Remarks'))
+                        ->maxLength(1000)
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
         ]);
@@ -209,8 +212,8 @@ class AttendanceResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('employee.employee_id')->label('Employee ID')->sortable()->searchable(),
-                Tables\Columns\TextColumn::make('employee.full_name_am')->label('Employee')->searchable(['first_name_am', 'last_name_am']),
+                Tables\Columns\TextColumn::make('employee.employee_id')->label(__('Employee ID'))->sortable()->searchable(),
+                Tables\Columns\TextColumn::make('employee.full_name_am')->label(__('Employee'))->searchable(['first_name_am', 'last_name_am']),
                 Tables\Columns\TextColumn::make('shiftAssignment.assigned_date')
                     ->label(__('Shift date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? '-')
@@ -219,13 +222,14 @@ class AttendanceResource extends Resource
                     ->label(__('Attendance date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? '-')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label('Shift'),
+                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label(__('Shift')),
+                Tables\Columns\TextColumn::make('shiftAssignment.block')->label(__('Block / Zone'))->placeholder('---')->toggleable(),
                 Tables\Columns\TextColumn::make('check_in')
                     ->label(__('Check in (Ethiopian date & time)'))
                     ->formatStateUsing(fn ($state) => $state ? (EthiopianDate::toEcAmharicDateAndTime($state) ?? '-') : '-')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('check_in_location')
-                    ->label('Check-in location')
+                    ->label(__('Check-in Location'))
                     ->searchable()
                     ->copyable()
                     ->url(fn (Attendance $record): ?string => static::googleMapsUrlFromLocation($record->check_in_location))
@@ -238,7 +242,7 @@ class AttendanceResource extends Resource
                     ->formatStateUsing(fn ($state) => $state ? (EthiopianDate::toEcAmharicDateAndTime($state) ?? '-') : '-')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('check_out_location')
-                    ->label('Check-out location')
+                    ->label(__('Check-out Location'))
                     ->searchable()
                     ->copyable()
                     ->url(fn (Attendance $record): ?string => static::googleMapsUrlFromLocation($record->check_out_location))
@@ -247,6 +251,17 @@ class AttendanceResource extends Resource
                     ->wrap()
                     ->placeholder('---'),
                 Tables\Columns\TextColumn::make('attendance_status')->badge()
+                    ->label(__('Attendance Status'))
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'present' => __('Present'),
+                        'absent' => __('Absent'),
+                        'late' => __('Late'),
+                        'pending' => __('Pending'),
+                        'half_day' => __('Half Day'),
+                        'overtime' => __('Overtime'),
+                        'on_leave' => __('On Leave'),
+                        default => ucfirst(str_replace('_', ' ', $state)),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'present' => 'success',
                         'absent' => 'danger',
@@ -257,7 +272,7 @@ class AttendanceResource extends Resource
                         default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('remarks')
-                    ->label('Reasons (late / early checkout / half day)')
+                    ->label(__('Reasons / Remarks'))
                     ->limit(200)
                     ->wrap()
                     ->toggleable(isToggledHiddenByDefault: false),
@@ -265,16 +280,17 @@ class AttendanceResource extends Resource
             ->defaultSort('attendance_date', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('attendance_status')
+                    ->label(__('Attendance Status'))
                     ->options([
-                        'pending' => 'Pending',
-                        'present' => 'Present',
-                        'absent' => 'Absent',
-                        'late' => 'Late',
-                        'half_day' => 'Half Day',
-                        'on_leave' => 'On Leave',
+                        'pending' => __('Pending'),
+                        'present' => __('Present'),
+                        'absent' => __('Absent'),
+                        'late' => __('Late'),
+                        'half_day' => __('Half Day'),
+                        'on_leave' => __('On Leave'),
                     ]),
                 Tables\Filters\Filter::make('more_absent_than_present')
-                    ->label('More absent than present')
+                    ->label(__('More Absent than Present'))
                     ->query(function (Builder $query): Builder {
                         return $query->whereRaw("
                             (
@@ -292,7 +308,7 @@ class AttendanceResource extends Resource
                         ");
                     }),
                 Tables\Filters\Filter::make('more_present_than_absent')
-                    ->label('More present than absent')
+                    ->label(__('More Present than Absent'))
                     ->query(function (Builder $query): Builder {
                         return $query->whereRaw("
                             (
@@ -350,7 +366,7 @@ class AttendanceResource extends Resource
             })
             ->actions([
                 Action::make('check_in')
-                    ->label('Check in')
+                    ->label(__('Check in'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(function (Attendance $record): bool {
@@ -401,7 +417,7 @@ class AttendanceResource extends Resource
 
                         if (! $assignment || ! $assignment->isWithinShift()) {
                             Notification::make()
-                                ->title('Check-in is available only during the active shift window.')
+                                ->title(__('Check-in is available only during the active shift window.'))
                                 ->danger()
                                 ->send();
 
@@ -410,7 +426,7 @@ class AttendanceResource extends Resource
 
                         if ($record->check_in) {
                             Notification::make()
-                                ->title('Already checked in.')
+                                ->title(__('Already checked in.'))
                                 ->warning()
                                 ->send();
 
@@ -422,26 +438,26 @@ class AttendanceResource extends Resource
                         $record->save();
 
                         Notification::make()
-                            ->title('Check-in recorded successfully.')
+                            ->title(__('Check-in recorded successfully.'))
                             ->success()
                             ->send();
                     }),
 
                 Action::make('check_out')
-                    ->label('Check out & go to report')
+                    ->label(__('Check out & go to report'))
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
                     ->form([
                         Forms\Components\Textarea::make('lateReason')
-                            ->label('Reason for late check-in')
+                            ->label(__('Reason for late check-in'))
                             ->rows(3)
                             ->maxLength(2000),
                         Forms\Components\Textarea::make('earlyCheckoutReason')
-                            ->label('Reason for early checkout')
+                            ->label(__('Reason for early checkout'))
                             ->rows(3)
                             ->maxLength(2000),
                         Forms\Components\Textarea::make('halfDayReason')
-                            ->label('Reason for half day')
+                            ->label(__('Reason for half day'))
                             ->rows(3)
                             ->maxLength(2000),
                     ])
@@ -490,7 +506,7 @@ class AttendanceResource extends Resource
 
                         if (! $assignment->isWithinShift()) {
                             Notification::make()
-                                ->title('Check-out is available only during the active shift window.')
+                                ->title(__('Check-out is available only during the active shift window.'))
                                 ->danger()
                                 ->send();
 
@@ -501,7 +517,7 @@ class AttendanceResource extends Resource
                         $window = $assignment->shiftWindowForInstant($now);
                         if (! $window) {
                             Notification::make()
-                                ->title('Check-out is available only during the active shift window.')
+                                ->title(__('Check-out is available only during the active shift window.'))
                                 ->danger()
                                 ->send();
 
@@ -524,7 +540,7 @@ class AttendanceResource extends Resource
 
                         if ($isLate && ! filled(trim((string) ($data['lateReason'] ?? '')))) {
                             Notification::make()
-                                ->title('Late check-in reason is required.')
+                                ->title(__('Late check-in reason is required.'))
                                 ->danger()
                                 ->send();
 
@@ -533,7 +549,7 @@ class AttendanceResource extends Resource
 
                         if ($isEarly && ! filled(trim((string) ($data['earlyCheckoutReason'] ?? '')))) {
                             Notification::make()
-                                ->title('Early checkout reason is required.')
+                                ->title(__('Early checkout reason is required.'))
                                 ->danger()
                                 ->send();
 
@@ -542,7 +558,7 @@ class AttendanceResource extends Resource
 
                         if ($isHalfDay && ! filled(trim((string) ($data['halfDayReason'] ?? '')))) {
                             Notification::make()
-                                ->title('Half day reason is required.')
+                                ->title(__('Half day reason is required.'))
                                 ->danger()
                                 ->send();
 
@@ -575,7 +591,7 @@ class AttendanceResource extends Resource
                         ]);
 
                         Notification::make()
-                            ->title('Check-out recorded. Redirecting to daily report...')
+                            ->title(__('Check-out recorded. Redirecting to daily report...'))
                             ->success()
                             ->send();
 

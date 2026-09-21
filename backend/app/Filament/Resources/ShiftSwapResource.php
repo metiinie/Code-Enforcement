@@ -6,7 +6,9 @@ use App\Models\Employee;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
 use App\Support\EthiopianDate;
+use Filament\Actions\Action;
 use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -58,16 +60,16 @@ class ShiftSwapResource extends Resource
             ->all();
 
         return $schema->schema([
-            Section::make('Swap Request')
+            Section::make(__('Swap Request'))
                 ->schema([
                     Forms\Components\Select::make('employee_from')
-                        ->label('Employee (giving shift)')
+                        ->label(__('Employee (Giving Shift)'))
                         ->options($employeeOptions)
                         ->searchable()
                         ->required()
                         ->live(),
                     Forms\Components\Select::make('employee_to')
-                        ->label('Employee (taking shift)')
+                        ->label(__('Employee (Taking Shift)'))
                         ->options($employeeOptions)
                         ->searchable()
                         ->required()
@@ -80,7 +82,7 @@ class ShiftSwapResource extends Resource
                         ])
                         ->live(),
                     Forms\Components\Select::make('shift_assignment_id')
-                        ->label('Shift Assignment')
+                        ->label(__('Shift Assignment'))
                         ->options(function (Get $get) {
                             $empFrom = $get('employee_from');
                             if (! $empFrom) {
@@ -121,19 +123,20 @@ class ShiftSwapResource extends Resource
                         ])
                         ->live(),
                     Forms\Components\Select::make('status')
+                        ->label(__('Status'))
                         ->options([
-                            'pending' => 'Pending',
-                            'approved' => 'Approved',
-                            'rejected' => 'Rejected',
+                            'pending' => __('Pending'),
+                            'approved' => __('Approved'),
+                            'rejected' => __('Rejected'),
                         ])
                         ->default('pending')
                         ->required(),
                     Forms\Components\Select::make('approved_by')
-                        ->label('Approved by')
+                        ->label(__('Approved By'))
                         ->relationship('approvedBy', 'name')
                         ->searchable()
                         ->visible(fn (Get $get) => in_array($get('status'), ['approved', 'rejected'])),
-                    Forms\Components\Textarea::make('reason')->maxLength(1000)->columnSpanFull(),
+                    Forms\Components\Textarea::make('reason')->label(__('Reason'))->maxLength(1000)->columnSpanFull(),
                 ])
                 ->columns(2),
         ]);
@@ -143,22 +146,29 @@ class ShiftSwapResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('employeeFrom.employee_id')->label('From (ID)')->sortable(),
-                Tables\Columns\TextColumn::make('employeeFrom.full_name_am')->label('From'),
-                Tables\Columns\TextColumn::make('employeeTo.employee_id')->label('To (ID)')->sortable(),
-                Tables\Columns\TextColumn::make('employeeTo.full_name_am')->label('To'),
+                Tables\Columns\TextColumn::make('employeeFrom.employee_id')->label(__('From (ID)'))->sortable(),
+                Tables\Columns\TextColumn::make('employeeFrom.full_name_am')->label(__('From')),
+                Tables\Columns\TextColumn::make('employeeTo.employee_id')->label(__('To (ID)'))->sortable(),
+                Tables\Columns\TextColumn::make('employeeTo.full_name_am')->label(__('To')),
                 Tables\Columns\TextColumn::make('shiftAssignment.assigned_date')
                     ->label(__('Shift date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? '-'),
-                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label('Shift'),
+                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label(__('Shift')),
                 Tables\Columns\TextColumn::make('status')->badge()
+                    ->label(__('Status'))
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'approved' => __('Approved'),
+                        'rejected' => __('Rejected'),
+                        default => ucfirst($state),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'approved' => 'success',
                         'rejected' => 'danger',
                         default => 'gray',
                     }),
-                Tables\Columns\TextColumn::make('approvedBy.name')->label('Approved by')->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('approvedBy.name')->label(__('Approved By'))->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(function ($query) {
@@ -177,9 +187,48 @@ class ShiftSwapResource extends Resource
                 return $query;
             })
             ->filters([
-                Tables\Filters\SelectFilter::make('status')->options(['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected']),
+                Tables\Filters\SelectFilter::make('status')->label(__('Status'))->options([
+                    'pending' => __('Pending'),
+                    'approved' => __('Approved'),
+                    'rejected' => __('Rejected'),
+                ]),
             ])
-            ->actions([]);
+            ->actions([
+                Action::make('approve')
+                    ->label(__('Approve'))
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin']) || Auth::user()?->can('approve_shift_swap')))
+                    ->action(function (ShiftSwap $record): void {
+                        $record->update([
+                            'status' => 'approved',
+                            'approved_by' => Auth::id(),
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Shift swap approved successfully.'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('reject')
+                    ->label(__('Reject'))
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin']) || Auth::user()?->can('approve_shift_swap')))
+                    ->action(function (ShiftSwap $record): void {
+                        $record->update([
+                            'status' => 'rejected',
+                            'approved_by' => Auth::id(),
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Shift swap rejected.'))
+                            ->success()
+                            ->send();
+                    }),
+            ]);
     }
 
     public static function getPages(): array

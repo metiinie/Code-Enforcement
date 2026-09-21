@@ -97,10 +97,10 @@ class LeaveRequestResource extends Resource
             ? Employee::query()->where('user_id', $user->id)->first()
             : null;
         return $schema->schema([
-            Section::make('Leave Request')
+            Section::make(__('Leave Request'))
                 ->schema([
                     Forms\Components\Select::make('employee_id')
-                        ->label('Employee')
+                        ->label(__('Employee'))
                         ->options(function () {
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
@@ -141,34 +141,34 @@ class LeaveRequestResource extends Resource
                         ->dehydrated(),
 
                     Forms\Components\Select::make('leave_type')
-                        ->label('Leave Type')
+                        ->label(__('Leave Type'))
                         ->options([
-                            'annual' => 'Annual Leave',
-                            'sick' => 'Sick Leave',
-                            'family' => 'Family Leave',
-                            'emergency' => 'Emergency Leave',
-                            'training' => 'Training Leave',
-                            'other' => 'Other',
+                            'annual' => __('Annual Leave'),
+                            'sick' => __('Sick Leave'),
+                            'family' => __('Family Leave'),
+                            'emergency' => __('Emergency Leave'),
+                            'training' => __('Training Leave'),
+                            'other' => __('Other'),
                         ])
                         ->default('annual')
                         ->required(),
 
                     Forms\Components\DatePicker::make('start_date')
-                        ->label('Start Date')
+                        ->label(__('Start Date (Ethiopian calendar)'))
                         ->ethiopic()
                         ->firstDayOfWeek(1)
                         ->closeOnDateSelection()
                         ->required(),
 
                     Forms\Components\DatePicker::make('end_date')
-                        ->label('End Date')
+                        ->label(__('End Date (Ethiopian calendar)'))
                         ->ethiopic()
                         ->firstDayOfWeek(1)
                         ->closeOnDateSelection()
                         ->required(),
 
                     Forms\Components\Textarea::make('reason')
-                        ->label('Reason')
+                        ->label(__('Reason'))
                         ->rows(4)
                         ->maxLength(3000)
                         ->required()
@@ -176,14 +176,15 @@ class LeaveRequestResource extends Resource
                 ])
                 ->columns(2),
 
-            Section::make('Supervisor Review')
+            Section::make(__('Supervisor Review'))
                 ->schema([
                     Forms\Components\Select::make('status')
+                        ->label(__('Status'))
                         ->options([
-                            LeaveRequest::STATUS_PENDING => 'Pending',
-                            LeaveRequest::STATUS_APPROVED => 'Approved',
-                            LeaveRequest::STATUS_REJECTED => 'Rejected',
-                            LeaveRequest::STATUS_CANCELLED => 'Cancelled',
+                            LeaveRequest::STATUS_PENDING => __('Pending'),
+                            LeaveRequest::STATUS_APPROVED => __('Approved'),
+                            LeaveRequest::STATUS_REJECTED => __('Rejected'),
+                            LeaveRequest::STATUS_CANCELLED => __('Cancelled'),
                         ])
                         ->default(LeaveRequest::STATUS_PENDING)
                         ->required()
@@ -191,7 +192,7 @@ class LeaveRequestResource extends Resource
                         ->dehydrated(),
 
                     Forms\Components\Textarea::make('review_note')
-                        ->label('Review Answer')
+                        ->label(__('Review Answer'))
                         ->rows(3)
                         ->maxLength(3000)
                         ->disabled(fn (): bool => static::isSelfServiceUser(Auth::user()))
