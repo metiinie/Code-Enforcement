@@ -92,10 +92,10 @@ class ShiftReportResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            Section::make('Daily Shift Report')
+            Section::make(__('Daily Shift Report (የውሎ ሪፖርት)'))
                 ->schema([
                     Forms\Components\Select::make('employee_id')
-                        ->label('Employee')
+                        ->label(__('Employee'))
                         ->options(function () {
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
@@ -136,7 +136,7 @@ class ShiftReportResource extends Resource
                         ->required()
                         ->live(),
                     Forms\Components\Select::make('shift_assignment_id')
-                        ->label('Shift Assignment')
+                        ->label(__('Shift Assignment'))
                         ->options(function (Get $get) {
                             $employeeId = $get('employee_id');
                             if (! $employeeId) {
@@ -155,16 +155,18 @@ class ShiftReportResource extends Resource
                         ->required()
                         ->live(),
                     Forms\Components\Textarea::make('report_text')
-                        ->label('Report')
+                        ->label(__('Daily Report Summary (የውሎ ሪፖርት)'))
                         ->required()
                         ->minLength(10)
                         ->maxLength(10000)
                         ->columnSpanFull(),
                     Forms\Components\TextInput::make('incident_count')
+                        ->label(__('Incident Count'))
                         ->numeric()
                         ->minValue(0)
                         ->default(0),
                     Forms\Components\TextInput::make('penalty_count')
+                        ->label(__('Penalty Count'))
                         ->numeric()
                         ->minValue(0)
                         ->default(0),
@@ -184,30 +186,30 @@ class ShiftReportResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('employee.employee_id')->label('Employee ID')->sortable()->searchable(),
-                Tables\Columns\TextColumn::make('employee.full_name_am')->label('Employee')->searchable(['first_name_am', 'last_name_am']),
+                Tables\Columns\TextColumn::make('employee.employee_id')->label(__('Employee ID'))->sortable()->searchable(),
+                Tables\Columns\TextColumn::make('employee.full_name_am')->label(__('Employee'))->searchable(['first_name_am', 'last_name_am']),
                 Tables\Columns\TextColumn::make('shiftAssignment.assigned_date')
                     ->label(__('Shift date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? '-')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label('Shift'),
+                Tables\Columns\TextColumn::make('shiftAssignment.shift.name')->label(__('Shift')),
                 Tables\Columns\TextColumn::make('shiftAssignment.specific_place')
-                    ->label('Specific place (ልዩ ቦታ)')
+                    ->label(__('Specific place (ልዩ ቦታ)'))
                     ->placeholder('---')
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('shiftAssignment.description')
-                    ->label('Description (ተግባር)')
+                    ->label(__('Description (ተግባር)'))
                     ->limit(50)
                     ->wrap()
                     ->placeholder('---')
                     ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('incident_count')->sortable(),
-                Tables\Columns\TextColumn::make('penalty_count')->sortable(),
+                Tables\Columns\TextColumn::make('incident_count')->label(__('Incident Count'))->sortable(),
+                Tables\Columns\TextColumn::make('penalty_count')->label(__('Penalty Count'))->sortable(),
                 Tables\Columns\TextColumn::make('submitted_at')
                     ->label(__('Submitted (Ethiopian date & time)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcAmharicDateAndTime($state) ?? '-')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('report_text')->limit(50)->wrap()->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('report_text')->label(__('Report Summary'))->limit(50)->wrap()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('submitted_at', 'desc')
             ->paginated([5, 10, 25, 50])
@@ -245,8 +247,30 @@ class ShiftReportResource extends Resource
 
                 return $query;
             })
-            ->filters([])
-            ->actions([]);
+            ->filters([
+                Tables\Filters\SelectFilter::make('employee_id')
+                    ->label(__('Employee'))
+                    ->relationship('employee', 'first_name_am')
+                    ->searchable()
+                    ->preload(),
+                Tables\Filters\SelectFilter::make('shift')
+                    ->label(__('Shift'))
+                    ->relationship('shiftAssignment.shift', 'name'),
+                Tables\Filters\Filter::make('submitted_at')
+                    ->form([
+                        Forms\Components\DatePicker::make('from')->label(__('From Date'))->ethiopic(),
+                        Forms\Components\DatePicker::make('until')->label(__('Until Date'))->ethiopic(),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['from'], fn (Builder $query, $date): Builder => $query->whereDate('submitted_at', '>=', $date))
+                            ->when($data['until'], fn (Builder $query, $date): Builder => $query->whereDate('submitted_at', '<=', $date));
+                    }),
+            ])
+            ->actions([
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\EditAction::make(),
+            ]);
     }
 
     public static function getPages(): array

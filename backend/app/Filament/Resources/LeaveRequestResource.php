@@ -291,25 +291,41 @@ class LeaveRequestResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('employee.employee_id')
-                    ->label('Paramilitary ID')
+                    ->label(__('Paramilitary ID'))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('employee.full_name_am')
-                    ->label('Employee')
+                    ->label(__('Employee'))
                     ->searchable(['first_name_am', 'last_name_am']),
                 Tables\Columns\TextColumn::make('leave_type')
-                    ->label('Type')
-                    ->badge(),
+                    ->label(__('Leave Type'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'annual' => __('Annual Leave'),
+                        'sick' => __('Sick Leave'),
+                        'family' => __('Family Leave'),
+                        'emergency' => __('Emergency Leave'),
+                        'training' => __('Training Leave'),
+                        'other' => __('Other'),
+                        default => ucfirst($state),
+                    }),
                 Tables\Columns\TextColumn::make('start_date')
-                    ->label('Start Date')
+                    ->label(__('Start Date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? $state)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('end_date')
-                    ->label('End Date')
+                    ->label(__('End Date (Ethiopian)'))
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? $state)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        LeaveRequest::STATUS_APPROVED => __('Approved'),
+                        LeaveRequest::STATUS_REJECTED => __('Rejected'),
+                        LeaveRequest::STATUS_CANCELLED => __('Cancelled'),
+                        default => __('Pending'),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         LeaveRequest::STATUS_APPROVED => 'success',
                         LeaveRequest::STATUS_REJECTED => 'danger',
@@ -317,32 +333,33 @@ class LeaveRequestResource extends Resource
                         default => 'warning',
                     }),
                 Tables\Columns\TextColumn::make('reviewer.name')
-                    ->label('Reviewed By')
+                    ->label(__('Reviewed By'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('review_note')
-                    ->label('Answer')
+                    ->label(__('Review Answer'))
                     ->limit(80)
                     ->wrap(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
+                    ->label(__('Status'))
                     ->options([
-                        LeaveRequest::STATUS_PENDING => 'Pending',
-                        LeaveRequest::STATUS_APPROVED => 'Approved',
-                        LeaveRequest::STATUS_REJECTED => 'Rejected',
-                        LeaveRequest::STATUS_CANCELLED => 'Cancelled',
+                        LeaveRequest::STATUS_PENDING => __('Pending'),
+                        LeaveRequest::STATUS_APPROVED => __('Approved'),
+                        LeaveRequest::STATUS_REJECTED => __('Rejected'),
+                        LeaveRequest::STATUS_CANCELLED => __('Cancelled'),
                     ]),
             ])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve')
+                    ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
                     ->form([
                         Forms\Components\Textarea::make('review_note')
-                            ->label('Answer')
+                            ->label(__('Review Answer'))
                             ->rows(3)
                             ->maxLength(3000),
                     ])
@@ -355,16 +372,16 @@ class LeaveRequestResource extends Resource
                             'review_note' => $data['review_note'] ?? $record->review_note,
                         ]);
 
-                        Notification::make()->title('Leave request approved.')->success()->send();
+                        Notification::make()->title(__('Leave request approved.'))->success()->send();
                     }),
 
                 Action::make('reject')
-                    ->label('Reject')
+                    ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->form([
                         Forms\Components\Textarea::make('review_note')
-                            ->label('Reason / Answer')
+                            ->label(__('Reason / Answer'))
                             ->rows(3)
                             ->required()
                             ->maxLength(3000),
@@ -378,7 +395,7 @@ class LeaveRequestResource extends Resource
                             'review_note' => $data['review_note'],
                         ]);
 
-                        Notification::make()->title('Leave request rejected.')->success()->send();
+                        Notification::make()->title(__('Leave request rejected.'))->success()->send();
                     }),
 
                 EditAction::make(),
