@@ -336,10 +336,10 @@ class ShiftAssignmentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            Section::make('Assignment')
+            Section::make(__('Assignment'))
                 ->schema([
                     Forms\Components\Select::make('employee_id')
-                        ->label('Employee')
+                        ->label(__('Employee'))
                         ->options(function () {
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
@@ -382,7 +382,7 @@ class ShiftAssignmentResource extends Resource
                         ->required()
                         ->live(),
                     Forms\Components\Select::make('shift_id')
-                        ->label('Shift')
+                        ->label(__('Shift'))
                         ->relationship('shift', 'name')
                         ->options(
                             Shift::query()
@@ -393,7 +393,7 @@ class ShiftAssignmentResource extends Resource
                         )
                         ->required(),
                     Forms\Components\TextInput::make('block')
-                        ->label('Block')
+                        ->label(__('Block / Zone'))
                         ->required()
                         ->maxLength(120)
                         ->afterStateHydrated(function ($state, callable $set, ?ShiftAssignment $record): void {
@@ -432,13 +432,13 @@ class ShiftAssignmentResource extends Resource
                             return (bool) ($record && static::isBlockBlocked($record));
                         }),
                     Forms\Components\Textarea::make('description')
-                        ->label('Description (ተግባር)')
+                        ->label(__('Duty Description'))
                         ->rows(3)
                         ->required()
                         ->maxLength(5000)
                         ->columnSpanFull(),
                     Forms\Components\TextInput::make('specific_place')
-                        ->label('Specific place (ልዩ ቦታ)')
+                        ->label(__('Specific Place'))
                         ->required()
                         ->maxLength(255),
                     // Ethiopic calendar UI only (agelgil/filament-ethiopic-calendar). ISO Gregorian is stored only for DB + end_date math.
@@ -516,10 +516,10 @@ class ShiftAssignmentResource extends Resource
                     Forms\Components\Hidden::make('end_date')->required(),
                     Forms\Components\Select::make('status')
                         ->options([
-                            'scheduled' => 'Scheduled',
-                            'completed' => 'Completed',
-                            'cancelled' => 'Cancelled',
-                            'no_show' => 'No Show',
+                            'scheduled' => __('Scheduled'),
+                            'completed' => __('Completed'),
+                            'cancelled' => __('Cancelled'),
+                            'no_show' => __('No Show'),
                         ])
                         ->default('scheduled')
                         ->required(),
@@ -532,11 +532,11 @@ class ShiftAssignmentResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('employee.employee_id')->label('Employee ID')->searchable()->placeholder('---'),
-                Tables\Columns\TextColumn::make('employee.full_name_am')->label('Employee')->searchable(['first_name_am', 'last_name_am'])->placeholder('---'),
-                Tables\Columns\TextColumn::make('shift.name')->sortable()->placeholder('---'),
+                Tables\Columns\TextColumn::make('employee.employee_id')->label(__('Employee ID'))->searchable()->placeholder('---'),
+                Tables\Columns\TextColumn::make('employee.full_name_am')->label(__('Employee'))->searchable(['first_name_am', 'last_name_am'])->placeholder('---'),
+                Tables\Columns\TextColumn::make('shift.name')->label(__('Shift'))->sortable()->placeholder('---'),
                 Tables\Columns\TextColumn::make('block')
-                    ->label('Block')
+                    ->label(__('Block / Zone'))
                     ->searchable()
                     ->sortable()
                     ->placeholder('---')
@@ -548,12 +548,12 @@ class ShiftAssignmentResource extends Resource
                         return (string) ($state ?? '---');
                     }),
                 Tables\Columns\TextColumn::make('specific_place')
-                    ->label('Specific place (ልዩ ቦታ)')
+                    ->label(__('Specific Place'))
                     ->searchable()
                     ->sortable()
                     ->placeholder('---'),
                 Tables\Columns\TextColumn::make('description')
-                    ->label('Description (ተግባር)')
+                    ->label(__('Duty Description'))
                     ->limit(40)
                     ->wrap()
                     ->toggleable(isToggledHiddenByDefault: true)
@@ -567,6 +567,15 @@ class ShiftAssignmentResource extends Resource
                     ->formatStateUsing(fn ($state) => EthiopianDate::toEcYmdAmharic($state) ?? '-')
                     ->sortable()->placeholder('---'),
                 Tables\Columns\TextColumn::make('status')->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'assigned' => __('Assigned'),
+                        'unassigned' => __('Unassigned'),
+                        'scheduled' => __('Scheduled'),
+                        'completed' => __('Completed'),
+                        'cancelled' => __('Cancelled'),
+                        'no_show' => __('No Show'),
+                        default => ucfirst(str_replace('_', ' ', $state)),
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'assigned' => 'success',
                         'unassigned' => 'warning',
@@ -577,7 +586,7 @@ class ShiftAssignmentResource extends Resource
                         default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('today_attendance_status')
-                    ->label("Today's attendance")
+                    ->label(__("Today's Attendance"))
                     ->state(function (ShiftAssignment $record): ?string {
                         if (($record->status ?? null) === 'unassigned' || (int) $record->id <= 0) {
                             return null;
@@ -593,12 +602,12 @@ class ShiftAssignmentResource extends Resource
                         }
 
                         return match ($state) {
-                            Attendance::STATUS_PENDING => 'Pending',
-                            Attendance::STATUS_PRESENT => 'Present',
-                            Attendance::STATUS_ABSENT => 'Absent',
-                            Attendance::STATUS_LATE => 'Late',
-                            Attendance::STATUS_HALF_DAY => 'Half day',
-                            Attendance::STATUS_OVERTIME => 'Overtime',
+                            Attendance::STATUS_PENDING => __('Pending'),
+                            Attendance::STATUS_PRESENT => __('Present'),
+                            Attendance::STATUS_ABSENT => __('Absent'),
+                            Attendance::STATUS_LATE => __('Late'),
+                            Attendance::STATUS_HALF_DAY => __('Half Day'),
+                            Attendance::STATUS_OVERTIME => __('Overtime'),
                             default => ucfirst(str_replace('_', ' ', $state)),
                         };
                     })
@@ -625,7 +634,7 @@ class ShiftAssignmentResource extends Resource
                     ->sortable(false)
                     ->placeholder('-'),
                 Tables\Columns\TextColumn::make('today_check_in_location')
-                    ->label('Today check-in location')
+                    ->label(__('Today Check-in Location'))
                     ->state(fn (ShiftAssignment $record): ?string => $record->todayAttendance?->check_in_location)
                     ->copyable()
                     ->url(fn (ShiftAssignment $record): ?string => static::googleMapsUrlFromLocation($record->todayAttendance?->check_in_location))
@@ -641,7 +650,7 @@ class ShiftAssignmentResource extends Resource
                     ->sortable(false)
                     ->placeholder('-'),
                 Tables\Columns\TextColumn::make('today_check_out_location')
-                    ->label('Today check-out location')
+                    ->label(__('Today Check-out Location'))
                     ->state(fn (ShiftAssignment $record): ?string => $record->todayAttendance?->check_out_location)
                     ->copyable()
                     ->url(fn (ShiftAssignment $record): ?string => static::googleMapsUrlFromLocation($record->todayAttendance?->check_out_location))
@@ -650,7 +659,7 @@ class ShiftAssignmentResource extends Resource
                     ->wrap()
                     ->toggleable()
                     ->placeholder('---'),
-                Tables\Columns\TextColumn::make('assignedBy.name')->label('Assigned by')->toggleable(isToggledHiddenByDefault: true)->placeholder('---'),
+                Tables\Columns\TextColumn::make('assignedBy.name')->label(__('Assigned By'))->toggleable(isToggledHiddenByDefault: true)->placeholder('---'),
             ])
             ->defaultSort('employee_id')
             ->recordUrl(function (ShiftAssignment $record): ?string {
@@ -662,10 +671,10 @@ class ShiftAssignmentResource extends Resource
             })
             ->filters([
                 Tables\Filters\SelectFilter::make('assignment_state')
-                    ->label('Assignment Status')
+                    ->label(__('Assignment Status'))
                     ->options([
-                        'assigned' => 'Assigned',
-                        'unassigned' => 'Unassigned',
+                        'assigned' => __('Assigned'),
+                        'unassigned' => __('Unassigned'),
                     ])
                     ->visible(function (): bool {
                         /** @var \App\Models\User|null $user */
@@ -687,7 +696,7 @@ class ShiftAssignmentResource extends Resource
                             ->when($value === 'assigned', fn ($q) => $q->whereNotNull('shift_assignments.id'))
                             ->when($value === 'unassigned', fn ($q) => $q->whereNull('shift_assignments.id'));
                     }),
-                Tables\Filters\SelectFilter::make('shift_id')->relationship('shift', 'name')->label('Shift'),
+                Tables\Filters\SelectFilter::make('shift_id')->relationship('shift', 'name')->label(__('Shift')),
                 Tables\Filters\Filter::make('assigned_date')
                     ->label(__('Assignment start (Ethiopian calendar)'))
                     ->form([
@@ -733,7 +742,7 @@ class ShiftAssignmentResource extends Resource
             })
             ->actions([
                 Action::make('assign')
-                    ->label('Assign')
+                    ->label(__('Assign'))
                     ->icon('heroicon-o-plus-circle')
                     ->color('primary')
                     ->visible(function (ShiftAssignment $record): bool {
@@ -747,12 +756,12 @@ class ShiftAssignmentResource extends Resource
                     })
                     ->url(fn (ShiftAssignment $record): string => static::getUrl('create', ['employee_id' => $record->employee_id])),
                 Action::make('reshift')
-                    ->label('Reshift')
+                    ->label(__('Reshift'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
-                    ->modalHeading('Reshift Officer')
-                    ->modalDescription('Change shift details for this assigned officer.')
-                    ->modalSubmitActionLabel('Save Changes')
+                    ->modalHeading(__('Reshift Officer'))
+                    ->modalDescription(__('Change shift details for this assigned officer.'))
+                    ->modalSubmitActionLabel(__('Save Changes'))
                     ->visible(function (ShiftAssignment $record): bool {
                         /** @var \App\Models\User|null $user */
                         $user = Auth::user();
@@ -765,7 +774,7 @@ class ShiftAssignmentResource extends Resource
                     })
                     ->form([
                         Forms\Components\Select::make('shift_id')
-                            ->label('New Shift')
+                            ->label(__('New Shift'))
                             ->options(
                                 Shift::query()
                                     ->where('is_active', true)
@@ -775,7 +784,7 @@ class ShiftAssignmentResource extends Resource
                             )
                             ->required(),
                         Forms\Components\TextInput::make('block')
-                            ->label('Block')
+                            ->label(__('Block / Zone'))
                             ->required()
                             ->maxLength(120)
                             ->afterStateHydrated(function ($state, callable $set, ?ShiftAssignment $record): void {
@@ -813,12 +822,12 @@ class ShiftAssignmentResource extends Resource
                                 return (bool) ($record && static::isBlockBlocked($record));
                             }),
                         Forms\Components\Textarea::make('description')
-                            ->label('Description (ተግባር)')
+                            ->label(__('Duty Description'))
                             ->rows(3)
                             ->required()
                             ->maxLength(5000),
                         Forms\Components\TextInput::make('specific_place')
-                            ->label('Specific place (ልዩ ቦታ)')
+                            ->label(__('Specific Place'))
                             ->required()
                             ->maxLength(255),
                     ])
@@ -832,7 +841,7 @@ class ShiftAssignmentResource extends Resource
                         $assignment = ShiftAssignment::find($record->id);
                         if (! $assignment) {
                             Notification::make()
-                                ->title('Active assignment not found.')
+                                ->title(__('Active assignment not found.'))
                                 ->danger()
                                 ->send();
 
@@ -848,7 +857,76 @@ class ShiftAssignmentResource extends Resource
                         ]);
 
                         Notification::make()
-                            ->title('Officer re-shifted successfully.')
+                            ->title(__('Officer re-shifted successfully.'))
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('readiness_check')
+                    ->label(__('Readiness Checklist'))
+                    ->icon('heroicon-o-shield-check')
+                    ->color('info')
+                    ->modalHeading(__('Officer Muster & Readiness Inspection'))
+                    ->modalDescription(__('Verify paramilitary enforcement officer readiness before zone deployment per authority regulations.'))
+                    ->modalSubmitActionLabel(__('Confirm Readiness & Sign Muster'))
+                    ->visible(function (ShiftAssignment $record): bool {
+                        /** @var \App\Models\User|null $user */
+                        $user = Auth::user();
+                        if (! $user || ! ($user->hasAnyRole(['supervisor', 'admin', 'super_admin']) || $user->can('manage_attendance') || $user->can('assign_shifts'))) {
+                            return false;
+                        }
+
+                        return in_array($record->status, ['assigned', 'scheduled']) && (int) $record->id > 0;
+                    })
+                    ->form([
+                        Forms\Components\Checkbox::make('uniform_clean')
+                            ->label(__('Full uniform complete and clean'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('grooming_standard')
+                            ->label(__('Hair and beard trimmed under 1 inch'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('penalty_pad')
+                            ->label(__('Penalty notice receipt pad in possession'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('warning_pad')
+                            ->label(__('Warning letter booklet in possession'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('equipment_kit')
+                            ->label(__('Pouch/Bag, Baton, Whistle, Notebook & Pen'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('officer_badge')
+                            ->label(__('Authority officer badge visibly worn'))
+                            ->default(true),
+                        Forms\Components\Checkbox::make('drill_conducted')
+                            ->label(__('Readiness muster parade/drill conducted'))
+                            ->default(true),
+                        Forms\Components\Textarea::make('inspection_notes')
+                            ->label(__('Supervisor Inspection Notes'))
+                            ->rows(2)
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (ShiftAssignment $record, array $data): void {
+                        $supervisor = Auth::user()?->name ?? 'Supervisor';
+                        $nowEth = EthiopianDate::toEcAmharicDateAndTime(now('Africa/Addis_Ababa')) ?? now('Africa/Addis_Ababa')->format('Y-m-d H:i');
+
+                        $checklistSummary = [];
+                        if (! empty($data['uniform_clean'])) $checklistSummary[] = 'Uniform OK';
+                        if (! empty($data['grooming_standard'])) $checklistSummary[] = 'Grooming OK';
+                        if (! empty($data['penalty_pad'])) $checklistSummary[] = 'Penalty Pad OK';
+                        if (! empty($data['warning_pad'])) $checklistSummary[] = 'Warning Pad OK';
+                        if (! empty($data['equipment_kit'])) $checklistSummary[] = 'Equipment Kit OK';
+                        if (! empty($data['officer_badge'])) $checklistSummary[] = 'Badge OK';
+                        if (! empty($data['drill_conducted'])) $checklistSummary[] = 'Drill OK';
+
+                        $notes = trim((string) ($data['inspection_notes'] ?? ''));
+                        $logLine = "[Muster Check: " . implode(', ', $checklistSummary) . " | Inspected by {$supervisor} at {$nowEth}]" . ($notes !== '' ? " - Notes: {$notes}" : '');
+
+                        $attendance = Attendance::firstOrCreateForShiftAssignmentToday($record);
+                        $currentRemarks = trim((string) $attendance->remarks);
+                        $attendance->remarks = $currentRemarks !== '' ? $currentRemarks . "\n" . $logLine : $logLine;
+                        $attendance->save();
+
+                        Notification::make()
+                            ->title(__('Officer readiness confirmed and registered in muster roll.'))
                             ->success()
                             ->send();
                     }),
