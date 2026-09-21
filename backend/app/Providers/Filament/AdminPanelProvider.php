@@ -45,6 +45,10 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
+            ->brandName('አዲስ አበባ የደንብ ማስከበር')
+            ->brandLogo(asset('logo.svg'))
+            ->brandLogoHeight('2.6rem')
+            ->favicon(asset('logo.svg'))
             ->maxContentWidth(\Filament\Support\Enums\Width::Full)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

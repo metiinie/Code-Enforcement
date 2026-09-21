@@ -48,8 +48,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
         {/* Brand & Emblem */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-950 p-1.5 flex items-center justify-center border border-amber-400/40 shadow-md">
-            <img src="/logo.svg" alt="Denb" className="w-full h-full object-contain" />
+          <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center border border-emerald-500/30 shadow-md">
+            <img src="/logo.svg" alt="Denb Emblem" className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">

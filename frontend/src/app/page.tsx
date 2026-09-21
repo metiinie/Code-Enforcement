@@ -107,13 +107,15 @@ export default function HomePage() {
         <div className="absolute bottom-0 -left-24 w-96 h-96 rounded-full bg-primary-600/20 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-5xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-800/80 border border-primary-700 text-accent-300 text-xs font-semibold tracking-wide">
-            <span className="w-2 h-2 rounded-full bg-accent-400 animate-pulse" />
-            {t(
-              'የአዲስ አበባ ከተማ አስተዳደር ህጋዊ ፖርታል',
-              'Official Addis Ababa City Administration Portal',
-              'Poortaalii Seera Qabeessa Bulchiinsa Magaalaa Finfinnee'
-            )}
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-accent-300 text-xs font-semibold tracking-wide shadow-lg">
+            <img src="/logo.svg" alt="Addis Ababa Emblem" className="w-5 h-5 object-contain bg-white rounded-full p-0.5" />
+            <span>
+              {t(
+                'የአዲስ አበባ ከተማ አስተዳደር ህጋዊ ፖርታል',
+                'Official Addis Ababa City Administration Portal',
+                'Poortaalii Seera Qabeessa Bulchiinsa Magaalaa Finfinnee'
+              )}
+            </span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight font-ethiopic text-white">

@@ -469,7 +469,7 @@
                 @if($logo)
                     <img src="{{ asset('storage/' . $logo) }}" alt="Logo" class="img-fluid me-2" style="max-height: 85px;">
                 @else
-                    <i class="bi bi-shield-check fs-2 text-warning me-2"></i>
+                    <img src="{{ asset('logo.svg') }}" alt="Addis Ababa Code Enforcement" class="img-fluid me-2" style="max-height: 65px;">
                 @endif
                 <div>
                     <div class="navbar-brand-text text-white">
