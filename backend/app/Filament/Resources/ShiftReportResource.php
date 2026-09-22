@@ -56,7 +56,7 @@ class ShiftReportResource extends Resource
         }
 
         // Officers should only ever see their own daily reports.
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             return $employee
@@ -66,22 +66,21 @@ class ShiftReportResource extends Resource
 
         // Supervisors: daily reports for officers in the same woreda (or sub_city if woreda not set).
         if ($user->hasRole('supervisor')) {
-            $supervisor = Employee::query()->where('user_id', $user->id)->first();
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-            if (! $supervisor) {
+            if (! $subCityId && ! $woredaId) {
                 return $query->whereRaw('1 = 0');
             }
 
-            return $query->whereHas('employee', function (Builder $employeeQuery) use ($supervisor) {
+            return $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
                 $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
-                $employeeQuery->where('id', '!=', $supervisor->id);
+                $employeeQuery->where('user_id', '!=', $user->id);
 
-                if ($supervisor->woreda_id) {
-                    $employeeQuery->where('woreda_id', $supervisor->woreda_id);
-                } elseif ($supervisor->sub_city_id) {
-                    $employeeQuery->where('sub_city_id', $supervisor->sub_city_id);
-                } else {
-                    $employeeQuery->whereRaw('1 = 0');
+                if ($woredaId) {
+                    $employeeQuery->where('woreda_id', $woredaId);
+                } elseif ($subCityId) {
+                    $employeeQuery->where('sub_city_id', $subCityId);
                 }
             });
         }
@@ -104,24 +103,23 @@ class ShiftReportResource extends Resource
                                 ->availableForWork()
                                 ->orderBy('first_name_am');
 
-                            if ($user && $user->hasRole('officer')) {
+                            if ($user && $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                                 $query->where('user_id', $user->id);
                             }
 
                             if ($user && $user->hasRole('supervisor')) {
-                                $supervisor = Employee::query()->where('user_id', $user->id)->first();
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                                if ($supervisor) {
-                                    if ($supervisor->woreda_id) {
-                                        $query->where('woreda_id', $supervisor->woreda_id);
-                                    } elseif ($supervisor->sub_city_id) {
-                                        $query->where('sub_city_id', $supervisor->sub_city_id);
-                                    } else {
-                                        $query->whereRaw('1 = 0');
+                                if ($woredaId || $subCityId) {
+                                    if ($woredaId) {
+                                        $query->where('woreda_id', $woredaId);
+                                    } elseif ($subCityId) {
+                                        $query->where('sub_city_id', $subCityId);
                                     }
 
                                     $query->whereHas('user', fn ($q) => $q->role('officer'));
-                                    $query->where('id', '!=', $supervisor->id);
+                                    $query->where('user_id', '!=', $user->id);
                                 } else {
                                     $query->whereRaw('1 = 0');
                                 }
@@ -217,7 +215,7 @@ class ShiftReportResource extends Resource
             ->modifyQueryUsing(function ($query) {
                 /** @var \App\Models\User|null $user */
                 $user = Auth::user();
-                if ($user && $user->hasRole('officer')) {
+                if ($user && $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                     $employee = Employee::query()->where('user_id', $user->id)->first();
                     if ($employee) {
                         $query->where('employee_id', $employee->id);
@@ -225,23 +223,22 @@ class ShiftReportResource extends Resource
                 }
 
                 if ($user && $user->hasRole('supervisor')) {
-                    $supervisor = Employee::query()->where('user_id', $user->id)->first();
+                    $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                    $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                    if ($supervisor) {
-                        $query->whereHas('employee', function (Builder $employeeQuery) use ($supervisor) {
+                    if (! $subCityId && ! $woredaId) {
+                        $query->whereRaw('1 = 0');
+                    } else {
+                        $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
                             $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
-                            $employeeQuery->where('id', '!=', $supervisor->id);
+                            $employeeQuery->where('user_id', '!=', $user->id);
 
-                            if ($supervisor->woreda_id) {
-                                $employeeQuery->where('woreda_id', $supervisor->woreda_id);
-                            } elseif ($supervisor->sub_city_id) {
-                                $employeeQuery->where('sub_city_id', $supervisor->sub_city_id);
-                            } else {
-                                $employeeQuery->whereRaw('1 = 0');
+                            if ($woredaId) {
+                                $employeeQuery->where('woreda_id', $woredaId);
+                            } elseif ($subCityId) {
+                                $employeeQuery->where('sub_city_id', $subCityId);
                             }
                         });
-                    } else {
-                        $query->whereRaw('1 = 0');
                     }
                 }
 

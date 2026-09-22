@@ -129,7 +129,7 @@ class ShiftResource extends Resource
                         $user = auth()->user();
 
                         // Officers should not see assignment counts; supervisors/admins can.
-                        return (bool) $user && ! $user->hasRole('officer');
+                        return (bool) $user && ! $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']);
                     })
                     ->sortable(),
             ])
@@ -146,14 +146,18 @@ class ShiftResource extends Resource
 
                 // Supervisor: count only assignments they can manage in their woreda, for officers.
                 if ($user->hasRole('supervisor')) {
-                    $supervisor = Employee::where('user_id', $user->id)->first();
+                    $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                    $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                    if ($supervisor && $supervisor->woreda_id) {
-                        return $query->withCount(['shiftAssignments as shift_assignments_count' => function ($q) use ($supervisor) {
-                            $q->whereHas('employee', function ($employeeQuery) use ($supervisor) {
-                                $employeeQuery
-                                    ->where('woreda_id', $supervisor->woreda_id)
-                                    ->whereHas('user', fn ($u) => $u->role('officer'));
+                    if ($woredaId || $subCityId) {
+                        return $query->withCount(['shiftAssignments as shift_assignments_count' => function ($q) use ($subCityId, $woredaId) {
+                            $q->whereHas('employee', function ($employeeQuery) use ($subCityId, $woredaId) {
+                                if ($woredaId) {
+                                    $employeeQuery->where('woreda_id', $woredaId);
+                                } elseif ($subCityId) {
+                                    $employeeQuery->where('sub_city_id', $subCityId);
+                                }
+                                $employeeQuery->whereHas('user', fn ($u) => $u->role(['field_officer', 'enforcement_officer', 'officer']));
                             });
                         }]);
                     }
@@ -162,7 +166,7 @@ class ShiftResource extends Resource
                 }
 
                 // Officer: count only their own assignments.
-                if ($user->hasRole('officer')) {
+                if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                     $employee = Employee::where('user_id', $user->id)->first();
 
                     if ($employee) {
@@ -207,7 +211,7 @@ class ShiftResource extends Resource
         }
 
         // Officers and supervisors are read-only for shift types.
-        if ($user->hasRole('officer') || $user->hasRole('supervisor')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) || $user->hasRole('supervisor')) {
             return false;
         }
 

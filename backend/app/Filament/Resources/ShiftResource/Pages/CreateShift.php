@@ -18,7 +18,7 @@ class CreateShift extends CreateRecord
         }
 
         // Officers and supervisors are read-only for shift types.
-        if ($user->hasRole('officer') || $user->hasRole('supervisor')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) || $user->hasRole('supervisor')) {
             return false;
         }
 

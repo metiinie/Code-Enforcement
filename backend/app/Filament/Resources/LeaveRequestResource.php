@@ -220,19 +220,11 @@ class LeaveRequestResource extends Resource
             return null;
         }
 
+        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+        $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
         $supervisor = Employee::query()->where('user_id', $user->id)->first();
-
-        $subCityId = $supervisor?->sub_city_id;
-        $woredaIds = $supervisor?->woreda_id ? [(int) $supervisor->woreda_id] : [];
         $excludeEmployeeId = $supervisor?->id;
-
-        if (! $subCityId && filled($user->sub_city)) {
-            $subCityId = static::findSubCityId($user->sub_city);
-        }
-
-        if ($woredaIds === [] && filled($user->woreda)) {
-            $woredaIds = static::findWoredaIds($user->woreda, $subCityId);
-        }
+        $woredaIds = $woredaId ? [(int) $woredaId] : [];
 
         if (! $subCityId && $woredaIds === []) {
             return null;
@@ -457,7 +449,7 @@ class LeaveRequestResource extends Resource
         $user = Auth::user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'supervisor', 'officer', 'super_admin'])
+            $user->hasAnyRole(['admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer', 'super_admin'])
             || $user->can('view_leave_requests')
             || Employee::query()->where('user_id', $user->id)->exists()
         );
@@ -469,7 +461,7 @@ class LeaveRequestResource extends Resource
         $user = Auth::user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'supervisor', 'officer', 'super_admin'])
+            $user->hasAnyRole(['admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer', 'super_admin'])
             || Employee::query()->where('user_id', $user->id)->exists()
         );
     }

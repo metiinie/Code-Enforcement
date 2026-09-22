@@ -227,7 +227,7 @@ class WarningLettersRelationManager extends RelationManager
                     ->visible(function () {
                         $user = auth()->user();
                         $hasPermission = $user?->hasRole('admin')
-                            || $user?->hasRole('officer')
+                            || $user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])
                             || $user?->can('issue_warning_letters')
                             || $user?->can('manage_penalty_action');
 

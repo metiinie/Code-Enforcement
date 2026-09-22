@@ -243,9 +243,19 @@ class EscalationResource extends Resource
         }
 
         if ($user->hasRole('supervisor')) {
-            return $query->where(function (Builder $q) use ($user) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            return $query->where(function (Builder $q) use ($user, $subCityId, $woredaId) {
                 $q->where('escalated_by', $user->id)
-                    ->orWhere('escalated_to', $user->id);
+                  ->orWhere('escalated_to', $user->id)
+                  ->orWhereHas('complaint', function (Builder $cq) use ($subCityId, $woredaId) {
+                      if ($woredaId) {
+                          $cq->where('woreda_id', $woredaId);
+                      } elseif ($subCityId) {
+                          $cq->where('sub_city_id', $subCityId);
+                      }
+                  });
             });
         }
 

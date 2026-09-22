@@ -584,16 +584,22 @@ class ViolationRecordResource extends Resource
         }
 
         if ($user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
             return $query
-                ->when($user->sub_city, fn (Builder $q) => $q->where('sub_city_id', $user->sub_city))
-                ->when($user->woreda, fn (Builder $q) => $q->where('woreda_id', $user->woreda));
+                ->when($subCityId, fn (Builder $q) => $q->where('sub_city_id', $subCityId))
+                ->when($woredaId, fn (Builder $q) => $q->where('woreda_id', $woredaId));
         }
 
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
             return $query
                 ->where('reported_by', $user->id)
-                ->when($user->sub_city, fn (Builder $q) => $q->where('sub_city_id', $user->sub_city))
-                ->when($user->woreda, fn (Builder $q) => $q->where('woreda_id', $user->woreda));
+                ->when($subCityId, fn (Builder $q) => $q->where('sub_city_id', $subCityId))
+                ->when($woredaId, fn (Builder $q) => $q->where('woreda_id', $woredaId));
         }
 
         return $query;

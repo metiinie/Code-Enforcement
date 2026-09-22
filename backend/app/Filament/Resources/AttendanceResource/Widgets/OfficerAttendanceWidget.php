@@ -51,12 +51,12 @@ class OfficerAttendanceWidget extends Widget
 
     public static function canView(): bool
     {
-        return (bool) auth()->user()?->hasRole('officer');
+        return (bool) auth()->user()?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']);
     }
 
     protected function isOfficer(): bool
     {
-        return (bool) auth()->user()?->hasRole('officer');
+        return (bool) auth()->user()?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']);
     }
 
     protected function getEmployee(): ?Employee

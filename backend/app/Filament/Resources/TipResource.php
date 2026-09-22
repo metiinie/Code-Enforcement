@@ -175,36 +175,35 @@ class TipResource extends Resource
                     ->query(function (Builder $query): Builder {
                         $user = auth()->user();
 
-                        if (! $user) {
-                            return $query;
+                        if ($user->can('manage_call_tip_workflow') || $user->hasAnyRole(['admin', 'super_admin'])) {
+                            return $query->where('tip_source', Tip::SOURCE_CALL_CENTER);
                         }
 
-                        if ($user->can('view_own_call_tips')) {
-                            return $query->where('tip_source', Tip::SOURCE_CALL_CENTER)->where('created_by', $user->id);
-                        }
+                        $query->where('tip_source', Tip::SOURCE_CALL_CENTER)
+                              ->where(function ($q) use ($user) {
+                                  if ($user->can('view_own_call_tips')) {
+                                      $q->orWhere('created_by', $user->id);
+                                  }
+                                  if ($user->can('review_supervisor_call_tips')) {
+                                      $q->orWhere('status', Tip::STATUS_PENDING_SUPERVISOR_REVIEW);
+                                  }
+                                  if ($user->can('review_director_call_tips')) {
+                                      $q->orWhereIn('status', static::directorQueueStatuses());
+                                  }
+                                  $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                  $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+                                  $subCityName = $subCityId ? \App\Models\SubCity::find($subCityId)?->name_en : null;
+                                  $woredaName = $woredaId ? \App\Models\Woreda::find($woredaId)?->name_en : null;
 
-                        if ($user->can('review_supervisor_call_tips')) {
-                            return $query->where('tip_source', Tip::SOURCE_CALL_CENTER)->where('status', Tip::STATUS_PENDING_SUPERVISOR_REVIEW);
-                        }
-
-                        if ($user->can('review_director_call_tips')) {
-                            return $query
-                                ->where('tip_source', Tip::SOURCE_CALL_CENTER)
-                                ->whereIn('status', static::directorQueueStatuses());
-                        }
-
-                        if ($user->can('manage_sub_city_call_tips') && filled($user->sub_city)) {
-                            return $query
-                                ->where('tip_source', Tip::SOURCE_CALL_CENTER)
-                                ->where('sub_city', $user->sub_city);
-                        }
-
-                        if ($user->can('manage_woreda_call_tips') && filled($user->sub_city) && filled($user->woreda)) {
-                            return $query
-                                ->where('tip_source', Tip::SOURCE_CALL_CENTER)
-                                ->where('sub_city', $user->sub_city)
-                                ->where('woreda', $user->woreda);
-                        }
+                                  if ($user->can('manage_sub_city_call_tips') && filled($subCityName)) {
+                                      $q->orWhere('sub_city', $subCityName);
+                                  }
+                                  if ($user->can('manage_woreda_call_tips') && filled($subCityName) && filled($woredaName)) {
+                                      $q->orWhere(function($subQ) use ($subCityName, $woredaName) {
+                                          $subQ->where('sub_city', $subCityName)->where('woreda', $woredaName);
+                                      });
+                                  }
+                              });
 
                         return $query;
                     })
@@ -523,31 +522,43 @@ class TipResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_call_tip_workflow')) {
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return $query;
         }
 
-        if ($user->can('review_supervisor_call_tips') || $user->can('review_director_call_tips')) {
+        if ($user->can('manage_call_tip_workflow') || $user->can('review_supervisor_call_tips') || $user->can('review_director_call_tips')) {
             return $query->where('tip_source', Tip::SOURCE_CALL_CENTER);
         }
 
-        if ($user->can('manage_sub_city_call_tips') && filled($user->sub_city)) {
+        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+        $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+        $subCityName = $subCityId ? \App\Models\SubCity::find($subCityId)?->name_en : null;
+        $woredaName = $woredaId ? \App\Models\Woreda::find($woredaId)?->name_en : null;
+
+        if ($user->can('manage_sub_city_call_tips') && filled($subCityName)) {
             return $query
                 ->where('tip_source', Tip::SOURCE_CALL_CENTER)
-                ->where('sub_city', $user->sub_city);
+                ->where('sub_city', $subCityName);
         }
 
-        if ($user->can('manage_woreda_call_tips') && filled($user->sub_city) && filled($user->woreda)) {
+        if ($user->can('manage_woreda_call_tips') && filled($subCityName) && filled($woredaName)) {
             return $query
                 ->where('tip_source', Tip::SOURCE_CALL_CENTER)
-                ->where('sub_city', $user->sub_city)
-                ->where('woreda', $user->woreda);
+                ->where('sub_city', $subCityName)
+                ->where('woreda', $woredaName);
         }
 
         if ($user->can('create_call_tips') || $user->can('view_own_call_tips')) {
             return $query
                 ->where('tip_source', Tip::SOURCE_CALL_CENTER)
                 ->where('created_by', $user->id);
+        }
+
+        if ($user->can('verify_tips') && filled($subCityName) && filled($woredaName)) {
+            return $query
+                ->where('tip_source', Tip::SOURCE_PUBLIC)
+                ->where('sub_city', $subCityName)
+                ->where('woreda', $woredaName);
         }
 
         return $query->whereRaw('1 = 0');
@@ -565,7 +576,8 @@ class TipResource extends Resource
             $user->can('manage_sub_city_call_tips') ||
             $user->can('manage_woreda_call_tips') ||
             $user->can('create_call_tips') ||
-            $user->can('view_own_call_tips')
+            $user->can('view_own_call_tips') ||
+            $user->can('verify_tips')
         );
     }
 
@@ -640,7 +652,12 @@ class TipResource extends Resource
                 && $record->dispatch_to === 'head_office';
         }
 
-        if ($user->can('manage_sub_city_call_tips') && filled($user->sub_city) && $user->sub_city === $record->sub_city) {
+        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+        $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+        $subCityName = $subCityId ? \App\Models\SubCity::find($subCityId)?->name_en : null;
+        $woredaName = $woredaId ? \App\Models\Woreda::find($woredaId)?->name_en : null;
+
+        if ($user->can('manage_sub_city_call_tips') && filled($subCityName) && $subCityName === $record->sub_city) {
             return in_array($record->status, [
                 Tip::STATUS_DISPATCHED,
                 Tip::STATUS_UNDER_INVESTIGATION,
@@ -648,11 +665,11 @@ class TipResource extends Resource
             ], true);
         }
 
-        if ($user->can('manage_woreda_call_tips') && filled($user->sub_city) && filled($user->woreda)) {
+        if ($user->can('manage_woreda_call_tips') && filled($subCityName) && filled($woredaName)) {
             return $record->dispatch_to === 'woreda'
                 && in_array($record->status, [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION], true)
-                && $user->sub_city === $record->sub_city
-                && $user->woreda === $record->woreda;
+                && $subCityName === $record->sub_city
+                && $woredaName === $record->woreda;
         }
 
         return false;

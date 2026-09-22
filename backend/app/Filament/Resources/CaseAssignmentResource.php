@@ -216,7 +216,21 @@ class CaseAssignmentResource extends Resource
         }
 
         if ($user->hasRole('supervisor')) {
-            return $query->where('assigned_by', $user->id);
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            return $query->where(function ($q) use ($user, $subCityId, $woredaId) {
+                $q->where('assigned_by', $user->id)
+                  ->orWhereHas('complaint', function ($cq) use ($subCityId, $woredaId) {
+                      $cq->whereHas('assignedTo', function ($uq) use ($subCityId, $woredaId) {
+                          if ($woredaId) {
+                              $uq->where('woreda_id', $woredaId);
+                          } elseif ($subCityId) {
+                              $uq->where('sub_city_id', $subCityId);
+                          }
+                      });
+                  });
+            });
         }
 
         return $query;

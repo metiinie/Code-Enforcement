@@ -29,6 +29,8 @@ class CreateComplaintAction
             'phone' => $data->phone,
             'id_number' => $data->idNumber,
             'address' => $data->address,
+            'sub_city_id' => $data->subCityId,
+            'woreda_id' => $data->woredaId,
             'complaint_type' => $data->complaintType,
             'complaint_type_other' => $data->complaintTypeOther,
             'incident_date' => $data->incidentDate,

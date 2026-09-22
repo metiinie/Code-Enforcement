@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 class ShiftSwapResource extends Resource
@@ -50,12 +51,66 @@ class ShiftSwapResource extends Resource
         return static::canViewAny();
     }
 
+    public static function getEloquentQuery(): Builder
+    {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+
+        $query = parent::getEloquentQuery();
+
+        if (! $user) {
+            return $query;
+        }
+
+        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+            return $query;
+        }
+
+        if ($user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            if (! $subCityId && ! $woredaId) {
+                return $query->whereRaw('1 = 0');
+            }
+
+            return $query->whereHas('employeeFrom', function (Builder $employeeQuery) use ($subCityId, $woredaId) {
+                if ($woredaId) {
+                    $employeeQuery->where('woreda_id', $woredaId);
+                } elseif ($subCityId) {
+                    $employeeQuery->where('sub_city_id', $subCityId);
+                }
+            })->orWhereHas('employeeTo', function (Builder $employeeQuery) use ($subCityId, $woredaId) {
+                if ($woredaId) {
+                    $employeeQuery->where('woreda_id', $woredaId);
+                } elseif ($subCityId) {
+                    $employeeQuery->where('sub_city_id', $subCityId);
+                }
+            });
+        }
+
+        return $query;
+    }
+
     public static function form(Schema $schema): Schema
     {
-        $employeeOptions = Employee::query()
-            ->active()
-            ->orderBy('first_name_am')
-            ->get()
+        $user = Auth::user();
+        $employeeQuery = Employee::query()->active()->orderBy('first_name_am');
+
+        if ($user && $user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            if ($woredaId) {
+                $employeeQuery->where('woreda_id', $woredaId);
+            } elseif ($subCityId) {
+                $employeeQuery->where('sub_city_id', $subCityId);
+            } else {
+                $employeeQuery->whereRaw('1 = 0');
+            }
+        }
+
+        $employeeOptions = $employeeQuery->get()
             ->mapWithKeys(fn ($e) => [$e->id => $e->employee_id.' – '.$e->full_name_am])
             ->all();
 

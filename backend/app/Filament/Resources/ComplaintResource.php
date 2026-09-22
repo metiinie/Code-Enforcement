@@ -611,14 +611,22 @@ class ComplaintResource extends Resource
 
         if ($user->hasRole('supervisor')) {
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-            return $query->where(function (Builder $q) use ($subCityId, $user) {
-                $q->whereHas('assignedTo', function ($q2) use ($subCityId) {
-                    $q2->where('sub_city_id', $subCityId);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            return $query->where(function (Builder $q) use ($subCityId, $woredaId, $user) {
+                $q->whereHas('assignedTo', function ($q2) use ($subCityId, $woredaId) {
+                    if ($woredaId) {
+                        $q2->where('woreda_id', $woredaId);
+                    } elseif ($subCityId) {
+                        $q2->where('sub_city_id', $subCityId);
+                    } else {
+                        $q2->whereRaw('1 = 0');
+                    }
                 })->orWhere('assigned_to', $user->id);
             });
         }
         
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return $query->where('assigned_to', $user->id);
         }
 

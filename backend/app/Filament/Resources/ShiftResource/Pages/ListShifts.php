@@ -22,7 +22,7 @@ class ListShifts extends ListRecords
                     }
 
                     // Officers and supervisors cannot create shift types.
-                    if ($user->hasRole('officer') || $user->hasRole('supervisor')) {
+                    if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) || $user->hasRole('supervisor')) {
                         return false;
                     }
 

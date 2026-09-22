@@ -23,7 +23,7 @@ class ListAttendances extends ListRecords
 
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        if (! $user || ! $user->hasRole('officer')) {
+        if (! $user || ! $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return;
         }
 
@@ -50,7 +50,7 @@ class ListAttendances extends ListRecords
     {
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        $isOfficer = $user && $user->hasRole('officer');
+        $isOfficer = $user && $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']);
 
         return $isOfficer
             ? []
@@ -62,7 +62,7 @@ class ListAttendances extends ListRecords
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        if ($user?->hasRole('officer')) {
+        if ($user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return [
                 OfficerAttendanceWidget::class,
             ];

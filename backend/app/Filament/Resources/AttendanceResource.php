@@ -84,24 +84,22 @@ class AttendanceResource extends Resource
 
         // Supervisors: officers in the same woreda (or sub_city if woreda not set).
         if ($user->hasRole('supervisor')) {
-            $supervisor = Employee::query()->where('user_id', $user->id)->first();
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-            if (! $supervisor) {
+            if (! $subCityId && ! $woredaId) {
                 return $query->whereRaw('1 = 0');
             }
 
-            return $query->whereHas('employee', function (Builder $employeeQuery) use ($supervisor) {
+            return $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
                 $employeeQuery->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
+                $employeeQuery->where('user_id', '!=', $user->id);
 
-                if ($supervisor->woreda_id) {
-                    $employeeQuery->where('woreda_id', $supervisor->woreda_id);
-                } elseif ($supervisor->sub_city_id) {
-                    $employeeQuery->where('sub_city_id', $supervisor->sub_city_id);
-                } else {
-                    $employeeQuery->whereRaw('1 = 0');
+                if ($woredaId) {
+                    $employeeQuery->where('woreda_id', $woredaId);
+                } elseif ($subCityId) {
+                    $employeeQuery->where('sub_city_id', $subCityId);
                 }
-
-                $employeeQuery->where('id', '!=', $supervisor->id);
             });
         }
 
@@ -130,25 +128,24 @@ class AttendanceResource extends Resource
                                 ->availableForWork()
                                 ->orderBy('first_name_am');
 
-                            if ($user && $user->hasRole('officer')) {
+                            if ($user && $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                                 // Officers can only select themselves.
                                 $query->where('user_id', $user->id);
                             }
 
                             if ($user && $user->hasRole('supervisor')) {
-                                $supervisor = Employee::query()->where('user_id', $user->id)->first();
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                                if ($supervisor) {
-                                    if ($supervisor->sub_city_id) {
-                                        $query->where('sub_city_id', $supervisor->sub_city_id);
+                                if ($woredaId || $subCityId) {
+                                    if ($woredaId) {
+                                        $query->where('woreda_id', $woredaId);
+                                    } elseif ($subCityId) {
+                                        $query->where('sub_city_id', $subCityId);
                                     }
 
-                                    if ($supervisor->woreda_id) {
-                                        $query->where('woreda_id', $supervisor->woreda_id);
-                                    }
-
-                                    $query->whereHas('user', fn ($q) => $q->role('officer'));
-                                    $query->where('id', '!=', $supervisor->id);
+                                    $query->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
+                                    $query->where('user_id', '!=', $user->id);
                                 } else {
                                     $query->whereRaw('1 = 0');
                                 }
@@ -167,7 +164,7 @@ class AttendanceResource extends Resource
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
 
-                            return (bool) ($user?->hasRole('officer') && $defaultEmployeeId);
+                            return (bool) ($user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) && $defaultEmployeeId);
                         }),
                     Forms\Components\Select::make('shift_assignment_id')
                         ->label(__('Shift Assignment'))
@@ -184,7 +181,7 @@ class AttendanceResource extends Resource
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
 
-                            return (bool) ($user?->hasRole('officer') && $defaultEmployeeId);
+                            return (bool) ($user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) && $defaultEmployeeId);
                         }),
                     Forms\Components\DateTimePicker::make('check_in')
                         ->label(__('Check in (Ethiopian calendar)'))
@@ -329,7 +326,7 @@ class AttendanceResource extends Resource
             ->modifyQueryUsing(function ($query) {
                 /** @var \App\Models\User|null $user */
                 $user = Auth::user();
-                if ($user && $user->hasRole('officer')) {
+                if ($user && $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                     $employee = Employee::query()->where('user_id', $user->id)->first();
                     if ($employee) {
                         // All daily rows for this officer (history while assignment is active or completed).
@@ -341,24 +338,22 @@ class AttendanceResource extends Resource
                 }
 
                 if ($user && $user->hasRole('supervisor')) {
-                    $supervisor = Employee::query()->where('user_id', $user->id)->first();
+                    $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                    $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                    if ($supervisor) {
-                        $query->whereHas('employee', function (Builder $employeeQuery) use ($supervisor) {
-                            $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
-
-                            if ($supervisor->woreda_id) {
-                                $employeeQuery->where('woreda_id', $supervisor->woreda_id);
-                            } elseif ($supervisor->sub_city_id) {
-                                $employeeQuery->where('sub_city_id', $supervisor->sub_city_id);
-                            } else {
-                                $employeeQuery->whereRaw('1 = 0');
-                            }
-
-                            $employeeQuery->where('id', '!=', $supervisor->id);
-                        });
-                    } else {
+                    if (! $subCityId && ! $woredaId) {
                         $query->whereRaw('1 = 0');
+                    } else {
+                        $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
+                            $employeeQuery->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
+                            $employeeQuery->where('user_id', '!=', $user->id);
+
+                            if ($woredaId) {
+                                $employeeQuery->where('woreda_id', $woredaId);
+                            } elseif ($subCityId) {
+                                $employeeQuery->where('sub_city_id', $subCityId);
+                            }
+                        });
                     }
                 }
 
@@ -372,7 +367,7 @@ class AttendanceResource extends Resource
                     ->visible(function (Attendance $record): bool {
                         /** @var \App\Models\User|null $user */
                         $user = Auth::user();
-                        if (! $user?->hasRole('officer')) {
+                        if (! $user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                             return false;
                         }
 
@@ -464,7 +459,7 @@ class AttendanceResource extends Resource
                     ->visible(function (Attendance $record): bool {
                         /** @var \App\Models\User|null $user */
                         $user = Auth::user();
-                        if (! $user?->hasRole('officer')) {
+                        if (! $user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                             return false;
                         }
 

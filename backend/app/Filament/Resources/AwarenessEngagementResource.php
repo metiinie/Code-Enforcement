@@ -55,12 +55,12 @@ class AwarenessEngagementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer', 'paramilitary']);
+        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer']);
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasAnyRole(['field_officer', 'paramilitary', 'super_admin', 'admin', 'woreda_coordinator']);
+        return auth()->user()->hasAnyRole(['field_officer', 'super_admin', 'admin', 'woreda_coordinator']);
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
@@ -117,7 +117,7 @@ class AwarenessEngagementResource extends Resource
                             ->options(function () {
                                 $query = \App\Models\Campaign::active();
                                 $user = auth()->user();
-                                if (($user->hasRole('paramilitary') || $user->hasRole('woreda_coordinator')) && $user->woreda_id) {
+                                if (($user->hasAnyRole(['field_officer', 'enforcement_officer']) || $user->hasRole('woreda_coordinator')) && $user->woreda_id) {
                                     $query->where('woreda_id', $user->woreda_id);
                                 }
                                 return $query->pluck('name_am', 'id')->toArray();

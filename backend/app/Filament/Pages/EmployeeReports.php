@@ -49,7 +49,7 @@ class EmployeeReports extends Page
 
     public static function canAccess(): bool
     {
-        return PanelAccess::allows(['view_reports', 'manage_inventory']);
+        return auth()->user()?->hasAnyRole(['super_admin', 'admin', 'woreda_coordinator']);
     }
 
     public static function shouldRegisterNavigation(): bool
@@ -81,21 +81,38 @@ class EmployeeReports extends Page
                             ->live(),
                         Forms\Components\Select::make('sub_city_id')
                             ->label(__('Sub City'))
-                            ->options(fn (): array => SubCity::query()->orderBy('code')->pluck('name_am', 'id')->all())
+                            ->options(function () {
+                                $query = SubCity::query();
+                                $user = auth()->user();
+                                if ($user->hasRole('admin') || $user->hasRole('woreda_coordinator')) {
+                                    $query->where('id', \App\Helpers\JurisdictionHelper::getSubCityId($user));
+                                }
+                                return $query->orderBy('code')->pluck('name_am', 'id')->all();
+                            })
                             ->searchable()
                             ->preload()
+                            ->visible(fn () => auth()->user()->hasRole('super_admin'))
                             ->live()
                             ->afterStateUpdated(fn ($state, callable $set) => $set('woreda_id', null)),
                         Forms\Components\Select::make('woreda_id')
                             ->label(__('Woreda'))
-                            ->options(function (callable $get): array {
-                                return Woreda::query()
-                                    ->when($get('sub_city_id'), fn ($query, $subCityId) => $query->where('sub_city_id', $subCityId))
-                                    ->orderBy('code')
-                                    ->pluck('name_am', 'id')
-                                    ->all();
+                            ->options(function (callable $get) {
+                                $query = Woreda::query();
+                                $user = auth()->user();
+                                
+                                if ($user->hasRole('woreda_coordinator')) {
+                                    $query->where('id', \App\Helpers\JurisdictionHelper::getWoredaId($user));
+                                } else {
+                                    $subCityId = $get('sub_city_id') ?: ($user->hasRole('admin') ? \App\Helpers\JurisdictionHelper::getSubCityId($user) : null);
+                                    if ($subCityId) {
+                                        $query->where('sub_city_id', $subCityId);
+                                    }
+                                }
+
+                                return $query->orderBy('code')->pluck('name_am', 'id')->all();
                             })
                             ->searchable()
+                            ->visible(fn () => auth()->user()->hasAnyRole(['super_admin', 'admin']))
                             ->preload(),
                         Forms\Components\Select::make('status')
                             ->label(__('Status'))
@@ -231,25 +248,41 @@ class EmployeeReports extends Page
     protected function employeeQuery(): Builder
     {
         $filters = $this->data ?? [];
+        $user = auth()->user();
 
-        return Employee::query()
-            ->with(['subCity', 'woreda'])
-            ->when($filters['sub_city_id'] ?? null, fn ($query, $id) => $query->where('sub_city_id', $id))
-            ->when($filters['woreda_id'] ?? null, fn ($query, $id) => $query->where('woreda_id', $id))
-            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->when($filters['employee_type'] ?? null, fn ($query, $type) => $query->where('employee_type', $type))
-            ->when($filters['position'] ?? null, fn ($query, $position) => $query->where('position', $position));
+        $query = Employee::query()->with(['subCity', 'woreda']);
+
+        if ($user->hasRole('admin')) {
+            $query->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user));
+        } elseif ($user->hasRole('woreda_coordinator')) {
+            $query->where('woreda_id', \App\Helpers\JurisdictionHelper::getWoredaId($user));
+        }
+
+        return $query
+            ->when($filters['sub_city_id'] ?? null, fn ($q, $id) => $q->where('sub_city_id', $id))
+            ->when($filters['woreda_id'] ?? null, fn ($q, $id) => $q->where('woreda_id', $id))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['employee_type'] ?? null, fn ($q, $type) => $q->where('employee_type', $type))
+            ->when($filters['position'] ?? null, fn ($q, $position) => $q->where('position', $position));
     }
 
     protected function groups(): Collection
     {
         $filters = $this->data ?? [];
+        $user = auth()->user();
 
         if ($this->groupBy() === 'woreda') {
-            return Woreda::query()
-                ->with('subCity')
-                ->when($filters['sub_city_id'] ?? null, fn ($query, $id) => $query->where('sub_city_id', $id))
-                ->when($filters['woreda_id'] ?? null, fn ($query, $id) => $query->where('id', $id))
+            $query = Woreda::query()->with('subCity');
+            
+            if ($user->hasRole('admin')) {
+                $query->where('sub_city_id', \App\Helpers\JurisdictionHelper::getSubCityId($user));
+            } elseif ($user->hasRole('woreda_coordinator')) {
+                $query->where('id', \App\Helpers\JurisdictionHelper::getWoredaId($user));
+            }
+
+            return $query
+                ->when($filters['sub_city_id'] ?? null, fn ($q, $id) => $q->where('sub_city_id', $id))
+                ->when($filters['woreda_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
                 ->orderBy('sub_city_id')
                 ->orderBy('code')
                 ->get()
@@ -259,8 +292,14 @@ class EmployeeReports extends Page
                 ]);
         }
 
-        return SubCity::query()
-            ->when($filters['sub_city_id'] ?? null, fn ($query, $id) => $query->where('id', $id))
+        $query = SubCity::query();
+        
+        if ($user->hasRole('admin') || $user->hasRole('woreda_coordinator')) {
+            $query->where('id', \App\Helpers\JurisdictionHelper::getSubCityId($user));
+        }
+
+        return $query
+            ->when($filters['sub_city_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
             ->orderBy('code')
             ->get()
             ->map(fn (SubCity $subCity): array => [

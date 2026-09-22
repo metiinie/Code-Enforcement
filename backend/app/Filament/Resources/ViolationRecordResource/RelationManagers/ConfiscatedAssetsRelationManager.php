@@ -245,7 +245,7 @@ class ConfiscatedAssetsRelationManager extends RelationManager
                 CreateAction::make()
                     ->label(__('Seize Asset'))
                     ->visible(fn () => auth()->user()?->hasRole('admin')
-                        || auth()->user()?->hasRole('officer')
+                        || auth()->user()?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])
                         || auth()->user()?->can('seize_assets')
                         || auth()->user()?->can('manage_penalty_action')),
             ])

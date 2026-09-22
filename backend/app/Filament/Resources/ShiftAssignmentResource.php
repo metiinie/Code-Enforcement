@@ -224,7 +224,7 @@ class ShiftAssignmentResource extends Resource
         }
 
         // Officers should only ever see their own assignments.
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             return $employee
@@ -296,7 +296,7 @@ class ShiftAssignmentResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             return $employee
@@ -357,21 +357,18 @@ class ShiftAssignmentResource extends Resource
 
                             // If user is a supervisor, filter employees by their sub_city/woreda (officers only).
                             if ($user && $user->hasRole('supervisor')) {
-                                $supervisor = Employee::where('user_id', $user->id)->first();
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-                                if ($supervisor) {
-                                    if ($supervisor->sub_city_id) {
-                                        $query->where('sub_city_id', $supervisor->sub_city_id);
-                                    }
-
-                                    if ($supervisor->woreda_id) {
-                                        $query->where('woreda_id', $supervisor->woreda_id);
-                                    }
-
-                                    $query
-                                        ->where('id', '!=', $supervisor->id)
-                                        ->whereHas('user', fn ($q) => $q->role('officer'));
+                                if ($woredaId) {
+                                    $query->where('woreda_id', $woredaId);
+                                } elseif ($subCityId) {
+                                    $query->where('sub_city_id', $subCityId);
                                 }
+
+                                $query
+                                    ->where('user_id', '!=', $user->id)
+                                    ->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
                             }
 
                             return $query->get()
@@ -730,7 +727,7 @@ class ShiftAssignmentResource extends Resource
                     }
 
                     // If user is an officer, show only their own assignments
-                    if ($user->hasRole('officer')) {
+                    if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
                         $employee = Employee::where('user_id', $user->id)->first();
                         if ($employee) {
                             $query->where('employee_id', $employee->id);
@@ -1319,7 +1316,7 @@ class ShiftAssignmentResource extends Resource
         }
 
         // Officers are read-only for shift assignments.
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return false;
         }
 

@@ -63,7 +63,7 @@ class CampaignResource extends Resource
         }
 
         // Field roles
-        if ($user->hasRole('paramilitary') || $user->hasRole('field_officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer'])) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
             return $query->where(function ($q) use ($woredaId, $subCityId) {
@@ -104,7 +104,7 @@ class CampaignResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'paramilitary', 'field_officer']);
+        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer']);
     }
 
     public static function canCreate(): bool

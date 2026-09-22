@@ -246,7 +246,7 @@ class QuarterlyReportResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin'])
+            $user->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator'])
             || $user->hasRole('supervisor')
             || $user->can('view_reports')
         );
@@ -257,7 +257,7 @@ class QuarterlyReportResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin'])
+            $user->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator'])
             || $user->hasRole('supervisor')
             || $user->can('manage_reports')
         );
@@ -266,6 +266,10 @@ class QuarterlyReportResource extends Resource
     public static function canEdit($record): bool
     {
         $user = auth()->user();
+
+        if ($user->hasRole('woreda_coordinator')) {
+            return $record->prepared_by === $user->id;
+        }
 
         return (bool) $user && (
             $user->hasAnyRole(['admin', 'super_admin'])
@@ -278,7 +282,24 @@ class QuarterlyReportResource extends Resource
     {
         $user = auth()->user();
 
+        if ($user->hasRole('woreda_coordinator')) {
+            return $record->prepared_by === $user->id;
+        }
+
         return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('manage_reports'));
+    }
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->hasRole('woreda_coordinator')) {
+            // Woreda Coordinator only sees their own reports
+            $query->where('prepared_by', $user->id);
+        }
+
+        return $query;
     }
 
     public static function shouldRegisterNavigation(): bool

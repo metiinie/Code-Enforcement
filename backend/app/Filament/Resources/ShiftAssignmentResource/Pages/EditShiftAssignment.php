@@ -24,7 +24,7 @@ class EditShiftAssignment extends EditRecord
             abort(403);
         }
 
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             $employee = Employee::query()->where('user_id', $user->id)->first();
 
             $query->where('employee_id', $employee?->id ?? 0);

@@ -154,6 +154,34 @@ class AdminPanelProvider extends PanelProvider
                             });
                             document.addEventListener("livewire:navigated", () => {
                                 document.querySelectorAll(".fi-sidebar-item-navigating").forEach(el => el.classList.remove("fi-sidebar-item-navigating"));
+
+                                /* ── Fix sidebar active state after SPA navigation ── */
+                                const currentPath = window.location.pathname.replace(/\/+$/, "");
+                                const items = document.querySelectorAll(".fi-sidebar-item");
+                                let bestMatch = null;
+                                let bestLen = 0;
+
+                                items.forEach(item => {
+                                    item.classList.remove("fi-active");
+                                    const link = item.querySelector("a.fi-sidebar-item-btn");
+                                    if (!link) return;
+                                    try {
+                                        const href = new URL(link.href, window.location.origin).pathname.replace(/\/+$/, "");
+                                        if (currentPath === href || currentPath.startsWith(href + "/")) {
+                                            if (href.length > bestLen) {
+                                                bestLen = href.length;
+                                                bestMatch = item;
+                                            }
+                                        }
+                                    } catch(e) {}
+                                });
+
+                                if (bestMatch) {
+                                    bestMatch.classList.add("fi-active");
+                                    /* Also open the parent group if collapsed */
+                                    const group = bestMatch.closest(".fi-sidebar-group");
+                                    if (group) group.setAttribute("x-data", JSON.stringify({isCollapsed: false}));
+                                }
                             });
                         </script>';
                     }

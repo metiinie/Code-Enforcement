@@ -17,6 +17,8 @@ class Complaint extends Model
         'phone',
         'id_number',
         'address',
+        'sub_city_id',
+        'woreda_id',
         'complaint_type',
         'complaint_type_other',
         'incident_date',
@@ -64,6 +66,16 @@ class Complaint extends Model
         });
     }
 
+    public function subCity()
+    {
+        return $this->belongsTo(SubCity::class);
+    }
+
+    public function woreda()
+    {
+        return $this->belongsTo(Woreda::class);
+    }
+
     public function assignedTo()
     {
         return $this->belongsTo(User::class, 'assigned_to');
@@ -98,7 +110,7 @@ class Complaint extends Model
 
     public function escalations()
     {
-        return $this->hasMany(Escalation::class);
+        return $this->morphMany(Escalation::class, 'escalatable');
     }
 
     // Status History

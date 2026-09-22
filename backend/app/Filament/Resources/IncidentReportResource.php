@@ -224,7 +224,7 @@ class IncidentReportResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer'])
             || $user->can('manage_penalty_action')
         );
     }
@@ -240,7 +240,7 @@ class IncidentReportResource extends Resource
 
         // Officers report incidents, supervisors, admin, and super_admin can also create
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer'])
             || $user->can('manage_penalty_action')
         );
     }
@@ -264,7 +264,7 @@ class IncidentReportResource extends Resource
         }
 
         // Officers can only edit their own reports
-        if ($user->hasRole('officer') && $record->reported_by === $user->id) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']) && $record->reported_by === $user->id) {
             return true;
         }
 
@@ -292,16 +292,21 @@ class IncidentReportResource extends Resource
         }
 
         if ($user->hasRole('supervisor')) {
-            return $query->whereHas('employee', function (Builder $q) use ($user) {
-                if ($user->woreda) {
-                    $q->where('woreda_id', $user->woreda);
-                } elseif ($user->sub_city) {
-                    $q->where('sub_city_id', $user->sub_city);
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+
+            return $query->whereHas('employee', function (Builder $q) use ($subCityId, $woredaId) {
+                if ($woredaId) {
+                    $q->where('woreda_id', $woredaId);
+                } elseif ($subCityId) {
+                    $q->where('sub_city_id', $subCityId);
+                } else {
+                    $q->whereRaw('1 = 0');
                 }
             });
         }
 
-        if ($user->hasRole('officer')) {
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return $query->where('reported_by', $user->id);
         }
 
