@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 
@@ -126,6 +127,11 @@ class ViolationRecord extends Model
     public function confiscatedAssets(): HasMany
     {
         return $this->hasMany(ConfiscatedAsset::class);
+    }
+
+    public function escalations(): MorphMany
+    {
+        return $this->morphMany(Escalation::class, 'escalatable');
     }
 
     // ── Scopes ─────────────────────────────────────
