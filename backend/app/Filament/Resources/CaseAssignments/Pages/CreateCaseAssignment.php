@@ -11,8 +11,8 @@ class CreateCaseAssignment extends CreateRecord
     protected static string $resource = CaseAssignmentResource::class;
 
     /**
-     * After creating a CaseAssignment, sync the related Complaint:
-     * set its assigned_to (user_id of the officer) and status = 'assigned'.
+     * After creating a CaseAssignment, sync the related Complaint via Eloquent instance
+     * so that ComplaintObserver executes (validating conflict-of-interest and sending SMS).
      */
     protected function afterCreate(): void
     {
@@ -20,11 +20,12 @@ class CreateCaseAssignment extends CreateRecord
 
         if ($assignment->complaint_id && $assignment->officer_id) {
             $officer = Officer::with('user')->find($assignment->officer_id);
+            $complaint = $assignment->complaint;
 
-            if ($officer && $officer->user_id) {
-                $assignment->complaint()->update([
+            if ($complaint && $officer && $officer->user_id) {
+                $complaint->update([
                     'assigned_to' => $officer->user_id,
-                    'status' => 'assigned',
+                    'status'      => 'assigned',
                     'assigned_at' => now(),
                 ]);
             }

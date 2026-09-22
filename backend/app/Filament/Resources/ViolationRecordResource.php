@@ -12,6 +12,8 @@ use App\Models\Violator;
 use App\Models\ViolationRecord;
 use App\Models\ViolationType;
 use App\Models\Woreda;
+use App\Models\Escalation;
+use Filament\Notifications\Notification;
 use Filament\Forms;
 use App\Models\WarningLetter;
 use Filament\Infolists\Components\IconEntry;
@@ -484,8 +486,82 @@ class ViolationRecordResource extends Resource
                     ->formats([ExportFormat::Csv]),
             ])
             ->actions([
-                Actions\ViewAction::make(),
-                Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\EditAction::make(),
+
+                Tables\Actions\Action::make('escalate_to_court')
+                    ->label(__('Escalate to Court'))
+                    ->icon('heroicon-o-scale')
+                    ->color('danger')
+                    ->visible(fn (ViolationRecord $record) => $record->status !== 'closed' && $record->status !== 'court_filed' && (auth()->user()?->can('escalate_to_court') || auth()->user()?->hasAnyRole(['admin', 'super_admin'])))
+                    ->form([
+                        Forms\Components\TextInput::make('court_case_number')
+                            ->label(__('Court Docket / Case Number'))
+                            ->placeholder('e.g. AA-CR-2026-0012')
+                            ->required(),
+                        Forms\Components\DatePicker::make('hearing_date')
+                            ->label(__('Scheduled Hearing Date'))
+                            ->ethiopic()
+                            ->closeOnDateSelection(),
+                        Forms\Components\Textarea::make('reason')
+                            ->label(__('Reason for Court Escalation'))
+                            ->default(__('Defiance of compliance deadlines and non-settlement of administrative penalties.'))
+                            ->required(),
+                        Forms\Components\Textarea::make('notes')
+                            ->label(__('Legal Notes & Evidence Summary')),
+                    ])
+                    ->action(function (ViolationRecord $record, array $data) {
+                        Escalation::create([
+                            'escalatable_type'  => ViolationRecord::class,
+                            'escalatable_id'    => $record->id,
+                            'escalation_type'   => Escalation::TYPE_COURT,
+                            'court_case_number' => $data['court_case_number'],
+                            'hearing_date'      => $data['hearing_date'] ?? null,
+                            'reason'            => $data['reason'],
+                            'notes'             => $data['notes'] ?? null,
+                            'escalated_by'      => auth()->id(),
+                            'status'            => 'open',
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Case successfully escalated to Municipal Court'))
+                            ->success()
+                            ->send();
+                    }),
+
+                Tables\Actions\Action::make('escalate_to_task_force')
+                    ->label(__('Joint Task Force'))
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('warning')
+                    ->visible(fn (ViolationRecord $record) => $record->status !== 'closed' && (auth()->user()?->can('escalate_to_task_force') || auth()->user()?->hasAnyRole(['admin', 'super_admin'])))
+                    ->form([
+                        Forms\Components\TextInput::make('task_force_agency')
+                            ->label(__('Inter-Agency Unit / Partner'))
+                            ->placeholder('e.g. Federal Police, Revenue Bureau, Trade Bureau')
+                            ->required(),
+                        Forms\Components\Textarea::make('reason')
+                            ->label(__('Justification for Task Force Intervention'))
+                            ->required(),
+                        Forms\Components\Textarea::make('notes')
+                            ->label(__('Coordination Plan & Details')),
+                    ])
+                    ->action(function (ViolationRecord $record, array $data) {
+                        Escalation::create([
+                            'escalatable_type'  => ViolationRecord::class,
+                            'escalatable_id'    => $record->id,
+                            'escalation_type'   => Escalation::TYPE_TASK_FORCE,
+                            'court_case_number' => $data['task_force_agency'],
+                            'reason'            => $data['reason'],
+                            'notes'             => $data['notes'] ?? null,
+                            'escalated_by'      => auth()->id(),
+                            'status'            => 'open',
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Case escalated to Multi-Agency Task Force'))
+                            ->warning()
+                            ->send();
+                    }),
             ])
             ->bulkActions([
                 Actions\DeleteBulkAction::make(),
