@@ -46,13 +46,38 @@ class CaseAssignmentResource extends Resource
                 ->schema([
                     \Filament\Forms\Components\Select::make('complaint_id')
                         ->label(__('Complaint'))
-                        ->options(fn () => Complaint::pluck('ticket_number', 'id'))
+                        ->options(function () {
+                            $user = auth()->user();
+                            $query = Complaint::query();
+
+                            if ($user && $user->hasRole('supervisor')) {
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                if ($subCityId) {
+                                    $query->where('sub_city_id', $subCityId);
+                                }
+                            }
+
+                            return $query->whereIn('status', ['pending', 'assigned', 'in_progress', 'under_review'])
+                                ->pluck('ticket_number', 'id');
+                        })
                         ->searchable()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('officer_id')
                         ->label(__('Assign to Officer'))
-                        ->options(fn () => Officer::with('user')->get()->pluck('user.name', 'id'))
+                        ->options(function () {
+                            $user = auth()->user();
+                            $query = Officer::with('user');
+
+                            if ($user && $user->hasRole('supervisor')) {
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                if ($subCityId) {
+                                    $query->whereHas('user', fn ($q) => $q->where('sub_city_id', $subCityId));
+                                }
+                            }
+
+                            return $query->get()->pluck('user.name', 'id');
+                        })
                         ->searchable()
                         ->required(),
 
