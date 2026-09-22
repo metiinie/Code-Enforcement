@@ -113,6 +113,18 @@ class ComplaintResource extends Resource
                     })
                     ->formatStateUsing(fn($state) => ucfirst($state)),
 
+                Tables\Columns\TextColumn::make('subCity.name_en')
+                    ->label('Sub-City')
+                    ->default('—')
+                    ->sortable()
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('woreda.name_en')
+                    ->label('Woreda')
+                    ->default('—')
+                    ->sortable()
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('assignedTo.name')
                     ->label('Assigned To')
                     ->default('Unassigned'),
@@ -125,6 +137,16 @@ class ComplaintResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
+                Tables\Filters\SelectFilter::make('sub_city_id')
+                    ->label('Sub-City')
+                    ->relationship('subCity', 'name_en')
+                    ->searchable()
+                    ->preload(),
+                Tables\Filters\SelectFilter::make('woreda_id')
+                    ->label('Woreda')
+                    ->relationship('woreda', 'name_en')
+                    ->searchable()
+                    ->preload(),
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
                         'pending' => 'Pending',
@@ -158,7 +180,21 @@ class ComplaintResource extends Resource
                     ->form([
                         \Filament\Forms\Components\Select::make('assigned_to')
                             ->label('Assign To Officer')
-                            ->options(fn () => User::pluck('name', 'id'))
+                            ->options(function (Complaint $record) {
+                                $user = auth()->user();
+                                $query = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'enforcement_officer', 'officer']));
+
+                                if ($user && $user->hasRole('supervisor')) {
+                                    $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                    if ($subCityId) {
+                                        $query->where('sub_city_id', $subCityId);
+                                    }
+                                } elseif ($record->sub_city_id) {
+                                    $query->where('sub_city_id', $record->sub_city_id);
+                                }
+
+                                return $query->pluck('name', 'id');
+                            })
                             ->searchable()
                             ->required(),
                         \Filament\Forms\Components\Textarea::make('assignment_note')
@@ -553,7 +589,7 @@ class ComplaintResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'officer'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer'])
             || $user->can('view_complaints')
             || $user->can('manage_complaints')
         );
@@ -598,7 +634,7 @@ class ComplaintResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['assignedTo', 'assignedDepartment']);
+        $query = parent::getEloquentQuery()->with(['assignedTo', 'assignedDepartment', 'subCity', 'woreda']);
         $user = auth()->user();
 
         if (! $user) {
@@ -614,15 +650,26 @@ class ComplaintResource extends Resource
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
             return $query->where(function (Builder $q) use ($subCityId, $woredaId, $user) {
-                $q->whereHas('assignedTo', function ($q2) use ($subCityId, $woredaId) {
+                // 1. Unassigned or assigned complaints originating directly in supervisor's jurisdiction
+                $q->where(function (Builder $jq) use ($subCityId, $woredaId) {
                     if ($woredaId) {
-                        $q2->where('woreda_id', $woredaId);
+                        $jq->where('woreda_id', $woredaId);
                     } elseif ($subCityId) {
-                        $q2->where('sub_city_id', $subCityId);
+                        $jq->where('sub_city_id', $subCityId);
                     } else {
-                        $q2->whereRaw('1 = 0');
+                        $jq->whereRaw('1 = 0');
                     }
-                })->orWhere('assigned_to', $user->id);
+                })
+                // 2. OR complaints assigned to an officer in this supervisor's jurisdiction
+                ->orWhereHas('assignedTo', function (Builder $oq) use ($subCityId, $woredaId) {
+                    if ($woredaId) {
+                        $oq->where('woreda_id', $woredaId);
+                    } elseif ($subCityId) {
+                        $oq->where('sub_city_id', $subCityId);
+                    }
+                })
+                // 3. OR complaints assigned directly to this supervisor
+                ->orWhere('assigned_to', $user->id);
             });
         }
         
