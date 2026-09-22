@@ -525,6 +525,8 @@ export interface components {
             /** Format: date */
             incident_date: string;
             incident_location: string;
+            sub_city_id?: number;
+            woreda_id?: number;
             officer_name?: string;
             officer_badge?: string;
             subject: string;

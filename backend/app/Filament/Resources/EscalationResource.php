@@ -4,7 +4,14 @@ namespace App\Filament\Resources;
 
 use App\Models\Escalation;
 use App\Models\Complaint;
+use App\Models\ViolationRecord;
 use App\Models\User;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -42,56 +49,122 @@ class EscalationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(1)->schema([
-            \Filament\Schemas\Components\Section::make(__('Escalation Details'))
+            Section::make(__('Escalation Scope & Target'))
                 ->schema([
-                    \Filament\Forms\Components\Select::make('complaint_id')
-                        ->label(__('Complaint'))
-                        ->options(fn () => Complaint::pluck('ticket_number', 'id'))
+                    Select::make('escalatable_type')
+                        ->label(__('Escalation Target Type'))
+                        ->options([
+                            Complaint::class       => __('Citizen Grievance / Complaint'),
+                            ViolationRecord::class => __('Code Violation / Legal Sanction'),
+                        ])
+                        ->default(Complaint::class)
+                        ->live()
+                        ->required(),
+
+                    Select::make('escalatable_id')
+                        ->label(__('Select Target Record'))
+                        ->options(function (Get $get) {
+                            $type = $get('escalatable_type') ?? Complaint::class;
+                            $user = auth()->user();
+                            $subCityId = $user ? \App\Helpers\JurisdictionHelper::getSubCityId($user) : null;
+
+                            if ($type === ViolationRecord::class) {
+                                return ViolationRecord::query()
+                                    ->with(['violator', 'violationType'])
+                                    ->when($user && $user->hasRole('supervisor') && $subCityId, fn ($q) => $q->where('sub_city_id', $subCityId))
+                                    ->latest()
+                                    ->take(50)
+                                    ->get()
+                                    ->mapWithKeys(fn ($vr) => [
+                                        $vr->id => sprintf(
+                                            '#%d — %s (%s) [%s]',
+                                            $vr->id,
+                                            $vr->violator?->full_name_am ?? 'Unknown Violator',
+                                            $vr->violationType?->name_am ?? 'Violation',
+                                            $vr->status
+                                        ),
+                                    ]);
+                            }
+
+                            return Complaint::query()
+                                ->when($user && $user->hasRole('supervisor') && $subCityId, fn ($q) => $q->where('sub_city_id', $subCityId))
+                                ->latest()
+                                ->take(50)
+                                ->get()
+                                ->mapWithKeys(fn ($c) => [
+                                    $c->id => sprintf('%s — %s (%s)', $c->ticket_number, $c->full_name, $c->status),
+                                ]);
+                        })
                         ->searchable()
                         ->required(),
 
-                    \Filament\Forms\Components\Select::make('escalated_by')
+                    Select::make('escalation_type')
+                        ->label(__('Escalation Channel / Nature'))
+                        ->options(fn (Get $get) => $get('escalatable_type') === ViolationRecord::class ? [
+                            Escalation::TYPE_COURT      => __('Municipal Court Prosecution'),
+                            Escalation::TYPE_TASK_FORCE => __('Inter-Agency Joint Task Force'),
+                        ] : [
+                            Escalation::TYPE_ADMINISTRATIVE => __('Administrative Grievance Review'),
+                        ])
+                        ->default(fn (Get $get) => $get('escalatable_type') === ViolationRecord::class ? Escalation::TYPE_COURT : Escalation::TYPE_ADMINISTRATIVE)
+                        ->live()
+                        ->required(),
+
+                    TextInput::make('court_case_number')
+                        ->label(__('Court Case / Docket Number or Partner Agency'))
+                        ->visible(fn (Get $get) => $get('escalatable_type') === ViolationRecord::class)
+                        ->required(fn (Get $get) => $get('escalatable_type') === ViolationRecord::class)
+                        ->placeholder('e.g. AA-CR-2026-9012 or Federal Police / Revenue Unit'),
+
+                    DatePicker::make('hearing_date')
+                        ->label(__('Scheduled Court Hearing Date'))
+                        ->visible(fn (Get $get) => $get('escalation_type') === Escalation::TYPE_COURT)
+                        ->ethiopic()
+                        ->closeOnDateSelection(),
+
+                    Select::make('level')
+                        ->label(__('Administrative Review Tier'))
+                        ->visible(fn (Get $get) => $get('escalatable_type') === Complaint::class)
+                        ->options([
+                            1 => __('Level 1 — Team Lead'),
+                            2 => __('Level 2 — Supervisor'),
+                            3 => __('Level 3 — Director'),
+                            4 => __('Level 4 — Commissioner'),
+                        ])
+                        ->default(1),
+
+                    Select::make('escalated_to')
+                        ->label(__('Escalate To Official'))
+                        ->visible(fn (Get $get) => $get('escalatable_type') === Complaint::class)
+                        ->options(fn () => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'supervisor', 'call_center_manager']))->pluck('name', 'id'))
+                        ->searchable(),
+
+                    Select::make('escalated_by')
                         ->label(__('Escalated By'))
                         ->options(fn () => User::pluck('name', 'id'))
                         ->searchable()
                         ->default(auth()->id()),
 
-                    \Filament\Forms\Components\Select::make('escalated_to')
-                        ->label(__('Escalated To'))
-                        ->options(fn () => User::whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'supervisor', 'director']))->pluck('name', 'id'))
-                        ->searchable()
-                        ->required(),
-
-                    \Filament\Forms\Components\Select::make('level')
-                        ->label(__('Escalation Level'))
-                        ->options([
-                            '1' => __('Level 1 — Team Lead'),
-                            '2' => __('Level 2 — Supervisor'),
-                            '3' => __('Level 3 — Director'),
-                            '4' => __('Level 4 — Commissioner'),
-                        ])
-                        ->required(),
-
-                    \Filament\Forms\Components\Select::make('status')
+                    Select::make('status')
                         ->label(__('Status'))
                         ->options([
-                            'open' => __('Open'),
+                            'open'      => __('Open'),
                             'in_review' => __('In Review'),
-                            'resolved' => __('Resolved'),
-                            'closed' => __('Closed'),
+                            'resolved'  => __('Resolved'),
+                            'closed'    => __('Closed'),
                         ])
                         ->default('open')
                         ->required(),
 
-                    \Filament\Forms\Components\Textarea::make('reason')
+                    Textarea::make('reason')
                         ->label(__('Reason for Escalation'))
                         ->required()
                         ->columnSpanFull(),
 
-                    \Filament\Forms\Components\Textarea::make('notes')
-                        ->label(__('Additional Notes'))
+                    Textarea::make('notes')
+                        ->label(__('Additional Legal / Case Notes'))
                         ->columnSpanFull(),
-                ])->columns(1),
+                ])->columns(2),
         ]);
     }
 
@@ -99,31 +172,67 @@ class EscalationResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('complaint.ticket_number')
-                    ->label(__('Ticket #'))
+                Tables\Columns\TextColumn::make('escalatable_type')
+                    ->label(__('Target Category'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state === ViolationRecord::class || $state === 'App\\Models\\ViolationRecord' ? __('Code Violation') : __('Grievance'))
+                    ->color(fn ($state) => $state === ViolationRecord::class || $state === 'App\\Models\\ViolationRecord' ? 'danger' : 'info'),
+
+                Tables\Columns\TextColumn::make('target_display')
+                    ->label(__('Target Record'))
+                    ->state(function (Escalation $record) {
+                        if ($record->escalatable_type === ViolationRecord::class || $record->escalatable_type === 'App\\Models\\ViolationRecord') {
+                            $vr = $record->violationRecord;
+                            return $vr ? sprintf('VR #%d (%s)', $vr->id, $vr->violator?->full_name_am ?? 'Violator') : 'VR #' . $record->escalatable_id;
+                        }
+                        return $record->complaint?->ticket_number ?? 'CMP #' . ($record->complaint_id ?? $record->escalatable_id);
+                    })
+                    ->searchable(query: function (Builder $query, string $search) {
+                        $query->whereHas('complaint', fn ($q) => $q->where('ticket_number', 'like', "%{$search}%"))
+                              ->orWhere('court_case_number', 'like', "%{$search}%");
+                    })
+                    ->weight('bold'),
+
+                Tables\Columns\TextColumn::make('escalation_type')
+                    ->label(__('Channel'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        Escalation::TYPE_COURT          => __('Court Action'),
+                        Escalation::TYPE_TASK_FORCE     => __('Task Force'),
+                        Escalation::TYPE_ADMINISTRATIVE => __('Admin Appeal'),
+                        default                         => ucfirst(str_replace('_', ' ', $state ?? 'appeal')),
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        Escalation::TYPE_COURT          => 'danger',
+                        Escalation::TYPE_TASK_FORCE     => 'warning',
+                        Escalation::TYPE_ADMINISTRATIVE => 'info',
+                        default                         => 'secondary',
+                    }),
+
+                Tables\Columns\TextColumn::make('court_case_number')
+                    ->label(__('Docket / Partner'))
+                    ->default('—')
                     ->searchable()
-                    ->sortable(),
-
-                Tables\Columns\TextColumn::make('escalatedBy.name')
-                    ->label(__('Escalated By')),
-
-                Tables\Columns\TextColumn::make('escalatedTo.name')
-                    ->label(__('Escalated To')),
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('level')
                     ->label(__('Level'))
                     ->badge()
-                    ->formatStateUsing(fn ($state) => __('Level') . ' ' . $state),
+                    ->formatStateUsing(fn ($state) => $state ? __('Level') . ' ' . $state : '—')
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('escalatedBy.name')
+                    ->label(__('Escalated By')),
 
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Status'))
                     ->badge()
                     ->color(fn ($state) => match ($state) {
-                        'open' => 'danger',
+                        'open'      => 'danger',
                         'in_review' => 'warning',
-                        'resolved' => 'success',
-                        'closed' => 'gray',
-                        default => 'secondary',
+                        'resolved'  => 'success',
+                        'closed'    => 'gray',
+                        default     => 'secondary',
                     }),
 
                 Tables\Columns\TextColumn::make('created_at')
@@ -133,31 +242,30 @@ class EscalationResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
+                SelectFilter::make('escalation_type')
+                    ->label(__('Channel'))
+                    ->options([
+                        Escalation::TYPE_COURT          => __('Municipal Court'),
+                        Escalation::TYPE_TASK_FORCE     => __('Joint Task Force'),
+                        Escalation::TYPE_ADMINISTRATIVE => __('Administrative Review'),
+                    ]),
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options([
-                        'open' => __('Open'),
+                        'open'      => __('Open'),
                         'in_review' => __('In Review'),
-                        'resolved' => __('Resolved'),
-                        'closed' => __('Closed'),
-                    ]),
-                SelectFilter::make('level')
-                    ->label(__('Level'))
-                    ->options([
-                        '1' => __('Level') . ' 1',
-                        '2' => __('Level') . ' 2',
-                        '3' => __('Level') . ' 3',
-                        '4' => __('Level') . ' 4',
+                        'resolved'  => __('Resolved'),
+                        'closed'    => __('Closed'),
                     ]),
             ])
             ->actions([
-                \Filament\Actions\ViewAction::make(),
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
-                \Filament\Actions\BulkActionGroup::make([
-                    \Filament\Actions\DeleteBulkAction::make(),
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -177,7 +285,7 @@ class EscalationResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'enforcement_officer'])
             || $user->can('escalate_to_court')
             || $user->can('escalate_to_task_force')
         );
@@ -188,7 +296,7 @@ class EscalationResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'enforcement_officer'])
             || $user->can('escalate_to_court')
             || $user->can('escalate_to_task_force')
         );
@@ -206,7 +314,7 @@ class EscalationResource extends Resource
             return true;
         }
 
-        if ($user->hasRole('supervisor')) {
+        if ($user->hasRole('supervisor') || $user->hasRole('enforcement_officer')) {
             return true;
         }
 
@@ -232,7 +340,7 @@ class EscalationResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['complaint', 'escalatedBy', 'escalatedTo']);
+        $query = parent::getEloquentQuery()->with(['complaint', 'violationRecord.violator', 'escalatedBy', 'escalatedTo']);
 
         if (! $user) {
             return $query;
@@ -255,7 +363,22 @@ class EscalationResource extends Resource
                       } elseif ($subCityId) {
                           $cq->where('sub_city_id', $subCityId);
                       }
+                  })
+                  ->orWhereHas('violationRecord', function (Builder $vq) use ($subCityId, $woredaId) {
+                      if ($woredaId) {
+                          $vq->where('woreda_id', $woredaId);
+                      } elseif ($subCityId) {
+                          $vq->where('sub_city_id', $subCityId);
+                      }
                   });
+            });
+        }
+
+        if ($user->hasRole('enforcement_officer')) {
+            return $query->where(function (Builder $q) use ($user) {
+                $q->where('escalated_by', $user->id)
+                  ->orWhere('escalatable_type', ViolationRecord::class)
+                  ->orWhere('escalatable_type', 'App\\Models\\ViolationRecord');
             });
         }
 

@@ -25,6 +25,7 @@ export default function NewComplaintPage() {
   const { alert } = useDialog();
   const [metadata, setMetadata] = useState<PortalMetadata | null>(null);
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('');
+  const [selectedWoredaId, setSelectedWoredaId] = useState<string>('');
   const [availableWoredas, setAvailableWoredas] = useState<Woreda[]>([]);
 
   // Form State
@@ -66,6 +67,7 @@ export default function NewComplaintPage() {
   // Update Woredas when Sub-City changes
   const handleSubCityChange = (subCityId: string) => {
     setSelectedSubCityId(subCityId);
+    setSelectedWoredaId('');
     if (!metadata?.sub_cities) return;
     const found = metadata.sub_cities.find((s) => String(s.id) === subCityId);
     setAvailableWoredas(found?.woredas || []);
@@ -81,6 +83,8 @@ export default function NewComplaintPage() {
       full_name: fullName,
       email: email,
       phone: phone,
+      sub_city_id: selectedSubCityId ? Number(selectedSubCityId) : undefined,
+      woreda_id: selectedWoredaId ? Number(selectedWoredaId) : undefined,
       complaint_type: complaintType,
       incident_date: incidentDate,
       incident_location: incidentLocation,
@@ -258,6 +262,8 @@ export default function NewComplaintPage() {
               label="ወረዳ / Woreda"
               disabled={!selectedSubCityId || availableWoredas.length === 0}
               placeholder={selectedSubCityId ? 'ወረዳ ይምረጡ' : 'መጀመሪያ ክፍለ ከተማ ይምረጡ'}
+              value={selectedWoredaId}
+              onChange={(e) => setSelectedWoredaId(e.target.value)}
               options={availableWoredas.map((w) => ({
                 value: w.id || 0,
                 label: w.name_en || '',
