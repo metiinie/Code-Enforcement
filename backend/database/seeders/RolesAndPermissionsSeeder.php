@@ -355,7 +355,25 @@ class RolesAndPermissionsSeeder extends Seeder
         }
 
         // 5. Remove any other user credentials outside of the 8 aligned roles
-        User::whereNotIn('id', $seededUserIds)->delete();
+        $otherUsers = User::whereNotIn('id', $seededUserIds)->get();
+        if ($otherUsers->isNotEmpty()) {
+            $fallbackAdminId = $seededUserIds[0] ?? null;
+            foreach ($otherUsers as $oldUser) {
+                // Reassign created/owned entities to super_admin or null to preserve referential integrity
+                if (\Illuminate\Support\Facades\Schema::hasTable('tips') && \Illuminate\Support\Facades\Schema::hasColumn('tips', 'created_by')) {
+                    \Illuminate\Support\Facades\DB::table('tips')->where('created_by', $oldUser->id)->update(['created_by' => $fallbackAdminId]);
+                }
+                if (\Illuminate\Support\Facades\Schema::hasTable('complaints') && \Illuminate\Support\Facades\Schema::hasColumn('complaints', 'assigned_to')) {
+                    \Illuminate\Support\Facades\DB::table('complaints')->where('assigned_to', $oldUser->id)->update(['assigned_to' => null]);
+                }
+                if (\Illuminate\Support\Facades\Schema::hasTable('officers')) {
+                    \Illuminate\Support\Facades\DB::table('officers')->where('user_id', $oldUser->id)->delete();
+                }
+                $oldUser->roles()->detach();
+                $oldUser->permissions()->detach();
+                $oldUser->delete();
+            }
+        }
 
         // Clean up legacy roles if they still linger in memory/cache
         app()[PermissionRegistrar::class]->forgetCachedPermissions();

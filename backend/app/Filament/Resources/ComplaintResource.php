@@ -589,7 +589,7 @@ class ComplaintResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer', 'woreda_coordinator'])
             || $user->can('view_complaints')
             || $user->can('manage_complaints')
         );
@@ -643,6 +643,11 @@ class ComplaintResource extends Resource
 
         if ($user->hasAnyRole(['admin', 'super_admin'])) {
             return $query;
+        }
+
+        if ($user->hasRole('woreda_coordinator')) {
+            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+            return $woredaId ? $query->where('woreda_id', $woredaId) : $query->whereRaw('1 = 0');
         }
 
         if ($user->hasRole('supervisor')) {

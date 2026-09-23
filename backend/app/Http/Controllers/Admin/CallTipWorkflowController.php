@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helpers\JurisdictionHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Tip;
 use App\Services\TipWorkflowService;
@@ -81,11 +82,14 @@ class CallTipWorkflowController extends Controller
     {
         $user = $request->user();
 
+        $subCityMatch = JurisdictionHelper::matchesSubCity($user, $tip->sub_city);
+        $woredaMatch = JurisdictionHelper::matchesWoreda($user, $tip->woreda);
+
         abort_unless(
-            $user?->hasRole('admin') ||
+            $user?->hasAnyRole(['admin', 'super_admin']) ||
             ($user?->can('review_director_call_tips') && $tip->status === Tip::STATUS_UNDER_INVESTIGATION && $tip->dispatch_to === 'head_office') ||
-            ($user?->can('manage_sub_city_call_tips') && filled($user->sub_city) && $user->sub_city === $tip->sub_city) ||
-            ($user?->can('manage_woreda_call_tips') && filled($user->sub_city) && filled($user->woreda) && $user->sub_city === $tip->sub_city && $user->woreda === $tip->woreda),
+            (($user?->can('manage_sub_city_call_tips') || $user?->hasAnyRole(['admin', 'supervisor'])) && $subCityMatch) ||
+            (($user?->can('manage_woreda_call_tips') || $user?->hasAnyRole(['woreda_coordinator', 'field_officer', 'enforcement_officer'])) && $subCityMatch && $woredaMatch),
             403
         );
 
@@ -109,9 +113,8 @@ class CallTipWorkflowController extends Controller
 
         if (
             $data['investigation_status'] === Tip::STATUS_DISPATCHED &&
-            $user?->can('manage_sub_city_call_tips') &&
-            filled($user->sub_city) &&
-            $user->sub_city === $tip->sub_city
+            ($user?->can('manage_sub_city_call_tips') || $user?->hasAnyRole(['admin', 'supervisor'])) &&
+            $subCityMatch
         ) {
             $data['dispatch_to'] = 'woreda';
         }

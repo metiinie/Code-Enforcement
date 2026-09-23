@@ -616,7 +616,16 @@ class TipResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin']) ||
+            $user->hasAnyRole([
+                'admin',
+                'super_admin',
+                'call_center_agent',
+                'call_center_manager',
+                'woreda_coordinator',
+                'supervisor',
+                'field_officer',
+                'enforcement_officer',
+            ]) ||
             $user->can('manage_call_tip_workflow') ||
             $user->can('review_supervisor_call_tips') ||
             $user->can('review_director_call_tips') ||
@@ -664,7 +673,7 @@ class TipResource extends Resource
         return (bool) $user
             && $record->tip_source === Tip::SOURCE_CALL_CENTER
             && $record->status === Tip::STATUS_PENDING_SUPERVISOR_REVIEW
-            && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('review_supervisor_call_tips'));
+            && ($user->hasAnyRole(['admin', 'super_admin', 'supervisor']) || $user->can('review_supervisor_call_tips'));
     }
 
     private static function canRunDirectorAction(Tip $record): bool
@@ -674,7 +683,7 @@ class TipResource extends Resource
         return (bool) $user
             && $record->tip_source === Tip::SOURCE_CALL_CENTER
             && in_array($record->status, static::directorQueueStatuses(), true)
-            && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('review_director_call_tips'));
+            && ($user->hasAnyRole(['admin', 'super_admin', 'call_center_manager']) || $user->can('review_director_call_tips'));
     }
 
     private static function canRunInvestigationAction(Tip $record): bool
@@ -699,12 +708,10 @@ class TipResource extends Resource
                 && $record->dispatch_to === 'head_office';
         }
 
-        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-        $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-        $subCityName = $subCityId ? \App\Models\SubCity::find($subCityId)?->name_en : null;
-        $woredaName = $woredaId ? \App\Models\Woreda::find($woredaId)?->name_en : null;
+        $subCityMatch = \App\Helpers\JurisdictionHelper::matchesSubCity($user, $record->sub_city);
+        $woredaMatch = \App\Helpers\JurisdictionHelper::matchesWoreda($user, $record->woreda);
 
-        if ($user->can('manage_sub_city_call_tips') && filled($subCityName) && $subCityName === $record->sub_city) {
+        if (($user->can('manage_sub_city_call_tips') || $user->hasAnyRole(['admin', 'supervisor'])) && $subCityMatch) {
             return in_array($record->status, [
                 Tip::STATUS_DISPATCHED,
                 Tip::STATUS_UNDER_INVESTIGATION,
@@ -712,11 +719,8 @@ class TipResource extends Resource
             ], true);
         }
 
-        if ($user->can('manage_woreda_call_tips') && filled($subCityName) && filled($woredaName)) {
-            return $record->dispatch_to === 'woreda'
-                && in_array($record->status, [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION], true)
-                && $subCityName === $record->sub_city
-                && $woredaName === $record->woreda;
+        if (($user->can('manage_woreda_call_tips') || $user->hasAnyRole(['woreda_coordinator', 'field_officer', 'enforcement_officer', 'supervisor'])) && $subCityMatch && $woredaMatch) {
+            return in_array($record->status, [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION], true);
         }
 
         return false;
@@ -754,67 +758,73 @@ class TipResource extends Resource
                     ->count();
             }
 
-        if ($user->can('review_supervisor_call_tips')) {
-            return $query
-                ->where('status', Tip::STATUS_PENDING_SUPERVISOR_REVIEW)
-                ->count();
-        }
+            if ($user->can('review_supervisor_call_tips') || $user->hasRole('supervisor')) {
+                return $query
+                    ->where('status', Tip::STATUS_PENDING_SUPERVISOR_REVIEW)
+                    ->count();
+            }
 
-        if ($user->can('review_director_call_tips')) {
-            return $query
-                ->where(function (Builder $query): void {
-                    $query
-                        ->whereIn('status', static::directorQueueStatuses())
-                        ->orWhere(function (Builder $query): void {
-                            $query
-                                ->where('status', Tip::STATUS_UNDER_INVESTIGATION)
-                                ->where('dispatch_to', 'head_office');
-                        });
-                })
-                ->count();
-        }
+            if ($user->can('review_director_call_tips') || $user->hasRole('call_center_manager')) {
+                return $query
+                    ->where(function (Builder $query): void {
+                        $query
+                            ->whereIn('status', static::directorQueueStatuses())
+                            ->orWhere(function (Builder $query): void {
+                                $query
+                                    ->where('status', Tip::STATUS_UNDER_INVESTIGATION)
+                                    ->where('dispatch_to', 'head_office');
+                            });
+                    })
+                    ->count();
+            }
 
-        if ($user->can('manage_sub_city_call_tips') && filled($user->sub_city)) {
-            return $query
-                ->where('sub_city', $user->sub_city)
-                ->where(function (Builder $query): void {
-                    $query
-                        ->where('status', Tip::STATUS_ESCALATED_TO_SUB_CITY)
-                        ->orWhere(function (Builder $query): void {
+            if ($user->can('manage_sub_city_call_tips') || $user->hasRole('supervisor')) {
+                $subCities = \App\Helpers\JurisdictionHelper::getSubCityValues($user);
+                if (!empty($subCities)) {
+                    return $query
+                        ->whereIn('sub_city', $subCities)
+                        ->where(function (Builder $query): void {
                             $query
-                                ->whereIn('status', [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION])
-                                ->where(function (Builder $query): void {
+                                ->where('status', Tip::STATUS_ESCALATED_TO_SUB_CITY)
+                                ->orWhere(function (Builder $query): void {
                                     $query
-                                        ->whereNull('dispatch_to')
-                                        ->orWhere('dispatch_to', 'sub_city');
+                                        ->whereIn('status', [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION])
+                                        ->where(function (Builder $query): void {
+                                            $query
+                                                ->whereNull('dispatch_to')
+                                                ->orWhere('dispatch_to', 'sub_city');
+                                        });
                                 });
-                        });
-                })
-                ->count();
-        }
+                        })
+                        ->count();
+                }
+            }
 
-        if ($user->can('manage_woreda_call_tips') && filled($user->sub_city) && filled($user->woreda)) {
-            return $query
-                ->where('sub_city', $user->sub_city)
-                ->where('woreda', $user->woreda)
-                ->where('dispatch_to', 'woreda')
-                ->whereIn('status', [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION])
-                ->count();
-        }
+            if ($user->can('manage_woreda_call_tips') || $user->hasAnyRole(['woreda_coordinator', 'field_officer', 'enforcement_officer'])) {
+                $subCities = \App\Helpers\JurisdictionHelper::getSubCityValues($user);
+                $woredas = \App\Helpers\JurisdictionHelper::getWoredaValues($user);
+                if (!empty($subCities) && !empty($woredas)) {
+                    return $query
+                        ->whereIn('sub_city', $subCities)
+                        ->whereIn('woreda', $woredas)
+                        ->whereIn('status', [Tip::STATUS_DISPATCHED, Tip::STATUS_UNDER_INVESTIGATION])
+                        ->count();
+                }
+            }
 
-        if ($user->can('create_call_tips') || $user->can('view_own_call_tips')) {
-            return $query
-                ->where('created_by', $user->id)
-                ->whereIn('status', [
-                    Tip::STATUS_PENDING_SUPERVISOR_REVIEW,
-                    Tip::STATUS_PENDING_DIRECTOR_REVIEW,
-                    Tip::STATUS_DISPATCHED,
-                    Tip::STATUS_UNDER_INVESTIGATION,
-                    Tip::STATUS_ESCALATED_TO_SUB_CITY,
-                    Tip::STATUS_ESCALATED_TO_HEAD_OFFICE,
-                ])
-                ->count();
-        }
+            if ($user->can('create_call_tips') || $user->can('view_own_call_tips')) {
+                return $query
+                    ->where('created_by', $user->id)
+                    ->whereIn('status', [
+                        Tip::STATUS_PENDING_SUPERVISOR_REVIEW,
+                        Tip::STATUS_PENDING_DIRECTOR_REVIEW,
+                        Tip::STATUS_DISPATCHED,
+                        Tip::STATUS_UNDER_INVESTIGATION,
+                        Tip::STATUS_ESCALATED_TO_SUB_CITY,
+                        Tip::STATUS_ESCALATED_TO_HEAD_OFFICE,
+                    ])
+                    ->count();
+            }
 
             return 0;
         });
