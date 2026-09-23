@@ -22,13 +22,13 @@ export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compa
 
   if (variant === 'mobile') {
     return (
-      <div className="flex items-center gap-1.5 p-1 bg-neutral-100 rounded-xl border border-neutral-200">
+      <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl border border-neutral-200 overflow-x-auto">
         {languages.map((lang) => (
           <button
             key={lang.code}
             type="button"
             onClick={() => setLocale(lang.code)}
-            className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-lg transition-all text-center ${
+            className={`flex-1 py-1 px-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-all text-center whitespace-nowrap ${
               locale === lang.code
                 ? 'bg-white text-primary-950 shadow-xs border border-neutral-200'
                 : 'text-neutral-600 hover:text-neutral-900'
@@ -50,7 +50,7 @@ export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compa
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white/90 hover:bg-neutral-50 text-neutral-700 text-xs font-semibold shadow-2xs hover:shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-primary-500"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        title={t('ቋንቋ ይቀይሩ', 'Change Language', 'Afaan Jijjiiri')}
+        title={t('ቋንቋ ይቀይሩ', 'Change Language', 'Afaan Jijjiiri', 'ቋንቋ ይቐይሩ')}
       >
         {/* Globe icon */}
         <svg
@@ -89,7 +89,7 @@ export const LanguageSwitcher: React.FC<{ variant?: 'header' | 'mobile' | 'compa
           aria-orientation="vertical"
         >
           <div className="px-2.5 py-1 text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-            {t('ቋንቋ ይምረጡ', 'Select Language', 'Afaan Filadhaa')}
+            {t('ቋንቋ ይምረጡ', 'Select Language', 'Afaan Filadhaa', 'ቋንቋ ምረጹ')}
           </div>
           {languages.map((lang) => (
             <button

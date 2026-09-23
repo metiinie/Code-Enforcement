@@ -17,7 +17,7 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $supported = config('app.supported_locales', ['en', 'am', 'om']);
+        $supported = config('app.supported_locales', ['en', 'am', 'om', 'ti']);
 
         // 1. Query parameter override (?locale=... or ?lang=...)
         $queryLocale = $request->query('locale') ?? $request->query('lang');

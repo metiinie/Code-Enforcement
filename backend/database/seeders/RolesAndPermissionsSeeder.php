@@ -51,6 +51,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'review_supervisor_call_tips',
             'review_director_call_tips',
             'manage_call_tip_workflow',
+            'manage_sub_city_call_tips',
+            'manage_woreda_call_tips',
 
             // Violations, Sanctions & Assets
             'create_violation_records',
@@ -114,10 +116,16 @@ class RolesAndPermissionsSeeder extends Seeder
             'assign_cases',
             'manage_penalty_schedules',
             'manage_inventory',
+            'manage_sub_city_call_tips',
+            'manage_woreda_call_tips',
+            'manage_call_tip_workflow',
+            'review_supervisor_call_tips',
+            'review_director_call_tips',
         ]);
 
         $callCenterAgent = Role::findOrCreate('call_center_agent', 'web');
         $callCenterAgent->syncPermissions([
+            'report_tips',
             'create_call_tips',
             'view_own_call_tips',
         ]);
@@ -129,6 +137,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'review_director_call_tips',
             'review_supervisor_call_tips',
             'manage_call_tip_workflow',
+            'view_reports',
         ]);
 
         $woredaCoordinator = Role::findOrCreate('woreda_coordinator', 'web');
@@ -141,6 +150,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'approve_engagements',
             'reject_engagements',
             'verify_tips',
+            'manage_woreda_call_tips',
             'view_reports',
         ]);
 
@@ -164,6 +174,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'track_payments',
             'escalate_to_court',
             'escalate_to_task_force',
+            'review_supervisor_call_tips',
+            'manage_sub_city_call_tips',
+            'manage_woreda_call_tips',
         ]);
 
         $fieldOfficer = Role::findOrCreate('field_officer', 'web');
@@ -181,6 +194,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_violation_records',
             'issue_warning_letters',
             'manage_violators',
+            'manage_woreda_call_tips',
         ]);
 
         $enforcementOfficer = Role::findOrCreate('enforcement_officer', 'web');
@@ -197,37 +211,55 @@ class RolesAndPermissionsSeeder extends Seeder
             'track_payments',
             'escalate_to_court',
             'escalate_to_task_force',
+            'manage_sub_city_call_tips',
+            'manage_woreda_call_tips',
         ]);
 
-        // 3. Seed Default Demo Users with @gmail.com and password "123456"
+        // 3. Seed Default Demo Users with @gmail.com and password "123456" aligned to Bole Sub-City (4) & Woreda 36
         $demoUsers = [
             [
-                'name'     => 'Super Admin',
-                'email'    => 'superadmin@gmail.com',
-                'username' => 'superadmin',
-                'password' => '123456',
-                'role'     => 'super_admin',
+                'name'        => 'Super Admin',
+                'email'       => 'superadmin@gmail.com',
+                'username'    => 'superadmin',
+                'password'    => '123456',
+                'role'        => 'super_admin',
+                'sub_city_id' => null,
+                'woreda_id'   => null,
+                'sub_city'    => null,
+                'woreda'      => null,
             ],
             [
-                'name'     => 'City Admin',
-                'email'    => 'admin@gmail.com',
-                'username' => 'admin',
-                'password' => '123456',
-                'role'     => 'admin',
+                'name'        => 'City Admin',
+                'email'       => 'admin@gmail.com',
+                'username'    => 'admin',
+                'password'    => '123456',
+                'role'        => 'admin',
+                'sub_city_id' => 4,
+                'woreda_id'   => null,
+                'sub_city'    => 'Bole',
+                'woreda'      => null,
             ],
             [
-                'name'     => 'Call Center Agent',
-                'email'    => 'callcenter.agent@gmail.com',
-                'username' => 'callcenter.agent',
-                'password' => '123456',
-                'role'     => 'call_center_agent',
+                'name'        => 'Call Center Agent',
+                'email'       => 'callcenter.agent@gmail.com',
+                'username'    => 'callcenter.agent',
+                'password'    => '123456',
+                'role'        => 'call_center_agent',
+                'sub_city_id' => null,
+                'woreda_id'   => null,
+                'sub_city'    => null,
+                'woreda'      => null,
             ],
             [
-                'name'     => 'Call Center Manager',
-                'email'    => 'callcenter.manager@gmail.com',
-                'username' => 'callcenter.manager',
-                'password' => '123456',
-                'role'     => 'call_center_manager',
+                'name'        => 'Call Center Manager',
+                'email'       => 'callcenter.manager@gmail.com',
+                'username'    => 'callcenter.manager',
+                'password'    => '123456',
+                'role'        => 'call_center_manager',
+                'sub_city_id' => null,
+                'woreda_id'   => null,
+                'sub_city'    => null,
+                'woreda'      => null,
             ],
             [
                 'name'        => 'Woreda Coordinator',
@@ -237,6 +269,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'role'        => 'woreda_coordinator',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
             [
                 'name'        => 'Operations Supervisor',
@@ -246,6 +280,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'role'        => 'supervisor',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
             [
                 'name'        => 'Field Patrol Officer',
@@ -255,6 +291,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'role'        => 'field_officer',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
             [
                 'name'        => 'Enforcement & Seizures Officer',
@@ -264,8 +302,22 @@ class RolesAndPermissionsSeeder extends Seeder
                 'role'        => 'enforcement_officer',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
         ];
+
+        // 4. Ensure standard Department exists for officer assignments
+        $defaultDept = \App\Models\Department::firstOrCreate(
+            ['code' => 'ENF_OPS'],
+            [
+                'name_en'     => 'Code Enforcement Operations',
+                'name_am'     => 'የደንብ ማስከበር ስራዎች ክፍል',
+                'description' => 'Municipal code enforcement and patrol operations',
+            ]
+        );
+
+        $seededUserIds = [];
 
         foreach ($demoUsers as $data) {
             $user = User::updateOrCreate(
@@ -276,16 +328,40 @@ class RolesAndPermissionsSeeder extends Seeder
                     'password'    => Hash::make($data['password']),
                     'sub_city_id' => $data['sub_city_id'] ?? null,
                     'woreda_id'   => $data['woreda_id'] ?? null,
+                    'sub_city'    => $data['sub_city'] ?? null,
+                    'woreda'      => $data['woreda'] ?? null,
                 ]
             );
 
             $user->syncRoles([$data['role']]);
+            $seededUserIds[] = $user->id;
+
+            // Provision Officer profile for operational roles so case assignment succeeds
+            if (in_array($data['role'], ['supervisor', 'field_officer', 'enforcement_officer'])) {
+                \App\Models\Officer::updateOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'badge_number'  => 'BADGE-' . strtoupper(str_replace('.', '', $data['username'])),
+                        'department_id' => $defaultDept->id,
+                        'rank'          => match ($data['role']) {
+                            'supervisor' => 'Supervisor',
+                            'enforcement_officer' => 'Senior Enforcement Officer',
+                            default => 'Patrol Officer',
+                        },
+                        'is_available'  => true,
+                    ]
+                );
+            }
         }
+
+        // 5. Remove any other user credentials outside of the 8 aligned roles
+        User::whereNotIn('id', $seededUserIds)->delete();
 
         // Clean up legacy roles if they still linger in memory/cache
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         echo "✅ 8 Core Roles & Permissions Seeded Successfully!\n";
-        echo "   All demo accounts seeded with password: '123456'\n";
+        echo "   All 8 demo accounts aligned to Bole Sub-City (4) & Woreda 36 with password: '123456'\n";
+        echo "   All other role credentials removed.\n";
     }
 }

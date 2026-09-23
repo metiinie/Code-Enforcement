@@ -102,36 +102,36 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const getDefaultTitle = (type: DialogType, isConfirm: boolean): string => {
     if (isConfirm) {
       if (type === 'danger') {
-        return t('የመሰረዝ ማረጋገጫ', 'Delete Confirmation', 'Mirkaneessa Balleessuu');
+        return t('የመሰረዝ ማረጋገጫ', 'Delete Confirmation', 'Mirkaneessa Balleessuu', 'ናይ ምስራዝ መረጋገጺ');
       }
-      return t('ማረጋገጫ', 'Confirmation', 'Mirkaneessa');
+      return t('ማረጋገጫ', 'Confirmation', 'Mirkaneessa', 'መረጋገጺ');
     }
     switch (type) {
       case 'error':
       case 'danger':
-        return t('ስህተት ተከስቷል', 'Error', 'Dogoggora');
+        return t('ስህተት ተከስቷል', 'Error', 'Dogoggora', 'ጌጋ ተፈጢሩ');
       case 'warning':
-        return t('ማስጠንቀቂያ', 'Warning', 'Akeekkachiisa');
+        return t('ማስጠንቀቂያ', 'Warning', 'Akeekkachiisa', 'መጠንቀቕታ');
       case 'success':
-        return t('ተሳክቷል', 'Success', 'Milkaa\'eera');
+        return t('ተሳክቷል', 'Success', 'Milkaa\'eera', 'ተዓዊቱ');
       case 'info':
       default:
-        return t('መረጃ', 'Notice', 'Odeeffannoo');
+        return t('መረጃ', 'Notice', 'Odeeffannoo', 'ሓበሬታ');
     }
   };
 
   const getDefaultConfirmText = (type: DialogType, isConfirm: boolean): string => {
     if (isConfirm) {
       if (type === 'danger') {
-        return t('አዎ፣ ሰርዝ', 'Yes, Delete', 'Eeyyee, Balleessi');
+        return t('አዎ፣ ሰርዝ', 'Yes, Delete', 'Eeyyee, Balleessi', 'እወ፣ ሰርዝ');
       }
-      return t('አረጋግጥ', 'Confirm', 'Mirkaneessi');
+      return t('አረጋግጥ', 'Confirm', 'Mirkaneessi', 'ኣረጋግጽ');
     }
-    return t('እሺ', 'OK', 'Tole');
+    return t('እሺ', 'OK', 'Tole', 'ሕራይ');
   };
 
   const getDefaultCancelText = (): string => {
-    return t('ተመለስ', 'Cancel', 'Dhiisi');
+    return t('ተመለስ', 'Cancel', 'Dhiisi', 'ተመለስ');
   };
 
   // Styling maps matching the reference image design
@@ -195,7 +195,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const theme = activeDialog ? getThemeStyles(activeDialog.type || 'error') : null;
-  const isEthiopic = locale === 'am';
+  const isEthiopic = locale === 'am' || locale === 'ti';
 
   return (
     <DialogContext.Provider value={{ alert, confirm }}>

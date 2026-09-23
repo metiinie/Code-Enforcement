@@ -403,7 +403,7 @@ export default function NewComplaintPage() {
                 href={`/track?q=${encodeURIComponent(successTicket)}`}
                 className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors text-center"
               >
-                {t('የጉዳዩን ሂደት ይከታተሉ', 'Track Status', 'Haala Isaa Hordofaa')}
+                {t('የጉዳዩን ሂደት ይከታተሉ', 'Track Status', 'Haala Isaa Hordofaa', 'ኩነታት ተከታተሉ')}
               </Link>
               <Button
                 variant="outline"
@@ -411,16 +411,17 @@ export default function NewComplaintPage() {
                   navigator.clipboard.writeText(successTicket);
                   await alert({
                     type: 'success',
-                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera'),
+                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera', 'ተቀዲሉ'),
                     message: t(
                       'የቲኬት ቁጥር ወደ ቅንጥብ ሰሌዳ ተገልብጧል።',
                       'Ticket number has been copied to your clipboard.',
-                      'Lakkoofsi tiikeettii garagalfameera.'
+                      'Lakkoofsi tiikeettii garagalfameera.',
+                      'ቁጽሪ ቲከት ናብ ክሊብ ቦርድ ተቀዲሉ።'
                     ),
                   });
                 }}
               >
-                {t('ቁጥሩን ኮፒ አድርግ', 'Copy Ticket', 'Tiikeettii Garagalchi')}
+                {t('ቁጥሩን ኮፒ አድርግ', 'Copy Ticket', 'Tiikeettii Garagalchi', 'ቁጽሪ ቅደሉ')}
               </Button>
             </div>
           </div>

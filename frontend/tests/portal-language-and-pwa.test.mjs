@@ -60,115 +60,136 @@ test('Citizen Portal Emblem: SVG Logo exists and contains scales of justice mark
 });
 
 test('Citizen Portal Language Architecture: Multi-lingual dictionary and fallback rules', (t) => {
-  const supportedLanguages = ['am', 'en', 'om'];
+  const supportedLanguages = ['am', 'en', 'om', 'ti'];
 
   // Test translation resolution engine
-  function resolveTranslation(locale, am, en, om) {
+  function resolveTranslation(locale, am, en, om, ti) {
     if (locale === 'en' && en) return en;
     if (locale === 'om' && om) return om;
-    return am || en || om || '';
+    if (locale === 'ti' && ti) return ti;
+    return am || en || om || ti || '';
   }
 
   // Amharic (default)
   assert.equal(
-    resolveTranslation('am', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    resolveTranslation('am', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi', 'ጥርዓን ኣቕርብ'),
     'አቤቱታ አቅርብ'
   );
 
   // English
   assert.equal(
-    resolveTranslation('en', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    resolveTranslation('en', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi', 'ጥርዓን ኣቕርብ'),
     'File Complaint'
   );
 
   // Afaan Oromoo
   assert.equal(
-    resolveTranslation('om', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi'),
+    resolveTranslation('om', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi', 'ጥርዓን ኣቕርብ'),
     'Koomii Dhiyeessi'
+  );
+
+  // Tigrinya
+  assert.equal(
+    resolveTranslation('ti', 'አቤቱታ አቅርብ', 'File Complaint', 'Koomii Dhiyeessi', 'ጥርዓን ኣቕርብ'),
+    'ጥርዓን ኣቕርብ'
+  );
+
+  // Fallback when Tigrinya is not provided (falls back to Amharic)
+  assert.equal(
+    resolveTranslation('ti', 'የደንብ ማስከበር', 'Code Enforcement', undefined, undefined),
+    'የደንብ ማስከበር'
   );
 
   // Fallback when Afaan Oromoo is not provided
   assert.equal(
-    resolveTranslation('om', 'የደንብ ማስከበር', 'Code Enforcement', undefined),
+    resolveTranslation('om', 'የደንብ ማስከበር', 'Code Enforcement', undefined, undefined),
     'የደንብ ማስከበር'
   );
 
-  // All 3 language codes are valid ISO-standard municipal languages in Ethiopia
-  assert.deepEqual(supportedLanguages, ['am', 'en', 'om']);
+  // All 4 language codes are valid ISO-standard municipal languages in Ethiopia
+  assert.deepEqual(supportedLanguages, ['am', 'en', 'om', 'ti']);
 });
 
 test('Citizen Portal Language Display: Enforces single-language display without overlay slashes', (t) => {
-  function resolveTranslation(locale, am, en, om) {
+  function resolveTranslation(locale, am, en, om, ti) {
     if (locale === 'en' && en) return en;
     if (locale === 'om' && om) return om;
-    return am || en || om || '';
+    if (locale === 'ti' && ti) return ti;
+    return am || en || om || ti || '';
   }
 
   const sampleButtons = [
-    { am: 'ይግቡ', en: 'Login', om: 'Seeni' },
-    { am: 'አቤቱታ ያስገቡ', en: 'Submit Complaint', om: 'Koomii Dhiyeessi' },
-    { am: 'ጥቆማ ይስጡ', en: 'Submit Tip', om: 'Eeruu Kenni' },
-    { am: 'ሁኔታውን ይመልከቱ', en: 'View Status', om: 'Sadarkaa Ilaali' },
-    { am: 'የአደጋ እና አስቸኳይ ጥሪ:', en: 'Emergency Call:', om: 'Waamicha Yeroo Balaa:' },
+    { am: 'ይግቡ', en: 'Login', om: 'Seeni', ti: 'ይእተዉ' },
+    { am: 'አቤቱታ ያስገቡ', en: 'Submit Complaint', om: 'Koomii Dhiyeessi', ti: 'ጥርዓን ኣእትዉ' },
+    { am: 'ጥቆማ ይስጡ', en: 'Submit Tip', om: 'Eeruu Kenni', ti: 'ሓበሬታ ሃቡ' },
+    { am: 'ሁኔታውን ይመልከቱ', en: 'View Status', om: 'Sadarkaa Ilaali', ti: 'ኩነታት ርኣዩ' },
+    { am: 'የአደጋ እና አስቸኳይ ጥሪ:', en: 'Emergency Call:', om: 'Waamicha Yeroo Balaa:', ti: 'ናይ ሓደጋን ህጹጽ ጻውዒትን:' },
   ];
 
   for (const item of sampleButtons) {
-    for (const loc of ['am', 'en', 'om']) {
-      const rendered = resolveTranslation(loc, item.am, item.en, item.om);
+    for (const loc of ['am', 'en', 'om', 'ti']) {
+      const rendered = resolveTranslation(loc, item.am, item.en, item.om, item.ti);
       assert.ok(!rendered.includes(' / '), `Rendered string "${rendered}" in ${loc} must not contain bilingual slash separator`);
     }
   }
 });
 
-test('Login Screen Localization: Enforces 3-language coverage and clean single-language error rendering', (t) => {
-  function resolveTranslation(locale, am, en, om) {
+test('Login Screen Localization: Enforces 4-language coverage and clean single-language error rendering', (t) => {
+  function resolveTranslation(locale, am, en, om, ti) {
     if (locale === 'en' && en) return en;
     if (locale === 'om' && om) return om;
-    return am || en || om || '';
+    if (locale === 'ti' && ti) return ti;
+    return am || en || om || ti || '';
   }
 
   const loginStrings = [
-    { am: 'ወደ ሲስተሙ መግቢያ', en: 'Sign In to Portal', om: 'Gara Sirnaatti Seenaa' },
-    { am: 'ኢሜይል ወይም የተጠቃሚ ስም', en: 'Email or Username', om: 'Imeelii ykn Maqaa Fayyadamaa' },
-    { am: 'የይለፍ ቃል', en: 'Password', om: 'Jecha Icciitii' },
-    { am: 'ይግቡ', en: 'Sign In', om: 'Seeni' },
-    { am: 'አስታውሰኝ', en: 'Remember me', om: 'Na yaadadhu' },
-    { am: 'የመግቢያ ስህተት', en: 'Authentication Failed', om: 'Dogoggora Seensaa' },
+    { am: 'ወደ ሲስተሙ መግቢያ', en: 'Sign In to Portal', om: 'Gara Sirnaatti Seenaa', ti: 'ናብ ሲስተም ምእታው' },
+    { am: 'ኢሜይል ወይም የተጠቃሚ ስም', en: 'Email or Username', om: 'Imeelii ykn Maqaa Fayyadamaa', ti: 'ኢሜይል ወይድማ ተጠቃሚ ስም' },
+    { am: 'የይለፍ ቃል', en: 'Password', om: 'Jecha Icciitii', ti: 'መሕለፊ ቃል' },
+    { am: 'ይግቡ', en: 'Sign In', om: 'Seeni', ti: 'ይእተዉ' },
+    { am: 'አስታውሰኝ', en: 'Remember me', om: 'Na yaadadhu', ti: 'ዘክረኒ' },
+    { am: 'የመግቢያ ስህተት', en: 'Authentication Failed', om: 'Dogoggora Seensaa', ti: 'ጌጋ መእተዊ' },
     {
       am: 'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ወይም ሰርቨሩ ክፍት መሆኑን ያረጋግጡ።',
       en: 'Unable to connect to the ICAMS server. Please check your network connection.',
-      om: 'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.'
+      om: 'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.',
+      ti: 'ናብ ሰርቨር ICAMS ርክብ ምፍጣር ኣይተኻእለን። በጃኹም ናይ ኢንተርኔት ርክብኩም ወይድማ ሰርቨር ክፍቲ ምዃኑ የረጋግጹ።'
     },
     {
       am: 'የመግቢያ መረጃው የተሳሳተ ነው (ኢሜይል/የተጠቃሚ ስም ወይም የይለፍ ቃል)።',
       en: 'Invalid login credentials (email/username or password).',
-      om: 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).'
+      om: 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).',
+      ti: 'ናይ መእተዊ መረዳእታ ጌጋ እዩ (ኢሜይል/ተጠቃሚ ስም ወይድማ መሕለፊ ቃል)።'
     },
     {
       am: 'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ እንደገና ይሞክሩ።',
       en: 'Your session security token has expired. Please try again.',
       om: 'Mallattoon nageenyaa seensaa dhumateera. Maaloo irra deebi\'aa yaalaa.',
+      ti: 'ናይ ክፍለ-ግዜ ጸጥታ መረጋገጺ ኣብቂዑ እዩ። በጃኹም ዳግማይ ይፈትኑ።'
     },
     {
       am: 'የመሰረዝ ማረጋገጫ',
       en: 'Delete Confirmation',
       om: 'Mirkaneessa Balleessuu',
+      ti: 'ናይ ምስራዝ መረጋገጺ'
     },
     {
       am: 'አዎ፣ ሰርዝ',
       en: 'Yes, Delete',
       om: 'Eeyyee, Balleessi',
+      ti: 'እወ፣ ሰርዝ'
     },
     {
       am: 'ተመለስ',
       en: 'Cancel',
       om: 'Dhiisi',
+      ti: 'ተመለስ'
     },
   ];
 
   for (const item of loginStrings) {
-    for (const loc of ['am', 'en', 'om']) {
-      const rendered = resolveTranslation(loc, item.am, item.en, item.om);
+    for (const loc of ['am', 'en', 'om', 'ti']) {
+      const rendered = resolveTranslation(loc, item.am, item.en, item.om, item.ti);
       assert.ok(rendered.length > 0, `Translation for ${loc} must not be empty`);
       assert.ok(!rendered.includes(' / '), `Login string "${rendered}" in ${loc} must not contain bilingual slash separator`);
     }

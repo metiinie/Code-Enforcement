@@ -37,7 +37,7 @@ try {
         'phone' => '0911223344',
         'sub_city_id' => $subCity->id,
         'woreda_id' => $woreda?->id,
-        'complaint_type' => 'corruption',
+        'complaint_type' => 'illegal_trade',
         'incident_date' => now()->toDateString(),
         'incident_location' => 'Arada Church area',
         'subject' => 'Unlawful interference in market stall',
@@ -69,12 +69,16 @@ try {
     assert($officerUser !== null, "Field officer demo user must exist");
     $officerUser->update(['sub_city_id' => $subCity->id]);
 
-    $department = \App\Models\Department::first();
+    $department = \App\Models\Department::first() ?? \App\Models\Department::create([
+        'name_am' => 'የኦፕሬሽንስ ክፍል',
+        'name_en' => 'Operations Department',
+        'code'    => 'OPS',
+    ]);
     $officer = Officer::firstOrCreate(
         ['user_id' => $officerUser->id],
         [
             'badge_number'  => 'PO-001',
-            'department_id' => $department?->id ?? 1,
+            'department_id' => $department->id,
             'rank'          => 'Inspector',
             'phone'         => '0911000000',
             'status'        => 'active'

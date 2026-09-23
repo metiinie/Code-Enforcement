@@ -45,7 +45,8 @@ function TrackContent() {
               t(
                 `የአቤቱታው ሁኔታ ወደ "${newData.status}" ተቀይሯል`,
                 `Status updated in real-time to "${newData.status}"`,
-                `Haalli dhimmaa gara "${newData.status}"tti jijjiirameera`
+                `Haalli dhimmaa gara "${newData.status}"tti jijjiirameera`,
+                `ኩነታት ናብ "${newData.status}" ተቐይሩ`
               )
             );
             setComplaintData((prev) => prev ? {
@@ -78,7 +79,8 @@ function TrackContent() {
         t(
           'እባክዎ የሚፈለገውን የቲኬት ቁጥር ወይም የጥቆማ ኮድ ያስገቡ።',
           'Please enter a ticket number or tracking code.',
-          'Maaloo lakk. tikkeettii ykn koodii hordoffii galchaa.'
+          'Maaloo lakk. tikkeettii ykn koodii hordoffii galchaa.',
+          'በጃኹም ዝድለ ቁጽሪ ቲከት ወይ ናይ ሓበሬታ ኮድ ኣእትዉ።'
         )
       );
       return;
@@ -110,12 +112,14 @@ function TrackContent() {
               ? t(
                   `የቲኬት ቁጥር "${q}" አልተገኘም። እባክዎ ቁጥሩን በትክክል መጻፉን ያረጋግጡ።`,
                   `Ticket number "${q}" not found. Please verify the reference code.`,
-                  `Lakk. tikkeettii "${q}" hin argamne. Maaloo lakkofsa mirkaneeffadhaa.`
+                  `Lakk. tikkeettii "${q}" hin argamne. Maaloo lakkofsa mirkaneeffadhaa.`,
+                  `ቁጽሪ ቲከት "${q}" ኣይተረኽበን። በጃኹም ቁጽሪ ብትኽክል ምዃኑ ኣረጋግጹ።`
                 )
               : t(
                   `የጥቆማ ቶከን "${q}" አልተገኘም ወይም ጊዜው አልፏል።`,
                   `Tip token "${q}" not found or expired.`,
-                  `Koodiin eeruu "${q}" hin argamne ykn yeroon isaa darbeera.`
+                  `Koodiin eeruu "${q}" hin argamne ykn yeroon isaa darbeera.`,
+                  `ናይ ሓበሬታ ቶከን "${q}" ኣይተረኽበን ወይ ግዜኡ ሓሊፉ።`
                 )
           );
         } else {
@@ -126,7 +130,8 @@ function TrackContent() {
           t(
             'ግንኙነት አልተሳካም። እባክዎ ኢንተርኔትዎን አረጋግጠው እንደገና ይሞክሩ።',
             'Connection failed. Please check network and try again.',
-            'Quunnamtiin hin milkoofne. Maaloo irra deebi\'aa yaalaa.'
+            'Quunnamtiin hin milkoofne. Maaloo irra deebi\'aa yaalaa.',
+            'ርክብ ኣይተዓወተን። በጃኹም ኢንተርኔትኩም ኣረጋግጹ ዳግማይ ፈትኑ።'
           )
         );
       }
@@ -139,13 +144,14 @@ function TrackContent() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-left">
       <div className="text-center space-y-3 mb-10">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-primary-950 font-ethiopic">
-          {t('የጉዳዩ ሁኔታ መከታተያ', 'Case Status Tracker', 'Hordoffii Dhimmaa')}
+          {t('የጉዳዩ ሁኔታ መከታተያ', 'Case Status Tracker', 'Hordoffii Dhimmaa', 'ናይ ጉዳይ ኩነታት መከታተሊ')}
         </h1>
         <p className="text-sm text-neutral-600 max-w-xl mx-auto">
           {t(
             'ቀደም ሲል ያስገቡትን ይፋዊ አቤቱታ ወይም ሚስጥራዊ ጥቆማ አሁን የደረሰበትን ደረጃ በቀጥታ ይከታተሉ።',
             'Track real-time investigation and enforcement updates for your official complaint or confidential tip.',
-            'Sadarkaa dhimmi koomii ykn eeruu keessan irra jiru battalumatti hordofaa.'
+            'Sadarkaa dhimmi koomii ykn eeruu keessan irra jiru battalumatti hordofaa.',
+            'ኣቀዲምኩም ዝኣእተውኩምዎ ወግዓዊ ጥርዓን ወይ ምስጢራዊ ሓበሬታ ህዢ ዝበጽሖ ደረጃ ብቀጥታ ተከታተሉ።'
           )}
         </p>
       </div>
@@ -164,7 +170,7 @@ function TrackContent() {
               : 'border-transparent text-neutral-500 hover:text-neutral-700'
           }`}
         >
-          <span>{t('አቤቱታ መከታተያ', 'Official Complaint', 'Koomii Hordofuu')}</span>
+          <span>{t('አቤቱታ መከታተያ', 'Official Complaint', 'Koomii Hordofuu', 'ጥርዓን መከታተሊ')}</span>
         </button>
 
         <button
@@ -179,7 +185,7 @@ function TrackContent() {
               : 'border-transparent text-neutral-500 hover:text-neutral-700'
           }`}
         >
-          <span>{t('ሚስጥራዊ ጥቆማ መከታተያ', 'Anonymous Tip', 'Eeruu Iccitii Hordofuu')}</span>
+          <span>{t('ሚስጥራዊ ጥቆማ መከታተያ', 'Anonymous Tip', 'Eeruu Iccitii Hordofuu', 'ምስጢራዊ ሓበሬታ መከታተሊ')}</span>
         </button>
       </div>
 
@@ -198,8 +204,8 @@ function TrackContent() {
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder={
                 activeTab === 'complaint'
-                  ? t('የቲኬት ቁጥር ያስገቡ (ምሳሌ፡ CMP-2026...)', 'Enter ticket number (e.g. CMP-2026...)', 'Lakk. tikkeettii galchaa (fakkeenyaaf: CMP-2026...)')
-                  : t('ሚስጥራዊ የጥቆማ ኮድ ያስገቡ (ምሳሌ፡ TIP-TOKEN...)', 'Enter secret tip token (e.g. TIP-TOKEN...)', 'Koodii iccitii eeruu galchaa (fakkeenyaaf: TIP-TOKEN...)')
+                  ? t('የቲኬት ቁጥር ያስገቡ (ምሳሌ፥ CMP-2026...)', 'Enter ticket number (e.g. CMP-2026...)', 'Lakk. tikkeettii galchaa (fakkeenyaaf: CMP-2026...)', 'ቁጽሪ ቲከት ኣእትዉ (ንኣብነት፦ CMP-2026...)')
+                  : t('ሚስጥራዊ የጥቆማ ኮድ ያስገቡ (ምሳሌ፥ TIP-TOKEN...)', 'Enter secret tip token (e.g. TIP-TOKEN...)', 'Koodii iccitii eeruu galchaa (fakkeenyaaf: TIP-TOKEN...)', 'ምስጢራዊ ናይ ሓበሬታ ኮድ ኣእትዉ (ንኣብነት፦ TIP-TOKEN...)')
               }
               leftIcon={
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -209,7 +215,7 @@ function TrackContent() {
             />
           </div>
           <Button type="submit" isLoading={isLoading} className="sm:w-36">
-            {t('ፈልግ', 'Search', 'Barbaadi')}
+            {t('ፈልግ', 'Search', 'Barbaadi', 'ድለዩ')}
           </Button>
         </form>
       </div>
@@ -217,7 +223,7 @@ function TrackContent() {
       {/* Error Alert */}
       {errorMessage && (
         <div className="mb-8">
-          <Alert type="error" title={t('ስህተት', 'Lookup Failed', 'Dogoggora')} onDismiss={() => setErrorMessage(null)}>
+          <Alert type="error" title={t('ስህተት', 'Lookup Failed', 'Dogoggora', 'ጌጋ')} onDismiss={() => setErrorMessage(null)}>
             {errorMessage}
           </Alert>
         </div>
@@ -227,7 +233,7 @@ function TrackContent() {
       {complaintData && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {liveBanner && (
-            <Alert type="success" title={t('የቀጥታ ዝመና', 'Real-time Update', 'Haaroomsa Battalaa')} onDismiss={() => setLiveBanner(null)}>
+            <Alert type="success" title={t('የቀጥታ ዝመና', 'Real-time Update', 'Haaroomsa Battalaa', 'ናይ ቅጽበት ምህዳስ')} onDismiss={() => setLiveBanner(null)}>
               {liveBanner}
             </Alert>
           )}
@@ -236,7 +242,7 @@ function TrackContent() {
             <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-neutral-100">
               <div>
                 <span className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
-                  {t('የቲኬት መለያ ቁጥር', 'Ticket Reference Number', 'Lakk. Eenyummaa Tikkeettii')}
+                  {t('የቲኬት መለያ ቁጥር', 'Ticket Reference Number', 'Lakk. Eenyummaa Tikkeettii', 'ቁጽሪ መለያ ቲከት')}
                 </span>
                 <h2 className="text-2xl font-extrabold text-primary-900 font-mono mt-0.5">
                   {complaintData.ticket_number}
@@ -249,7 +255,7 @@ function TrackContent() {
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
-                    <span>{t('ቀጥታ ክትትል', 'Live', 'Kallattiin')}</span>
+                    <span>{t('ቀጥታ ክትትል', 'Live', 'Kallattiin', 'ብቀጥታ')}</span>
                     {lastLiveCheck && <span className="text-emerald-600/70 text-[10px] hidden sm:inline">({lastLiveCheck})</span>}
                   </div>
                 )}
@@ -262,13 +268,13 @@ function TrackContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-6 border-b border-neutral-100 text-xs">
               <div>
                 <span className="text-neutral-400 block mb-1">
-                  {t('የጥሰት አይነት', 'Violation Type', 'Gosa Dambii Darbiiti')}
+                  {t('የጥሰት አይነት', 'Violation Type', 'Gosa Dambii Darbiiti', 'ዓይነት ጥሕሰት')}
                 </span>
                 <span className="font-semibold text-neutral-800 text-sm">{complaintData.complaint_type}</span>
               </div>
               <div>
                 <span className="text-neutral-400 block mb-1">
-                  {t('የክስተት ቀን', 'Incident Date', 'Guyyaa Mudannoo')}
+                  {t('የክስተት ቀን', 'Incident Date', 'Guyyaa Mudannoo', 'መዓልቲ ክስተት')}
                 </span>
                 <span className="font-semibold text-neutral-800 text-sm font-mono">
                   {complaintData.incident_date}
@@ -276,7 +282,7 @@ function TrackContent() {
               </div>
               <div>
                 <span className="text-neutral-400 block mb-1">
-                  {t('ቦታ', 'Location', 'Iddoo')}
+                  {t('ቦታ', 'Location', 'Iddoo', 'ቦታ')}
                 </span>
                 <span className="font-semibold text-neutral-800 text-sm">
                   {complaintData.incident_location}
@@ -284,7 +290,7 @@ function TrackContent() {
               </div>
               <div>
                 <span className="text-neutral-400 block mb-1">
-                  {t('የተመዘገበበት ቀን', 'Registration Date', 'Guyyaa Galmee')}
+                  {t('የተመዘገበበት ቀን', 'Registration Date', 'Guyyaa Galmee', 'መዓልቲ ምዝገባ')}
                 </span>
                 <span className="font-semibold text-neutral-800 text-sm font-mono">
                   {complaintData.created_at ? new Date(complaintData.created_at).toLocaleDateString() : 'N/A'}
@@ -301,7 +307,7 @@ function TrackContent() {
                     <svg className="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
-                    {t('የተወሰደ የመጨረሻ እርምጃ', 'Official Resolution', 'Tarkaanfii Xumuraa')}
+                    {t('የተወሰደ የመጨረሻ እርምጃ', 'Official Resolution', 'Tarkaanfii Xumuraa', 'ዝተወሰደ ናይ መወዳእታ ስጅት')}
                   </span>
                   <p className="text-emerald-800 leading-relaxed">{complaintData.resolution}</p>
                 </div>
@@ -325,7 +331,7 @@ function TrackContent() {
           <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-neutral-100">
             <div>
               <span className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
-                {t('ሚስጥራዊ የጥቆማ መለያ', 'Anonymous Tip Reference', 'Lakk. Eenyummaa Eeruu Iccitii')}
+                {t('ሚስጥራዊ የጥቆማ መለያ', 'Anonymous Tip Reference', 'Lakk. Eenyummaa Eeruu Iccitii', 'ምስጢራዊ ናይ ሓበሬታ መለያ')}
               </span>
               <h2 className="text-2xl font-extrabold text-accent-700 font-mono mt-0.5">
                 {tipData.tip_number}
@@ -339,19 +345,19 @@ function TrackContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-4 border-b border-neutral-100 text-xs">
             <div>
               <span className="text-neutral-400 block mb-1">
-                {t('የጥሰት ዘርፍ', 'Category', 'Gosa')}
+                {t('የጥሰት ዘርፍ', 'Category', 'Gosa', 'ደማይ')}
               </span>
               <span className="font-semibold text-neutral-800 text-sm">{tipData.tip_type}</span>
             </div>
             <div>
               <span className="text-neutral-400 block mb-1">
-                {t('የተጠቆመበት ቦታ', 'Reported Location', 'Iddoo Eerame')}
+                {t('የተጠቆመበት ቦታ', 'Reported Location', 'Iddoo Eerame', 'ዝተሓበረሉ ቦታ')}
               </span>
               <span className="font-semibold text-neutral-800 text-sm">{tipData.location}</span>
             </div>
             <div>
               <span className="text-neutral-400 block mb-1">
-                {t('የጥቆማው ቀን', 'Submission Date', 'Guyyaa Eeruu')}
+                {t('የጥቆማው ቀን', 'Submission Date', 'Guyyaa Eeruu', 'መዓልቲ ሓበሬታ')}
               </span>
               <span className="font-semibold text-neutral-800 text-sm font-mono">
                 {tipData.created_at ? new Date(tipData.created_at).toLocaleDateString() : 'N/A'}
@@ -364,13 +370,14 @@ function TrackContent() {
               <svg className="w-4 h-4 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
               </svg>
-              {t('የሚስጥራዊነት ዋስትና', 'Strict Anonymity Assured', 'Iccitiin Guutumaatti Eegamaadha')}
+              {t('የሚስጥራዊነት ዋስትና', 'Strict Anonymity Assured', 'Iccitiin Guutumaatti Eegamaadha', 'ምስጢራዊነት ዝተሓለወ')}
             </span>
             <p className="leading-relaxed">
               {t(
                 'ይህ ጥቆማ 100% ማንነት ሳይገለጽ የቀረበ ነው። የደንብ አስከባሪ ቡድኑ መረጃውን በመገምገም እንደ አግባብነቱ የመስክ እርምጃ ይወስዳል።',
                 'This tip was submitted 100% anonymously. The code enforcement unit is reviewing the information for field action.',
-                'Eeruun kun eenyummaa malee kan kennameedha. Ogeessonni dambii hordofanii tarkaanfii ni fudhatu.'
+                'Eeruun kun eenyummaa malee kan kennameedha. Ogeessonni dambii hordofanii tarkaanfii ni fudhatu.',
+                'እዙ ሓበሬታ 100% መንነት ከይተገልፀ ዝቀረበ እዩ። ናይ ደንቢ ኣክበርቲ ጓንታ ህዢ መረዳእታ ብምግምጋም ናይ ባይታ ስጅት ይወስድ።'
               )}
             </p>
           </div>

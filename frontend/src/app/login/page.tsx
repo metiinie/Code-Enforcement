@@ -117,21 +117,24 @@ function LoginContent() {
       return t(
         'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ወይም ሰርቨሩ ክፍት መሆኑን ያረጋግጡ።',
         'Unable to connect to the ICAMS server. Please check your network connection.',
-        'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.'
+        'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.',
+        'ናብ ሰርቨር ICAMS ርክብ ምፍጣር ኣይተኻእለን። በጃኹም ናይ ኢንተርኔት ርክብኩም ወይድማ ሰርቨር ክፍቲ ምዃኑ የረጋግጹ።'
       );
     }
     if (error.kind === 'csrf') {
       return t(
         'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ እንደገና ይሞክሩ።',
         'Your session security token has expired. Please try again.',
-        'Mallattoon nageenyaa seensaa dhumateera. Maaloo irra deebi\'aa yaalaa.'
+        'Mallattoon nageenyaa seensaa dhumateera. Maaloo irra deebi\'aa yaalaa.',
+        'ናይ ክፍለ-ግዜ ጸጥታ መረጋገጺ ኣብቂዑ እዩ። በጃኹም ዳግማይ ይፈትኑ።'
       );
     }
     if (error.kind === 'credentials') {
       return t(
         'የመግቢያ መረጃው የተሳሳተ ነው (ኢሜይል/የተጠቃሚ ስም ወይም የይለፍ ቃል)።',
         'Invalid login credentials (email/username or password).',
-        'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).'
+        'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).',
+        'ናይ መእተዊ መረዳእታ ጌጋ እዩ (ኢሜይል/ተጠቃሚ ስም ወይድማ መሕለፊ ቃል)።'
       );
     }
     return (
@@ -139,7 +142,8 @@ function LoginContent() {
       t(
         'መግባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
         'Login failed. Please try again.',
-        'Seenuun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.'
+        'Seenuun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.',
+        'ምእታው ኣይተኻእለን። በጃኹም ዳግማይ ይፈትኑ።'
       )
     );
   };
@@ -151,7 +155,7 @@ function LoginContent() {
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>{t('ኦፊሴላዊ የሲስተም መግቢያ', 'Official Portal Auth', 'Seensa Sirnaa')}</span>
+            <span>{t('ኦፊሴላዊ የሲስተም መግቢያ', 'Official Portal Auth', 'Seensa Sirnaa', 'ወግዓዊ መእተዊ ሲስተም')}</span>
           </div>
           <LanguageSwitcher variant="header" />
         </div>
@@ -168,16 +172,17 @@ function LoginContent() {
 
           <h1
             className={`text-2xl sm:text-3xl font-extrabold text-primary-950 ${
-              locale === 'am' ? 'font-ethiopic' : 'font-sans'
+              locale === 'am' || locale === 'ti' ? 'font-ethiopic' : 'font-sans'
             }`}
           >
-            {t('ወደ ሲስተሙ መግቢያ', 'Sign In to Portal', 'Gara Sirnaatti Seenaa')}
+            {t('ወደ ሲስተሙ መግቢያ', 'Sign In to Portal', 'Gara Sirnaatti Seenaa', 'ናብ ሲስተም ምእታው')}
           </h1>
           <p className="text-xs text-neutral-500 max-w-sm mx-auto">
             {t(
               'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን የተቀናጀ ሲስተም (ICAMS)',
               'Addis Ababa Code Enforcement Authority Integrated System (ICAMS)',
-              'Sirna Hoggansa Hojii Kabachiisa Seeraa Magaalaa Finfinnee (ICAMS)'
+              'Sirna Hoggansa Hojii Kabachiisa Seeraa Magaalaa Finfinnee (ICAMS)',
+              'ውዱብ ሲስተም ባለስልጣን ምኽባር ደንቢ ከተማ ኣዲስ ኣበባ (ICAMS)'
             )}
           </p>
         </div>
@@ -186,7 +191,7 @@ function LoginContent() {
         {authError && (
           <Alert
             type="error"
-            title={t('የመግቢያ ስህተት', 'Authentication Failed', 'Dogoggora Seensaa')}
+            title={t('የመግቢያ ስህተት', 'Authentication Failed', 'Dogoggora Seensaa', 'ጌጋ መእተዊ')}
             onDismiss={() => setAuthError(null)}
           >
             {renderErrorMessage(authError)}
@@ -196,14 +201,15 @@ function LoginContent() {
         <div className="bg-white rounded-2xl border border-neutral-200 p-8 shadow-sm space-y-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             <Input
-              label={t('ኢሜይል ወይም የተጠቃሚ ስም', 'Email or Username', 'Imeelii ykn Maqaa Fayyadamaa')}
+              label={t('ኢሜይል ወይም የተጠቃሚ ስም', 'Email or Username', 'Imeelii ykn Maqaa Fayyadamaa', 'ኢሜይል ወይድማ ተጠቃሚ ስም')}
               isRequired
               value={loginInput}
               onChange={(e) => setLoginInput(e.target.value)}
               placeholder={t(
                 'ለምሳሌ officer@aalea.gov.et ወይም የተጠቃሚ ስም',
                 'e.g. officer@aalea.gov.et or username',
-                'fakkeenyaaf officer@aalea.gov.et ykn maqaa fayyadamaa'
+                'fakkeenyaaf officer@aalea.gov.et ykn maqaa fayyadamaa',
+                'ንኣብነት officer@aalea.gov.et ወይድማ ተጠቃሚ ስም'
               )}
               autoComplete="username"
               leftIcon={
@@ -216,7 +222,7 @@ function LoginContent() {
             <div>
               <div className="relative">
                 <Input
-                  label={t('የይለፍ ቃል', 'Password', 'Jecha Icciitii')}
+                  label={t('የይለፍ ቃል', 'Password', 'Jecha Icciitii', 'መሕለፊ ቃል')}
                   type={showPassword ? 'text' : 'password'}
                   isRequired
                   value={password}
@@ -259,18 +265,18 @@ function LoginContent() {
                   onChange={(e) => setRemember(e.target.checked)}
                   className="w-4 h-4 text-primary-800 rounded border-neutral-300 focus:ring-primary-600"
                 />
-                <span>{t('አስታውሰኝ', 'Remember me', 'Na yaadadhu')}</span>
+                <span>{t('አስታውሰኝ', 'Remember me', 'Na yaadadhu', 'ዘክረኒ')}</span>
               </label>
 
               <Link href="/contact" className="text-primary-800 hover:underline font-medium">
-                {t('የይለፍ ቃል ረሱ?', 'Forgot Password?', 'Jecha icciitii irraanfattee?')}
+                {t('የይለፍ ቃል ረሱ?', 'Forgot Password?', 'Jecha icciitii irraanfattee?', 'መሕለፊ ቃል ረሲዖም?')}
               </Link>
             </div>
 
             <Button type="submit" size="lg" isLoading={isLoading} className="w-full">
               {isLoading
-                ? t('በማረጋገጥ ላይ...', 'Authenticating...', 'Mirkaneessaa jira...')
-                : t('ይግቡ', 'Sign In', 'Seeni')}
+                ? t('በማረጋገጥ ላይ...', 'Authenticating...', 'Mirkaneessaa jira...', 'የረጋግጽ ኣሎ...')
+                : t('ይግቡ', 'Sign In', 'Seeni', 'ይእተዉ')}
             </Button>
           </form>
 
@@ -280,7 +286,8 @@ function LoginContent() {
               {t(
                 'ፈጣን መሞከሪያ መለያዎች (የይለፍ ቃል: 123456)',
                 'Quick Demo Accounts (Password: 123456)',
-                'Herreega Yaalii Saffisaa (Jecha icciitii: 123456)'
+                'Herreega Yaalii Saffisaa (Jecha icciitii: 123456)',
+                'ቅሉጥ ናይ ምፍታን መለያታት (መሕለፊ ቃል: 123456)'
               )}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -289,28 +296,28 @@ function LoginContent() {
                 onClick={() => fillDemoAccount('field.officer@gmail.com')}
                 className="text-[11px] px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-medium border border-emerald-200 cursor-pointer transition"
               >
-                👮 {t('የመስክ ኦፊሰር', 'Field Officer', 'Hojjetaa Dirree')} (→ /field)
+                👮 {t('የመስክ ኦፊሰር', 'Field Officer', 'Hojjetaa Dirree', 'ናይ ባይታ ኦፊሰር')} (→ /field)
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount('enforcement.officer@gmail.com')}
                 className="text-[11px] px-2.5 py-1 rounded-md bg-teal-50 text-teal-800 hover:bg-teal-100 font-medium border border-teal-200 cursor-pointer transition"
               >
-                🛡️ {t('ደንብ አስከባሪ ኦፊሰር', 'Enforcement Officer', 'Hojjetaa Seera Kabachiisaa')} (→ /field)
+                🛡️ {t('ደንብ አስከባሪ ኦፊሰር', 'Enforcement Officer', 'Hojjetaa Seera Kabachiisaa', 'ናይ ደንቢ ኣክበርቲ ኦፊሰር')} (→ /field)
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount('admin@gmail.com')}
                 className="text-[11px] px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 hover:bg-blue-100 font-medium border border-blue-200 cursor-pointer transition"
               >
-                🏢 {t('አድሚን', 'Admin', 'Bulchaa')} (→ /admin)
+                🏢 {t('አድሚን', 'Admin', 'Bulchaa', 'ኣመሃዳሪ')} (→ /admin)
               </button>
               <button
                 type="button"
                 onClick={() => fillDemoAccount('superadmin@gmail.com')}
                 className="text-[11px] px-2.5 py-1 rounded-md bg-purple-50 text-purple-800 hover:bg-purple-100 font-medium border border-purple-200 cursor-pointer transition"
               >
-                ⚡ {t('ዋና አድሚን', 'Super Admin', 'Bulchaa Olaanaa')} (→ /admin)
+                ⚡ {t('ዋና አድሚን', 'Super Admin', 'Bulchaa Olaanaa', 'ቈኑን ኣመሃዳሪ')} (→ /admin)
               </button>
             </div>
           </div>
@@ -320,7 +327,8 @@ function LoginContent() {
               {t(
                 'ሚስጥራዊ ጥቆማ ለመስጠት መለያ መፍጠር ወይም መግባት አያስፈልግዎትም።',
                 'You do not need to log in to report anonymous tips.',
-                'Eeruu icciitii gabaasuuf herreegaan seenuun isinirraa hin eegamu.'
+                'Eeruu icciitii gabaasuuf herreegaan seenuun isinirraa hin eegamu.',
+                'ምስጢራዊ ሓበሬታ ንምሃብ መለያ ምፍጣር ወይ ምእታው አየድልይኩምን።'
               )}
             </p>
             <Link
@@ -330,7 +338,8 @@ function LoginContent() {
               {t(
                 'ያለ መለያ ጥቆማ ይስጡ (ሚስጥራዊ ጥቆማ) →',
                 'Submit Anonymous Tip →',
-                'Herreega Malee Eeruu Kenni →'
+                'Herreega Malee Eeruu Kenni →',
+                'ብዘይ መለያ ሓበሬታ ሃቡ (ምስጢራዊ ሓበሬታ) →'
               )}
             </Link>
           </div>

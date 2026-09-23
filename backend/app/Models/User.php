@@ -27,9 +27,25 @@ class User extends Authenticatable implements FilamentUser
         'email',
         'username',
         'password',
+        'sub_city',
+        'woreda',
         'woreda_id',
         'sub_city_id',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function (User $user) {
+            if ($user->sub_city_id && blank($user->sub_city)) {
+                $user->sub_city = SubCity::find($user->sub_city_id)?->name_en;
+            }
+            if ($user->woreda_id && blank($user->woreda)) {
+                $user->woreda = Woreda::find($user->woreda_id)?->name_en;
+            }
+        });
+    }
 
     /**
      * The attributes that should be hidden for serialization.
@@ -57,6 +73,11 @@ class User extends Authenticatable implements FilamentUser
     public function woreda()
     {
         return $this->belongsTo(Woreda::class);
+    }
+
+    public function woredaRecord()
+    {
+        return $this->belongsTo(Woreda::class, 'woreda_id');
     }
 
     public function subCity()

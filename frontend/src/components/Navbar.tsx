@@ -16,14 +16,14 @@ export const Navbar: React.FC = () => {
   const { locale, t } = useLanguage();
 
   const navLinks = [
-    { href: '/', labelAm: 'ዋና ገጽ', labelEn: 'Home', labelOm: 'Fuula Duraa' },
-    { href: '/complaints/new', labelAm: 'አቤቱታ ማቅረቢያ', labelEn: 'File Complaint', labelOm: 'Koomii Dhiyeessi' },
-    { href: '/tips/new', labelAm: 'የጥቆማ መስጫ', labelEn: 'Anonymous Tip', labelOm: 'Eeruu Kenni' },
-    { href: '/track', labelAm: 'ሁኔታ መከታተያ', labelEn: 'Track Case', labelOm: 'Hordoffii Dhimmaa' },
-    { href: '/announcements', labelAm: 'ማስታወቂያዎች', labelEn: 'Announcements', labelOm: 'Beeksisa' },
-    { href: '/transparency', labelAm: 'ግልጽነት', labelEn: 'Transparency', labelOm: 'Iftoomina' },
-    { href: '/faqs', labelAm: 'ጥያቄዎች', labelEn: 'FAQs', labelOm: 'Gaaffilee' },
-    { href: '/contact', labelAm: 'አድራሻ', labelEn: 'Contact', labelOm: 'Quunnamtii' },
+    { href: '/', labelAm: 'ዋና ገጽ', labelEn: 'Home', labelOm: 'Fuula Duraa', labelTi: 'ቀንዲ ገጽ' },
+    { href: '/complaints/new', labelAm: 'አቤቱታ ማቅረቢያ', labelEn: 'File Complaint', labelOm: 'Koomii Dhiyeessi', labelTi: 'ናይ ጥርዓን መእተዊ' },
+    { href: '/tips/new', labelAm: 'የጥቆማ መስጫ', labelEn: 'Anonymous Tip', labelOm: 'Eeruu Kenni', labelTi: 'ናይ ሓበሬታ መወፈዪ' },
+    { href: '/track', labelAm: 'ሁኔታ መከታተያ', labelEn: 'Track Case', labelOm: 'Hordoffii Dhimmaa', labelTi: 'ኩነታት መከታተሊ' },
+    { href: '/announcements', labelAm: 'ማስታወቂያዎች', labelEn: 'Announcements', labelOm: 'Beeksisa', labelTi: 'መልእኽትታት' },
+    { href: '/transparency', labelAm: 'ግልጽነት', labelEn: 'Transparency', labelOm: 'Iftoomina', labelTi: 'ግልጽነት' },
+    { href: '/faqs', labelAm: 'ጥያቄዎች', labelEn: 'FAQs', labelOm: 'Gaaffilee', labelTi: 'ሕቶታት' },
+    { href: '/contact', labelAm: 'አድራሻ', labelEn: 'Contact', labelOm: 'Quunnamtii', labelTi: 'ኣድራሻ' },
   ];
 
   const isActive = (href: string) => {
@@ -34,6 +34,7 @@ export const Navbar: React.FC = () => {
   const getLabel = (link: (typeof navLinks)[0]) => {
     if (locale === 'en') return link.labelEn;
     if (locale === 'om') return link.labelOm;
+    if (locale === 'ti') return link.labelTi || link.labelAm;
     return link.labelAm;
   };
 
@@ -56,7 +57,8 @@ export const Navbar: React.FC = () => {
                 {t(
                   'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን',
                   'Addis Ababa City Law Enforcement Authority',
-                  'Abbaa Taayitaa Dambii Magaalaa Finfinnee'
+                  'Abbaa Taayitaa Dambii Magaalaa Finfinnee',
+                  'ባለስልጣን ምኽባር ደንቢ ከተማ ኣዲስ ኣበባ'
                 )}
               </div>
             </div>
@@ -91,7 +93,7 @@ export const Navbar: React.FC = () => {
                     href="/field"
                     className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
                   >
-                    <span>{t('👮 የመስክ ስራ', '👮 Field Work', '👮 Hojii Dirree')}</span>
+                    <span>{t('👮 የመስክ ስራ', '👮 Field Work', '👮 Hojii Dirree', '👮 ናይ ባይታ ስራሕ')}</span>
                   </Link>
                 )}
                 {isAdmin && (
@@ -99,7 +101,7 @@ export const Navbar: React.FC = () => {
                     href={(process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000') + '/admin'}
                     className="inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition"
                   >
-                    <span>{t('⚡ አስተዳዳሪ', '⚡ Admin', '⚡ Bulchiinsa')}</span>
+                    <span>{t('⚡ አስተዳዳሪ', '⚡ Admin', '⚡ Bulchiinsa', '⚡ ኣመሓዳሪ')}</span>
                   </a>
                 )}
                 <Link
@@ -120,7 +122,7 @@ export const Navbar: React.FC = () => {
                 <svg className="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
-                <span>{t('ይግቡ', 'Login', 'Seeni')}</span>
+                <span>{t('ይግቡ', 'Login', 'Seeni', 'ይእተዉ')}</span>
               </Link>
             )}
 
@@ -136,7 +138,7 @@ export const Navbar: React.FC = () => {
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                 />
               </svg>
-              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa')}</span>
+              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa', 'ጉዳይ መከታተሊ')}</span>
             </Link>
 
             {/* Mobile Hamburger Button */}
@@ -164,7 +166,7 @@ export const Navbar: React.FC = () => {
           {/* Mobile Language Selector */}
           <div className="py-2 border-b border-neutral-100">
             <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1.5 px-1">
-              {t('ቋንቋ', 'Language', 'Afaan')}
+              {t('ቋንቋ', 'Language', 'Afaan', 'ቋንቋ')}
             </div>
             <LanguageSwitcher variant="mobile" />
           </div>
@@ -198,7 +200,7 @@ export const Navbar: React.FC = () => {
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                 />
               </svg>
-              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa')}</span>
+              <span>{t('ጉዳይ መከታተያ', 'Track Ticket', 'Hordoffii Dhimmaa', 'ጉዳይ መከታተሊ')}</span>
             </Link>
           </div>
         </div>

@@ -110,38 +110,43 @@ export class ApiError extends Error {
   }
 
   /**
-   * Return a single-language user-friendly error message based on active locale ('am' | 'en' | 'om')
+   * Return a single-language user-friendly error message based on active locale ('am' | 'en' | 'om' | 'ti')
    */
-  getLocalizedMessage(locale: 'am' | 'en' | 'om' | string = 'am'): string {
-    const loc = locale === 'en' || locale === 'om' ? locale : 'am';
+  getLocalizedMessage(locale: 'am' | 'en' | 'om' | 'ti' | string = 'am'): string {
+    const loc = locale === 'en' || locale === 'om' || locale === 'ti' ? locale : 'am';
 
     if (this.status === 0) {
       if (loc === 'en') return 'Unable to connect to the ICAMS server. Please check your network connection.';
       if (loc === 'om') return 'Sarvara ICAMS qunnamsiisuun hin danda\'amne. Maaloo intarneetii keessan mirkaneeffadhaa.';
+      if (loc === 'ti') return 'ናብ ሰርቨር ICAMS ርክብ ምፍጣር ኣይተኻእለን። በጃኹም ናይ ኢንተርኔት ርክብኩም የረጋግጹ።';
       return 'የአገልጋዩን (ICAMS) ግንኙነት ማግኘት አልተቻለም። እባክዎ የኔትወርክ ግንኙነትዎን ያረጋግጡ።';
     }
 
     if (this.status === 401) {
       if (loc === 'en') return 'Your session has expired. Please log in again.';
       if (loc === 'om') return 'Yeroon seensaa keessanii dhumateera. Maaloo irra deebi\'aa seenaa.';
+      if (loc === 'ti') return 'ናይ ምጽናሕ ግዜኹም ኣብቂዑ እዩ። በጃኹም ዳግማይ ይእተዉ።';
       return 'የቆይታ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።';
     }
 
     if (this.status === 403) {
       if (loc === 'en') return 'You do not have permission to perform this action.';
       if (loc === 'om') return 'Tarkaanfii kana raawwachuuf heyyama hin qabdan.';
+      if (loc === 'ti') return 'ነዚ ተግባር ንምፍጻም ፍቓድ የብልኩምን።';
       return 'ይህን ተግባር ለማከናወን የሚያስችል ፈቃድ የለዎትም።';
     }
 
     if (this.status === 404) {
       if (loc === 'en') return 'The requested resource was not found.';
       if (loc === 'om') return 'Qabeenyi gaafatame hin argamne.';
+      if (loc === 'ti') return 'ዝተሓተተ ሓበሬታ ኣይተረኽበን።';
       return 'የተጠየቀው መረጃ አልተገኘም።';
     }
 
     if (this.status === 419) {
       if (loc === 'en') return 'Your session security token has expired. Please refresh the page.';
       if (loc === 'om') return 'Mallattoon nageenyaa seensaa dhumateera. Maaloo fuula haaromsaa.';
+      if (loc === 'ti') return 'ናይ ክፍለ-ግዜ ጸጥታ መረጋገጺ ኣብቂዑ እዩ። በጃኹም ገጹ የሐድሱ።';
       return 'የክፍለ-ጊዜው የደህንነት ማረጋገጫ አብቅቷል። እባክዎ ገጹን ያድሱ።';
     }
 
@@ -150,6 +155,7 @@ export class ApiError extends Error {
       if (loginErr || this.message.toLowerCase().includes('credential')) {
         if (loc === 'en') return 'Invalid login credentials (email/username or password).';
         if (loc === 'om') return 'Odeeffannoon seensaa sirrii miti (Imeelii/maqaa fayyadamaa ykn jecha icciitii).';
+        if (loc === 'ti') return 'ናይ መእተዊ መረዳእታ ጌጋ እዩ (ኢሜይል/ተጠቃሚ ስም ወይድማ መሕለፊ ቃል)።';
         return 'የመግቢያ መረጃው የተሳሳተ ነው (ኢሜይል/የተጠቃሚ ስም ወይም የይለፍ ቃል)።';
       }
     }
@@ -157,6 +163,7 @@ export class ApiError extends Error {
     if (this.status >= 500) {
       if (loc === 'en') return 'An unexpected server error occurred. Please try again.';
       if (loc === 'om') return 'Dogoggorri sarvaraa tasaa uumameera. Maaloo irra deebi\'aa yaalaa.';
+      if (loc === 'ti') return 'ዘይተጸበየ ናይ ሰርቨር ጌጋ ተፈጢሩ። በጃኹም ቁሩብ ጸኒሕኩም ዳግማይ ፈትኑ።';
       return 'ያልተጠበቀ የሰርቨር ስህተት ተከስቷል። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ።';
     }
 

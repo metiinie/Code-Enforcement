@@ -32,15 +32,17 @@ class JurisdictionHelper
 
         // 1. Direct User record
         if ($user->sub_city_id) {
-            $result = $user->sub_city_id;
+            $result = (int) $user->sub_city_id;
         }
-        // 2. Check through Woreda relationship on User
-        elseif ($user->woreda?->sub_city_id) {
-            $result = $user->woreda->sub_city_id;
+        // 2. Check through Woreda relationship / ID on User
+        elseif ($user->woreda_id) {
+            $woreda = Woreda::find($user->woreda_id);
+            if ($woreda?->sub_city_id) {
+                $result = (int) $woreda->sub_city_id;
+            }
         }
         // 3. Fallback for Demo Admin (Bole as default if role is admin but no ID)
         elseif ($user->hasRole('admin')) {
-            // For testing purposes, we default to Bole (ID 4 based on seeder) if unassigned
             $result = 4; 
         }
 
@@ -60,13 +62,122 @@ class JurisdictionHelper
             return static::$woredaCache[$user->id];
         }
 
-        $result = $user->woreda_id ?: null;
+        $result = $user->woreda_id ? (int) $user->woreda_id : null;
 
         return static::$woredaCache[$user->id] = $result;
     }
 
     /**
-     * Resolves the Sub-City Name for display.
+     * Resolves the Sub-City Name in English.
+     */
+    public static function getSubCityNameEn(User $user = null): ?string
+    {
+        $id = self::getSubCityId($user);
+        if (!$id) return null;
+
+        return SubCity::find($id)?->name_en;
+    }
+
+    /**
+     * Resolves the Woreda Name in English (e.g. "Woreda 01").
+     */
+    public static function getWoredaNameEn(User $user = null): ?string
+    {
+        $id = self::getWoredaId($user);
+        if (!$id) return null;
+
+        return Woreda::find($id)?->name_en;
+    }
+
+    /**
+     * Resolves all valid string/ID representations of the user's Sub-City.
+     * e.g. ['4', 'Bole', 'ቦሌ']
+     */
+    public static function getSubCityValues(User $user = null): array
+    {
+        $id = self::getSubCityId($user);
+        if (!$id) return [];
+
+        $subCity = SubCity::find($id);
+        if (!$subCity) return [(string) $id];
+
+        return array_values(array_unique(array_filter([
+            (string) $subCity->id,
+            (string) $subCity->code,
+            $subCity->name_en,
+            $subCity->name_am,
+            strtolower($subCity->name_en ?? ''),
+        ])));
+    }
+
+    /**
+     * Resolves all valid string/ID representations of the user's Woreda.
+     * e.g. ['36', '1', '01', 'Woreda 1', 'Woreda 01', 'ወረዳ 1', 'ወረዳ 01']
+     */
+    public static function getWoredaValues(User $user = null): array
+    {
+        $id = self::getWoredaId($user);
+        if (!$id) return [];
+
+        $woreda = Woreda::find($id);
+        if (!$woreda) return [(string) $id];
+
+        $code = (int) $woreda->code;
+        $values = [
+            (string) $woreda->id,
+            (string) $code,
+            sprintf('%02d', $code),
+            $woreda->name_en,
+            $woreda->name_am,
+            sprintf('Woreda %d', $code),
+            sprintf('Woreda %02d', $code),
+            sprintf('ወረዳ %d', $code),
+            sprintf('ወረዳ %02d', $code),
+        ];
+
+        return array_values(array_unique(array_filter($values)));
+    }
+
+    /**
+     * Checks if a given sub-city string or ID matches the user's sub-city.
+     */
+    public static function matchesSubCity(?string $subCity, User $user = null): bool
+    {
+        if (blank($subCity)) return false;
+        $allowed = self::getSubCityValues($user);
+        if (empty($allowed)) return false;
+
+        $target = trim((string) $subCity);
+        foreach ($allowed as $val) {
+            if (strcasecmp($target, $val) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks if a given woreda string or ID matches the user's woreda.
+     */
+    public static function matchesWoreda(?string $woreda, User $user = null): bool
+    {
+        if (blank($woreda)) return false;
+        $allowed = self::getWoredaValues($user);
+        if (empty($allowed)) return false;
+
+        $target = trim((string) $woreda);
+        foreach ($allowed as $val) {
+            if (strcasecmp($target, $val) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolves the Sub-City Name for display (Amharic default).
      */
     public static function getSubCityName(User $user = null): string
     {

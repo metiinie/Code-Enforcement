@@ -38,11 +38,15 @@ class ModuleOneRolesSeeder extends Seeder
                 'role'     => 'super_admin',
             ],
             [
-                'name'     => 'City Admin',
-                'email'    => 'admin@gmail.com',
-                'username' => 'admin',
-                'password' => '123456',
-                'role'     => 'admin',
+                'name'        => 'City Admin',
+                'email'       => 'admin@gmail.com',
+                'username'    => 'admin',
+                'password'    => '123456',
+                'role'        => 'admin',
+                'sub_city_id' => 4,
+                'woreda_id'   => null,
+                'sub_city'    => 'Bole',
+                'woreda'      => null,
             ],
             [
                 'name'        => 'Woreda Coordinator',
@@ -52,6 +56,8 @@ class ModuleOneRolesSeeder extends Seeder
                 'role'        => 'woreda_coordinator',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
             [
                 'name'        => 'Field Patrol Officer',
@@ -61,6 +67,8 @@ class ModuleOneRolesSeeder extends Seeder
                 'role'        => 'field_officer',
                 'sub_city_id' => 4,
                 'woreda_id'   => 36,
+                'sub_city'    => 'Bole',
+                'woreda'      => 'Woreda 01',
             ],
         ];
 
@@ -73,6 +81,8 @@ class ModuleOneRolesSeeder extends Seeder
                     'password'    => Hash::make($userData['password']),
                     'sub_city_id' => $userData['sub_city_id'] ?? null,
                     'woreda_id'   => $userData['woreda_id'] ?? null,
+                    'sub_city'    => $userData['sub_city'] ?? null,
+                    'woreda'      => $userData['woreda'] ?? null,
                 ]
             );
             $user->syncRoles([$userData['role']]);

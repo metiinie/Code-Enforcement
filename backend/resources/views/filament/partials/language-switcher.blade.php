@@ -13,6 +13,7 @@
         'en' => 'English',
         'am' => 'አማርኛ',
         'om' => 'Afaan Oromoo',
+        'ti' => 'ትግርኛ',
     ];
 
     $currentLabel = $localeNames[$currentLocale] ?? 'English';
@@ -31,7 +32,7 @@
         class="fi-lang-pill-btn"
         aria-expanded="false"
         aria-haspopup="true"
-        title="Select Language / ቋንቋ ይምረጡ / Afaan Filadhaa"
+        title="Select Language / ቋንቋ ይምረጡ / Afaan Filadhaa / ቋንቋ ምረጹ"
         style="display: inline-flex; align-items: center; justify-content: center; height: 34px; max-height: 34px; padding: 0 13px 0 10px; border-radius: 9999px; background-color: #ffffff; color: #000000; border: 1.5px solid #000000; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; gap: 7px; cursor: pointer; text-decoration: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); line-height: 1; outline: none; user-select: none; box-sizing: border-box;"
     >
         {{-- Circular Wireframe Globe Icon --}}

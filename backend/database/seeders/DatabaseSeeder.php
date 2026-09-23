@@ -16,51 +16,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Make sure roles & permissions exist.
-        $this->call(RolesAndPermissionsSeeder::class);
-        $this->call(ModuleOneRolesSeeder::class);
-
-        // Seed municipal site settings.
-        $this->call(SiteSettingSeeder::class);
-
-        // Create test users for main roles.
-        $adminUser = User::updateOrCreate(
-            ['email' => 'admin-test@example.com'],
-            [
-                'name' => 'Admin Test',
-                'username' => 'admin_test',
-                'password' => bcrypt('password'),
-            ]
-        );
-        $adminUser->syncRoles(['admin']);
-
-        $supervisorUser = User::updateOrCreate(
-            ['email' => 'supervisor-test@example.com'],
-            [
-                'name' => 'Supervisor Test',
-                'username' => 'supervisor_test',
-                'password' => bcrypt('password'),
-            ]
-        );
-        $supervisorUser->syncRoles(['supervisor']);
-
-        $officerUser = User::updateOrCreate(
-            ['email' => 'officer-test@example.com'],
-            [
-                'name' => 'Officer Test',
-                'username' => 'officer_test',
-                'password' => bcrypt('123456'),
-            ]
-        );
-        $officerUser->syncRoles(['field_officer']);
-
-        // Seed shift types (Morning, Afternoon, Night). Run after migrations.
-        $this->call(ShiftsSeeder::class);
-
-        // Seed Addis Ababa sub-cities and woredas.
+        // 1. Seed Addis Ababa sub-cities and woredas first so jurisdictions exist.
         $this->call(AddisAbabaLocationSeeder::class);
 
-        // Seed penalty schedules, violation types, and demo scenarios.
+        // 2. Make sure the 8 core roles, permissions & aligned demo users exist.
+        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(ModuleOneRolesSeeder::class);
+        $this->call(StrictSeparationOfDutySeeder::class);
+
+        // 3. Seed municipal site settings.
+        $this->call(SiteSettingSeeder::class);
+
+        // 4. Seed shift types (Morning, Afternoon, Night).
+        $this->call(ShiftsSeeder::class);
+
+        // 5. Seed penalty schedules, violation types, and demo scenarios.
         $this->call(PenaltyModuleSeeder::class);
     }
 }

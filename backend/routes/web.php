@@ -17,7 +17,7 @@ use App\Http\Controllers\Public\FaqController;
 
 // Primary locale switch route
 Route::get('/locale/{locale}', function (Request $request, string $locale) {
-    $supported = config('app.supported_locales', ['en', 'am', 'om']);
+    $supported = config('app.supported_locales', ['en', 'am', 'om', 'ti']);
     abort_unless(in_array($locale, $supported, true), 404);
 
     $request->session()->put('locale', $locale);

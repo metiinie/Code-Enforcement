@@ -373,7 +373,7 @@ export default function NewTipPage() {
                 href={`/track?q=${encodeURIComponent(secretToken)}`}
                 className="w-full bg-primary-800 hover:bg-primary-900 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors text-center"
               >
-                {t('ሂደቱን ይከታተሉ', 'Track Tip Now', 'Eeruu Hordofaa')}
+                {t('ሂደቱን ይከታተሉ', 'Track Tip Now', 'Eeruu Hordofaa', 'ከይዲ ተከታተሉ')}
               </Link>
               <Button
                 variant="outline"
@@ -381,16 +381,17 @@ export default function NewTipPage() {
                   navigator.clipboard.writeText(secretToken);
                   await alert({
                     type: 'success',
-                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera'),
+                    title: t('ተገልብጧል', 'Copied', 'Garagalfameera', 'ተቀዲሉ'),
                     message: t(
                       'የጥቆማ ሚስጥር ኮድ ተገልብጧል።',
                       'Secret token has been copied to your clipboard.',
-                      'Koodiin icciitii garagalfameera.'
+                      'Koodiin icciitii garagalfameera.',
+                      'ምስጢራዊ ኮድ ናብ ክሊብ ቦርድ ተቀዲሉ።'
                     ),
                   });
                 }}
               >
-                {t('ኮዱን ኮፒ አድርግ', 'Copy Token', 'Koodii Garagalchi')}
+                {t('ኮዱን ኮፒ አድርግ', 'Copy Token', 'Koodii Garagalchi', 'ኮድ ቅደሉ')}
               </Button>
             </div>
           </div>

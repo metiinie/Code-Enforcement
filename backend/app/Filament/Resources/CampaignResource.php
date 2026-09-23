@@ -128,8 +128,8 @@ class CampaignResource extends Resource
     public static function form(Schema $schema): Schema
     {
         $locale = app()->getLocale();
-        $subCityNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
-        $woredaNameCol = $locale === 'am' ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+        $subCityNameCol = in_array($locale, ['am', 'ti'], true) ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
+        $woredaNameCol = in_array($locale, ['am', 'ti'], true) ? 'name_am' : ($locale === 'om' ? 'name_om' : 'name_en');
 
         return $schema
             ->columns(1)

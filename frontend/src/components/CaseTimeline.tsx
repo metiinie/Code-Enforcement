@@ -8,9 +8,11 @@ export interface TimelineStep {
   titleEn: string;
   titleAm: string;
   titleOm: string;
+  titleTi?: string;
   descriptionEn: string;
   descriptionAm: string;
   descriptionOm: string;
+  descriptionTi?: string;
   status: 'completed' | 'current' | 'upcoming';
   date?: string;
 }
@@ -39,43 +41,53 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
       titleAm: 'አቤቱታው ተመዝግቧል',
       titleEn: 'Ticket Registered',
       titleOm: 'Koomiin Galmaa\'eera',
+      titleTi: 'ጥርዓን ተመዝጊቡ',
       descriptionAm: 'አቤቱታው በከተማው የመረጃ ቋት ተመዝግቦ የክትትል ቁጥር ተሰጥቶታል።',
       descriptionEn: 'Case was received by the city intake center and assigned a tracking ticket.',
       descriptionOm: 'Dhimmi keessan galmaa\'ee lakk. tikkeettii hordoffii kennameeraafi.',
+      descriptionTi: 'እቲ ጥርዓን ኣብ ናይ ከተማ መዝገብ ተመዝጊቡ ናይ ምክትታል ቁጽሪ ተዋሂብዎ ኣሎ።',
       status: 'completed',
       date: createdDate,
     },
     {
       titleAm: 'በግምገማ እና በክፍለ ከተማ ምደባ ላይ',
       titleEn: 'Department Review & Assignment',
-      titleOm: 'Gamaaggamaafi Ramaddii Irratti',
-      descriptionAm: 'የደንብ ጥሰቱ አይነት እና የቦታው ስልጣን በወረዳ አስተባባሪ ተረጋግጧል።',
-      descriptionEn: 'Jurisdiction and violation classification verified by woreda coordinator.',
-      descriptionOm: 'Gosti dambii darbiitiifi aangoon iddoo qorannoo aanaadhaan mirkanaa\'eera.',
-      status: isRejected ? 'upcoming' : isInProgress || isResolved ? 'completed' : 'current',
+      titleOm: 'Gamaaggamaafi Ramaddii Kutaa Magaalaa',
+      titleTi: 'ኣብ ገምጋምን ምደባ ክፍለ ከተማን',
+      descriptionAm: 'ጉዳዩ በተቆጣጣሪ ተገምግሞ ለሚመለከተው ክፍለ ከተማ እና ወረዳ የደንብ ክፍል ተመርቷል።',
+      descriptionEn: 'Supervisor reviewed the case and dispatched it to the target Sub-City enforcement unit.',
+      descriptionOm: 'Dhimmi keessan to\'atamaan gamaaggamamee gara kutaa magaalaafi aanaatti ergameera.',
+      descriptionTi: 'ክሲ ብተቆጻጻሪ ተራእዩ ናብ ዝምልከቶ ክፍለ ከተማን ወረዳን ተመዲቡ ኣሎ።',
+      status: isInProgress || isResolved || isRejected ? 'completed' : 'current',
     },
     {
-      titleAm: 'የመስክ የቁጥጥር እርምጃ',
-      titleEn: 'Field Enforcement Action',
-      titleOm: 'Tarkaanfii Hordoffii Dirree',
-      descriptionAm: 'የደንብ ማስከበር ባለሙያዎች በመስክ ተገኝተው የማጣራት እና የማስከበር ስራ እያከናወኑ ነው።',
-      descriptionEn: 'Field officers deployed for on-site inspection and compliance enforcement.',
-      descriptionOm: 'Ogeessonni dambii iddootti argamuun qorannoofi tarkaanfii seeraa fudhachaa jiru.',
-      status: isResolved ? 'completed' : isInProgress ? 'current' : 'upcoming',
+      titleAm: 'የአካል ምርመራ እና የመስክ እርምጃ',
+      titleEn: 'Field Inspection & Enforcement',
+      titleOm: 'Sakatta\'iinsa Dirree fi Tarkaanfii',
+      titleTi: 'ናይ ባይታ ምጽራይን ምርመራን',
+      descriptionAm: 'የተመደቡ ኦፊሰሮች ወደ ቦታው በመሄድ ማጣራት እና ማስከበር እርምጃዎችን በማከናወን ላይ ናቸው።',
+      descriptionEn: 'Enforcement officers are conducting on-site inspection, issuing notices or executing compliance.',
+      descriptionOm: 'Ofisaroonni iddootti argamuun qorannoofi tarkaanfii seera kabachiisuu raawwataa jiru.',
+      descriptionTi: 'ደንብ አስከባሪ ኦፊሰራት ናብቲ ቦታ ብምኻድ መጽናዕትን ምርመራን የካይዱ ኣለው።',
+      status: isResolved || isRejected ? 'completed' : isInProgress ? 'current' : 'upcoming',
     },
     {
-      titleAm: isRejected ? 'ውድቅ ተደርጓል' : 'እርምጃ ተጠናቆ ተዘግቷል',
-      titleEn: isRejected ? 'Case Dismissed' : 'Resolution & Closure',
-      titleOm: isRejected ? 'Koomiin Kufaa Ta\'eera' : 'Tarkaanfiin Xumuramee Cufameera',
+      titleAm: isRejected ? 'ውሳኔ ተሰጥቷል (ተቀባይነት አላገኘም)' : 'ውሳኔ ተሰጥቷል (የተጠናቀቀ)',
+      titleEn: isRejected ? 'Case Closed (Rejected)' : 'Case Resolved',
+      titleOm: isRejected ? 'Murtoon Kennameera (Kufaa Ta\'e)' : 'Dhimmi Xumurameera',
+      titleTi: isRejected ? 'ውሳነ ተዋሂቡ (ተነጺጉ)' : 'ውሳነ ተዋሂቡ (ተዛዚሙ)',
       descriptionAm: isRejected
-        ? 'የቀረበው አቤቱታ በባለስልጣኑ የደንብ ህግ ስር የማይሸፈን በመሆኑ ውድቅ ተደርጓል።'
-        : 'ተገቢው የህግና የደንብ እርምጃ ተወስዶ ጉዳዩ በይፋ ተዘግቷል።',
+        ? 'አቤቱታው በህጋዊ የደንብ ድንጋጌዎች መሰረት ተቀባይነት አላገኘም።'
+        : 'የደንብ ማስከበር እርምጃ ተጠናቆ አቤቱታው ህጋዊ እልባት አግኝቷል።',
       descriptionEn: isRejected
-        ? 'The reported complaint does not fall under municipal code jurisdiction.'
-        : 'Appropriate corrective or legal action has been executed and confirmed.',
+        ? 'Case was rejected based on municipal regulations or insufficient jurisdiction.'
+        : 'Enforcement actions have concluded and the complaint has reached full resolution.',
       descriptionOm: isRejected
-        ? 'Dhimmi dhiyaate dambii abbaa taayitaa jalatti kan hin hammatamne waan ta\'eef kufaa ta\'eera.'
-        : 'Tarkaanfiin seeraa barbaachisaa ta\'e fudhatamee dhimmi xumurameera.',
+        ? 'Koomiin dambii seeraa irratti hundaa\'uun kufaa ta\'eera.'
+        : 'Tarkaanfiin dambii kabachiisuu xumuramee furmaata argateera.',
+      descriptionTi: isRejected
+        ? 'እቲ ጥርዓን ብመሰረት ሕጋዊ ደንቢ ከተማ ተነጺጉ እዩ።'
+        : 'ናይ ደንቢ ስጉምቲ ብምውሳድ እቲ ጉዳይ ተፈቲሑ ኣሎ።',
       status: isResolved || isRejected ? 'completed' : 'upcoming',
       date: resolvedDate || undefined,
     },
@@ -102,12 +114,14 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
   const getStepTitle = (step: TimelineStep) => {
     if (locale === 'en') return step.titleEn;
     if (locale === 'om') return step.titleOm;
+    if (locale === 'ti') return step.titleTi || step.titleAm;
     return step.titleAm;
   };
 
   const getStepDescription = (step: TimelineStep) => {
     if (locale === 'en') return step.descriptionEn;
     if (locale === 'om') return step.descriptionOm;
+    if (locale === 'ti') return step.descriptionTi || step.descriptionAm;
     return step.descriptionAm;
   };
 
@@ -116,13 +130,14 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-neutral-100 mb-6">
         <div>
           <h3 className="text-base font-bold text-neutral-900">
-            {t('የጉዳዩ ሂደት', 'Case Progression', 'Adeemsa Dhimmaa')}
+            {t('የጉዳዩ ሂደት', 'Case Progression', 'Adeemsa Dhimmaa', 'ከይዲ ጉዳይ')}
           </h3>
           <p className="text-xs text-neutral-500">
             {t(
               'በማዘጋጃ ቤት ሲስተም በቀጥታ የተመዘገበ የስራ ሂደት',
               'Live operational status tracked by the municipal system',
-              'Sadarkaa dhimmi keessan irra jiru'
+              'Sadarkaa dhimmi keessan irra jiru',
+              'ብሲስተም ማዘጋጃ ቤት ብቐጥታ ዝተመዝገበ ከይዲ ስራሕ'
             )}
           </p>
         </div>
@@ -189,7 +204,7 @@ export const CaseTimeline: React.FC<CaseTimelineProps> = ({
       {publicUpdates.length > 0 && (
         <div className="mt-8 pt-6 border-t border-neutral-100 space-y-3">
           <h4 className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
-            {t('ይፋዊ የሂደት ማስታወሻዎች', 'Official Public Notes', 'Yaadannoo Uummataa')}
+            {t('ይፋዊ የሂደት ማስታወሻዎች', 'Official Public Notes', 'Yaadannoo Uummataa', 'ወግዓዊ ናይ ከይዲ ማስታወሻታት')}
           </h4>
           <div className="space-y-2">
             {publicUpdates.map((update, uIdx) => (
