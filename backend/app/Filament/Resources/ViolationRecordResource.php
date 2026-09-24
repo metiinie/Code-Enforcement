@@ -486,10 +486,10 @@ class ViolationRecordResource extends Resource
                     ->formats([ExportFormat::Csv]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
 
-                Tables\Actions\Action::make('escalate_to_court')
+                Actions\Action::make('escalate_to_court')
                     ->label(__('Escalate to Court'))
                     ->icon('heroicon-o-scale')
                     ->color('danger')
@@ -529,7 +529,7 @@ class ViolationRecordResource extends Resource
                             ->send();
                     }),
 
-                Tables\Actions\Action::make('escalate_to_task_force')
+                Actions\Action::make('escalate_to_task_force')
                     ->label(__('Joint Task Force'))
                     ->icon('heroicon-o-shield-exclamation')
                     ->color('warning')
