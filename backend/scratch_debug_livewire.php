@@ -1,23 +1,21 @@
 <?php
-$t0 = microtime(true);
 require 'vendor/autoload.php';
-$tAutoload = microtime(true);
-
 $app = require_once 'bootstrap/app.php';
-$tApp = microtime(true);
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-$tKernel = microtime(true);
+$c = App\Models\Complaint::find(518);
+if ($c) {
+    echo "type: " . $c->complaint_type . "\n";
+    echo "officer_badge: " . ($c->officer_badge ?? 'NULL') . "\n";
+    echo "officer_name: " . ($c->officer_name ?? 'NULL') . "\n";
+    echo "isInternalAffairs: " . ($c->isInternalAffairs() ? 'YES' : 'NO') . "\n";
+} else {
+    echo "Complaint 518 not found\n";
+}
 
-$request = Illuminate\Http\Request::create('/admin/login', 'GET');
-$response = $kernel->handle($request);
-$tHandle = microtime(true);
-
-echo "=== Post-Optimization Full Benchmark ===\n";
-echo "Autoload:       " . number_format(($tAutoload - $t0) * 1000, 1) . " ms\n";
-echo "App create:     " . number_format(($tApp - $tAutoload) * 1000, 1) . " ms\n";
-echo "Kernel make:    " . number_format(($tKernel - $tApp) * 1000, 1) . " ms\n";
-echo "Handle request: " . number_format(($tHandle - $tKernel) * 1000, 1) . " ms\n";
-echo "TOTAL:          " . number_format(($tHandle - $t0) * 1000, 1) . " ms\n";
-echo "Response code:  " . $response->getStatusCode() . "\n";
-echo "Memory peak:    " . number_format(memory_get_peak_usage(true) / 1024 / 1024, 1) . " MB\n";
+// Also check the assigned user 368
+$u = App\Models\User::find(368);
+if ($u) {
+    echo "\nUser 368: " . $u->name . "\n";
+    echo "Roles: " . $u->roles->pluck('name')->join(', ') . "\n";
+}

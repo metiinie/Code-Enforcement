@@ -95,7 +95,7 @@ class LatestComplaintsWidget extends BaseWidget
                     ->sortable(),
             ])
             ->actions([
-                Tables\Actions\Action::make('view')
+                Action::make('view')
                     ->label(__('View'))
                     ->icon('heroicon-o-eye')
                     ->url(fn (Complaint $record) => ComplaintResource::getUrl('view', ['record' => $record])),

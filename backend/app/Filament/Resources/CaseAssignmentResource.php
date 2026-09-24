@@ -69,11 +69,12 @@ class CaseAssignmentResource extends Resource
                                 ]);
                         })
                         ->searchable()
+                        ->live()
                         ->required(),
 
                     \Filament\Forms\Components\Select::make('officer_id')
                         ->label(__('Assign to Officer'))
-                        ->options(function () {
+                        ->options(function ($get) {
                             $user = auth()->user();
                             $query = Officer::with('user');
 
@@ -81,6 +82,16 @@ class CaseAssignmentResource extends Resource
                                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
                                 if ($subCityId) {
                                     $query->whereHas('user', fn ($q) => $q->where('sub_city_id', $subCityId));
+                                }
+                            }
+
+                            $complaintId = $get('complaint_id');
+                            if ($complaintId) {
+                                $complaint = Complaint::find($complaintId);
+                                if ($complaint) {
+                                    return $query->get()
+                                        ->filter(fn ($off) => $off->user && $complaint->canBeInvestigatedBy($off->user))
+                                        ->pluck('user.name', 'id');
                                 }
                             }
 
