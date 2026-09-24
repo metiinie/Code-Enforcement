@@ -53,12 +53,20 @@ class CaseAssignmentResource extends Resource
                             if ($user && $user->hasRole('supervisor')) {
                                 $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
                                 if ($subCityId) {
-                                    $query->where('sub_city_id', $subCityId);
+                                    $query->where(function ($q) use ($subCityId) {
+                                        $q->where('sub_city_id', $subCityId)
+                                          ->orWhereNull('sub_city_id');
+                                    });
                                 }
                             }
 
                             return $query->whereIn('status', ['pending', 'assigned', 'in_progress', 'under_review'])
-                                ->pluck('ticket_number', 'id');
+                                ->latest()
+                                ->take(100)
+                                ->get()
+                                ->mapWithKeys(fn ($c) => [
+                                    $c->id => sprintf('%s — %s (%s)', $c->ticket_number, $c->full_name, ucfirst(str_replace('_', ' ', $c->complaint_type ?? 'Complaint'))),
+                                ]);
                         })
                         ->searchable()
                         ->required(),

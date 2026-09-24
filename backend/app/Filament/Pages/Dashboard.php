@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Support\Filament\PanelAccess;
 use App\Filament\Widgets\AwarenessStatsOverview;
 use App\Filament\Widgets\EngagementByTypeChart;
+use App\Filament\Widgets\LatestComplaintsWidget;
 use App\Filament\Widgets\LatestEngagementsWidget;
 use App\Filament\Widgets\OfficerActionSummaryWidget;
 use App\Filament\Widgets\ViolationHeatmapWidget;
@@ -68,6 +69,10 @@ class Dashboard extends BaseDashboard
 
         if (CaseManagementWidget::canView()) {
             $widgets[] = CaseManagementWidget::class;
+        }
+
+        if (LatestComplaintsWidget::canView()) {
+            $widgets[] = LatestComplaintsWidget::class;
         }
 
         if (OfficerActionSummaryWidget::canView()) {

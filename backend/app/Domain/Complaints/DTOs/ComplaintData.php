@@ -64,6 +64,38 @@ class ComplaintData
             'is_anonymous' => 'sometimes|boolean',
         ]);
 
+        $subCityId = isset($validated['sub_city_id']) && $validated['sub_city_id'] ? (int) $validated['sub_city_id'] : null;
+        if (! $subCityId) {
+            $subCityInput = $request->input('sub_city') ?? $request->input('incident_location');
+            if ($subCityInput) {
+                $found = \App\Models\SubCity::where('name_am', $subCityInput)
+                    ->orWhere('name_en', $subCityInput)
+                    ->orWhereRaw('LOWER(name_en) = ?', [strtolower($subCityInput)])
+                    ->first();
+                if ($found) {
+                    $subCityId = $found->id;
+                }
+            }
+        }
+
+        $woredaId = isset($validated['woreda_id']) && $validated['woreda_id'] ? (int) $validated['woreda_id'] : null;
+        if (! $woredaId) {
+            $woredaInput = $request->input('incident_woreda') ?? $request->input('woreda');
+            if ($woredaInput) {
+                $wQuery = \App\Models\Woreda::query();
+                if ($subCityId) {
+                    $wQuery->where('sub_city_id', $subCityId);
+                }
+                $foundW = $wQuery->where(function ($wq) use ($woredaInput) {
+                    $wq->where('name_am', $woredaInput)
+                       ->orWhere('name_en', $woredaInput);
+                })->first();
+                if ($foundW) {
+                    $woredaId = $foundW->id;
+                }
+            }
+        }
+
         return new self(
             fullName: $validated['full_name'],
             email: $validated['email'],
@@ -74,8 +106,8 @@ class ComplaintData
             subject: $validated['subject'],
             description: $validated['description'],
             priority: $validated['priority'] ?? 'medium',
-            subCityId: isset($validated['sub_city_id']) && $validated['sub_city_id'] ? (int) $validated['sub_city_id'] : null,
-            woredaId: isset($validated['woreda_id']) && $validated['woreda_id'] ? (int) $validated['woreda_id'] : null,
+            subCityId: $subCityId,
+            woredaId: $woredaId,
             idNumber: $validated['id_number'] ?? null,
             address: $validated['address'] ?? null,
             complaintTypeOther: $validated['complaint_type_other'] ?? null,

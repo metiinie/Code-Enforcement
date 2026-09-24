@@ -160,6 +160,7 @@ class ComplaintResource extends Resource
                         'low' => 'Low',
                         'medium' => 'Medium',
                         'high' => 'High',
+                        'critical' => 'Critical',
                         'urgent' => 'Urgent',
                     ]),
                 Tables\Filters\Filter::make('unassigned')
@@ -589,7 +590,7 @@ class ComplaintResource extends Resource
         $user = auth()->user();
 
         return (bool) $user && (
-            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer', 'woreda_coordinator'])
+            $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer', 'woreda_coordinator', 'call_center_agent', 'call_center_manager'])
             || $user->can('view_complaints')
             || $user->can('manage_complaints')
         );
@@ -613,7 +614,12 @@ class ComplaintResource extends Resource
     public static function getNavigationBadge(): ?string
     {
         $user = auth()->user();
-        $cacheKey = 'complaint_pending_count_' . ($user ? $user->id : 'guest');
+        $cacheKey = \App\Services\Cache\WidgetCacheManager::key(
+            'complaint_pending_count',
+            'complaints',
+            $user?->id,
+            $user ? $user->getRoleNames()->toArray() : []
+        );
         
         return cache()->remember($cacheKey, 60, function () {
             return static::getEloquentQuery()->where('status', 'pending')->count();
@@ -623,7 +629,12 @@ class ComplaintResource extends Resource
     public static function getNavigationBadgeColor(): ?string
     {
         $user = auth()->user();
-        $cacheKey = 'complaint_pending_count_' . ($user ? $user->id : 'guest');
+        $cacheKey = \App\Services\Cache\WidgetCacheManager::key(
+            'complaint_pending_count',
+            'complaints',
+            $user?->id,
+            $user ? $user->getRoleNames()->toArray() : []
+        );
         
         $count = cache()->remember($cacheKey, 60, function () {
             return static::getEloquentQuery()->where('status', 'pending')->count();
@@ -641,43 +652,62 @@ class ComplaintResource extends Resource
             return $query;
         }
 
-        if ($user->hasAnyRole(['admin', 'super_admin'])) {
+        if ($user->hasRole('super_admin')) {
+            return $query;
+        }
+
+        if ($user->hasRole('admin')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            if ($subCityId) {
+                return $query->where(function (Builder $q) use ($subCityId) {
+                    $q->where('sub_city_id', $subCityId)
+                      ->orWhereNull('sub_city_id');
+                });
+            }
             return $query;
         }
 
         if ($user->hasRole('woreda_coordinator')) {
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-            return $woredaId ? $query->where('woreda_id', $woredaId) : $query->whereRaw('1 = 0');
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            return $query->where(function (Builder $q) use ($woredaId, $subCityId) {
+                if ($woredaId) {
+                    $q->where('woreda_id', $woredaId);
+                }
+                if ($subCityId) {
+                    $q->orWhere(function (Builder $sq) use ($subCityId) {
+                        $sq->where('sub_city_id', $subCityId)->whereNull('woreda_id');
+                    });
+                }
+                $q->orWhereNull('sub_city_id');
+            });
         }
 
         if ($user->hasRole('supervisor')) {
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-            $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-            return $query->where(function (Builder $q) use ($subCityId, $woredaId, $user) {
-                // 1. Unassigned or assigned complaints originating directly in supervisor's jurisdiction
-                $q->where(function (Builder $jq) use ($subCityId, $woredaId) {
-                    if ($woredaId) {
-                        $jq->where('woreda_id', $woredaId);
-                    } elseif ($subCityId) {
-                        $jq->where('sub_city_id', $subCityId);
-                    } else {
-                        $jq->whereRaw('1 = 0');
-                    }
-                })
-                // 2. OR complaints assigned to an officer in this supervisor's jurisdiction
-                ->orWhereHas('assignedTo', function (Builder $oq) use ($subCityId, $woredaId) {
-                    if ($woredaId) {
-                        $oq->where('woreda_id', $woredaId);
-                    } elseif ($subCityId) {
-                        $oq->where('sub_city_id', $subCityId);
-                    }
-                })
-                // 3. OR complaints assigned directly to this supervisor
-                ->orWhere('assigned_to', $user->id);
+            return $query->where(function (Builder $q) use ($subCityId, $user) {
+                if ($subCityId) {
+                    // All complaints originating in the supervisor's sub-city (any woreda)
+                    $q->where('sub_city_id', $subCityId)
+                      // OR complaints assigned to an officer in this supervisor's sub-city
+                      ->orWhereHas('assignedTo', function (Builder $oq) use ($subCityId) {
+                          $oq->where('sub_city_id', $subCityId);
+                      });
+                }
+                // OR complaints assigned directly to this supervisor
+                $q->orWhere('assigned_to', $user->id)
+                  // OR unassigned incoming complaints pending sub-city assignment
+                  ->orWhere(function (Builder $uq) {
+                      $uq->whereNull('sub_city_id')->where('status', 'pending');
+                  });
             });
         }
         
+        if ($user->hasAnyRole(['call_center_agent', 'call_center_manager'])) {
+            return $query;
+        }
+
         if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
             return $query->where('assigned_to', $user->id);
         }

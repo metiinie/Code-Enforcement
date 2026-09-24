@@ -79,6 +79,13 @@ export default function NewComplaintPage() {
     setFieldErrors({});
     setGeneralError(null);
 
+    if (!selectedSubCityId) {
+      setFieldErrors({ sub_city_id: 'እባክዎ ክፍለ ከተማ ይምረጡ (Please select a sub-city)' });
+      setGeneralError('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ። (Please select a sub-city)');
+      setIsSubmitting(false);
+      return;
+    }
+
     const payload: ComplaintSubmissionRequest = {
       full_name: fullName,
       email: email,
@@ -246,9 +253,11 @@ export default function NewComplaintPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <Select
               label="ክፍለ ከተማ / Sub-City"
+              isRequired
               value={selectedSubCityId}
               onChange={(e) => handleSubCityChange(e.target.value)}
               placeholder="ክፍለ ከተማ ይምረጡ"
+              error={fieldErrors['sub_city_id']}
               options={
                 metadata?.sub_cities?.map((sc) => ({
                   value: sc.id || 0,

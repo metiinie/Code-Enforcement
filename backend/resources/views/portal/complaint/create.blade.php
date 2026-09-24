@@ -152,27 +152,36 @@
                     rows="5" placeholder="Describe your complaint in detail. Include dates, locations, people involved, and any relevant facts..." required>{{ old('description') }}</textarea>
                   @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold">Incident Date</label>
-                  <input type="date" name="incident_date" class="form-control form-control-lg" value="{{ old('incident_date') }}" max="{{ date('Y-m-d') }}">
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Incident Date <span class="text-danger">*</span></label>
+                  <input type="date" name="incident_date" class="form-control form-control-lg @error('incident_date') is-invalid @enderror" value="{{ old('incident_date', date('Y-m-d')) }}" max="{{ date('Y-m-d') }}" required>
+                  @error('incident_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-                <div class="col-md-4">
-                  <label class="form-label fw-semibold">Location (Sub-City / ክፍለ ከተማ)</label>
-                  <select name="incident_location" id="sub_city" class="form-select form-select-lg">
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Sub-City (ክፍለ ከተማ) <span class="text-danger">*</span></label>
+                  <select name="sub_city_id" id="sub_city" class="form-select form-select-lg @error('sub_city_id') is-invalid @enderror" required>
                     <option value="">-- Select Sub-City --</option>
                     @foreach($subCities as $sc)
-                      <option value="{{ $sc->name_am }}" data-id="{{ $sc->id }}" {{ old('incident_location') == $sc->name_am ? 'selected' : '' }}>{{ $sc->name_am }}</option>
+                      <option value="{{ $sc->id }}" {{ old('sub_city_id') == $sc->id ? 'selected' : '' }}>{{ $sc->name_am }} ({{ $sc->name_en }})</option>
                     @endforeach
                   </select>
+                  @error('sub_city_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                   <label class="form-label fw-semibold">Woreda (ወረዳ)</label>
-                  <select name="incident_woreda" id="woreda" class="form-select form-select-lg">
+                  <select name="woreda_id" id="woreda" class="form-select form-select-lg @error('woreda_id') is-invalid @enderror">
                     <option value="">-- Select Woreda --</option>
                     @foreach($woredas as $w)
-                      <option value="{{ $w->name_am }}" data-subcity="{{ $w->sub_city_id }}" {{ old('incident_woreda') == $w->name_am ? 'selected' : '' }}>{{ $w->name_am }}</option>
+                      <option value="{{ $w->id }}" data-subcity="{{ $w->sub_city_id }}" {{ old('woreda_id') == $w->id ? 'selected' : '' }}>{{ $w->name_am }} ({{ $w->name_en }})</option>
                     @endforeach
                   </select>
+                  @error('woreda_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">Specific Location / Landmark <span class="text-danger">*</span></label>
+                  <input type="text" name="incident_location" class="form-control form-control-lg @error('incident_location') is-invalid @enderror"
+                    value="{{ old('incident_location') }}" placeholder="e.g. Near Medhanialem Church" required>
+                  @error('incident_location')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
               </div>
             </div>
@@ -265,7 +274,7 @@
 
         if (subCitySelect && woredaSelect) {
             subCitySelect.addEventListener('change', function() {
-                const selectedSubCityId = this.options[this.selectedIndex].getAttribute('data-id');
+                const selectedSubCityId = this.value;
                 
                 // Clear current woredas
                 woredaSelect.innerHTML = '<option value="">-- Select Woreda --</option>';

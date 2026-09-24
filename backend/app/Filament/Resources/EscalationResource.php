@@ -87,7 +87,7 @@ class EscalationResource extends Resource
                             }
 
                             return Complaint::query()
-                                ->when($user && $user->hasRole('supervisor') && $subCityId, fn ($q) => $q->where('sub_city_id', $subCityId))
+                                ->when($user && $user->hasRole('supervisor') && $subCityId, fn ($q) => $q->where(fn ($sq) => $sq->where('sub_city_id', $subCityId)->orWhereNull('sub_city_id')))
                                 ->latest()
                                 ->take(50)
                                 ->get()
