@@ -14,6 +14,12 @@ class JurisdictionHelper
     /** @var array<int, int|null> Request-scoped cache for woreda_id by user ID */
     protected static array $woredaCache = [];
 
+    /** @var array<int, SubCity|null> Request-scoped cache for SubCity models by ID */
+    protected static array $subCityModelCache = [];
+
+    /** @var array<int, Woreda|null> Request-scoped cache for Woreda models by ID */
+    protected static array $woredaModelCache = [];
+
     /**
      * Resiliently resolves the Sub-City ID for any user.
      * Results are cached per-user for the lifetime of the request.
@@ -36,7 +42,7 @@ class JurisdictionHelper
         }
         // 2. Check through Woreda relationship / ID on User
         elseif ($user->woreda_id) {
-            $woreda = Woreda::find($user->woreda_id);
+            $woreda = static::findWoreda($user->woreda_id);
             if ($woreda?->sub_city_id) {
                 $result = (int) $woreda->sub_city_id;
             }
@@ -75,7 +81,7 @@ class JurisdictionHelper
         $id = self::getSubCityId($user);
         if (!$id) return null;
 
-        return SubCity::find($id)?->name_en;
+        return static::findSubCity($id)?->name_en;
     }
 
     /**
@@ -86,7 +92,7 @@ class JurisdictionHelper
         $id = self::getWoredaId($user);
         if (!$id) return null;
 
-        return Woreda::find($id)?->name_en;
+        return static::findWoreda($id)?->name_en;
     }
 
     /**
@@ -98,7 +104,7 @@ class JurisdictionHelper
         $id = self::getSubCityId($user);
         if (!$id) return [];
 
-        $subCity = SubCity::find($id);
+        $subCity = static::findSubCity($id);
         if (!$subCity) return [(string) $id];
 
         return array_values(array_unique(array_filter([
@@ -119,7 +125,7 @@ class JurisdictionHelper
         $id = self::getWoredaId($user);
         if (!$id) return [];
 
-        $woreda = Woreda::find($id);
+        $woreda = static::findWoreda($id);
         if (!$woreda) return [(string) $id];
 
         $code = (int) $woreda->code;
@@ -192,7 +198,29 @@ class JurisdictionHelper
         $id = self::getSubCityId($user);
         if (!$id) return 'Not Assigned';
 
-        return SubCity::find($id)?->name_am ?? 'Unknown Sub-City';
+        return static::findSubCity($id)?->name_am ?? 'Unknown Sub-City';
+    }
+
+    /**
+     * Cached SubCity model lookup (avoids repeated DB queries per request).
+     */
+    protected static function findSubCity(int $id): ?SubCity
+    {
+        if (!array_key_exists($id, static::$subCityModelCache)) {
+            static::$subCityModelCache[$id] = SubCity::find($id);
+        }
+        return static::$subCityModelCache[$id];
+    }
+
+    /**
+     * Cached Woreda model lookup (avoids repeated DB queries per request).
+     */
+    protected static function findWoreda(int $id): ?Woreda
+    {
+        if (!array_key_exists($id, static::$woredaModelCache)) {
+            static::$woredaModelCache[$id] = Woreda::find($id);
+        }
+        return static::$woredaModelCache[$id];
     }
 
     /**
@@ -202,6 +230,7 @@ class JurisdictionHelper
     {
         static::$subCityCache = [];
         static::$woredaCache = [];
+        static::$subCityModelCache = [];
+        static::$woredaModelCache = [];
     }
 }
-
