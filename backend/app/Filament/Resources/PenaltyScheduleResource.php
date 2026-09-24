@@ -28,23 +28,23 @@ class PenaltyScheduleResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('Penalty Schedules');
+        return __('Violation Categories & Fines');
     }
 
     public static function getModelLabel(): string
     {
-        return __('Penalty Schedule');
+        return __('Violation Category & Fine');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return __('Penalty Schedules');
+        return __('Violation Categories & Fines');
     }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
-            Section::make(__('Schedule Information'))
+            Section::make(__('Category & Fine Details'))
                 ->schema([
                     Forms\Components\TextInput::make('name_am')
                         ->label(__('Name (Amharic)'))

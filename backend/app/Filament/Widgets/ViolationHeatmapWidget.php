@@ -12,6 +12,7 @@ class ViolationHeatmapWidget extends ChartWidget
     {
         return __('Violations Addressed');
     }
+    protected static bool $isLazy = true;
     protected static ?int $sort = 3;
     protected int | string | array $columnSpan = 1;
 

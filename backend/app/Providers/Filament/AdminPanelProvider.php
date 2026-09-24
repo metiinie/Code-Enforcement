@@ -41,9 +41,9 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             // Notification bell icon in top bar with database-backed notifications
             ->databaseNotifications()
-            ->databaseNotificationsPolling('60s')
-            // Client-side navigations without aggressive hover prefetching (prevents single-threaded dev server queue bottleneck)
-            ->spa(condition: true, hasPrefetching: false)
+            ->databaseNotificationsPolling(null)
+            // Disable SPA mode to prevent wire:navigate queue bottleneck on single-threaded server and eliminate nav-to-nav morph errors
+            ->spa(false)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,
@@ -180,7 +180,14 @@ class AdminPanelProvider extends PanelProvider
                                     bestMatch.classList.add("fi-active");
                                     /* Also open the parent group if collapsed */
                                     const group = bestMatch.closest(".fi-sidebar-group");
-                                    if (group) group.setAttribute("x-data", JSON.stringify({isCollapsed: false}));
+                                    if (group && window.Alpine) {
+                                        try {
+                                            const data = Alpine.$data(group);
+                                            if (data && typeof data.isCollapsed !== "undefined") {
+                                                data.isCollapsed = false;
+                                            }
+                                        } catch (e) {}
+                                    }
                                 }
                             });
                         </script>';
