@@ -13,7 +13,10 @@ class ListTips extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            // No CreateAction here
+            Actions\CreateAction::make()
+                ->label(__('አዲስ ጥቆማ መዝግብ (Record Call Tip)'))
+                ->icon('heroicon-o-phone-arrow-up-right')
+                ->visible(fn (): bool => TipResource::canCreate()),
         ];
     }
 }

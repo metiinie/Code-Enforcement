@@ -84,6 +84,11 @@ class TipResource extends Resource
                     Forms\Components\TextInput::make('unique_place')
                         ->label('Unique Place (ልዩ መጠርያ)')
                         ->maxLength(255),
+                    Forms\Components\TextInput::make('location')
+                        ->label('Specific Location / አድራሻ')
+                        ->placeholder('e.g. Near Bole Medhanealem Church, Behind Edna Mall')
+                        ->maxLength(500)
+                        ->columnSpanFull(),
                     Grid::make(3)
                         ->schema([
                             Forms\Components\Select::make('sub_city')
@@ -641,7 +646,12 @@ class TipResource extends Resource
     {
         $user = auth()->user();
 
-        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('create_call_tips'));
+        return (bool) $user
+            && ! $user->hasRole('call_center_manager')
+            && (
+                $user->hasAnyRole(['admin', 'super_admin', 'call_center_agent'])
+                || $user->can('create_call_tips')
+            );
     }
 
     public static function canEdit($record): bool

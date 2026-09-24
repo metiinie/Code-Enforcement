@@ -43,8 +43,15 @@ class StrictSeparationOfDutySeeder extends Seeder
             }
         }
 
+        $managerRole = Role::findByName('call_center_manager', 'web');
+        if ($managerRole) {
+            $managerRole->revokePermissionTo('create_call_tips');
+            $this->command->info("✓ Revoked [create_call_tips] from role: call_center_manager");
+        }
+
         $this->command->info('');
         $this->command->info('✅ Separation of duty enforced successfully.');
         $this->command->info('   Approve, Reject, and Verify actions are now exclusive to: woreda_coordinator');
+        $this->command->info('   Tip Creation is now exclusive to: call_center_agent (Intake only)');
     }
 }

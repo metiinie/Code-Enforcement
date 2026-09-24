@@ -140,16 +140,20 @@ class JurisdictionHelper
 
     /**
      * Checks if a given sub-city string or ID matches the user's sub-city.
+     * Supports both matchesSubCity($user, $subCity) and matchesSubCity($subCity, $user).
      */
-    public static function matchesSubCity(?string $subCity, User $user = null): bool
+    public static function matchesSubCity($first, $second = null): bool
     {
+        $user = ($first instanceof User) ? $first : (($second instanceof User) ? $second : null);
+        $subCity = ($first instanceof User) ? $second : $first;
+
         if (blank($subCity)) return false;
         $allowed = self::getSubCityValues($user);
         if (empty($allowed)) return false;
 
         $target = trim((string) $subCity);
         foreach ($allowed as $val) {
-            if (strcasecmp($target, $val) === 0) {
+            if (strcasecmp($target, (string) $val) === 0) {
                 return true;
             }
         }
@@ -159,16 +163,20 @@ class JurisdictionHelper
 
     /**
      * Checks if a given woreda string or ID matches the user's woreda.
+     * Supports both matchesWoreda($user, $woreda) and matchesWoreda($woreda, $user).
      */
-    public static function matchesWoreda(?string $woreda, User $user = null): bool
+    public static function matchesWoreda($first, $second = null): bool
     {
+        $user = ($first instanceof User) ? $first : (($second instanceof User) ? $second : null);
+        $woreda = ($first instanceof User) ? $second : $first;
+
         if (blank($woreda)) return false;
         $allowed = self::getWoredaValues($user);
         if (empty($allowed)) return false;
 
         $target = trim((string) $woreda);
         foreach ($allowed as $val) {
-            if (strcasecmp($target, $val) === 0) {
+            if (strcasecmp($target, (string) $val) === 0) {
                 return true;
             }
         }

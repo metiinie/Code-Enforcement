@@ -48,6 +48,8 @@ class Tip extends Model
         'sub_city',
         'woreda',
         'specific_address',
+        'unique_place',
+        'dispatch_to',
         'description',
         'suspect_name',
         'suspect_description',
@@ -99,14 +101,37 @@ class Tip extends Model
         parent::boot();
 
         static::creating(function (Tip $tip): void {
-            $tip->tip_number = 'TIP-' . date('Ymd') . '-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            if (empty($tip->tip_number)) {
+                $tip->tip_number = 'TIP-' . date('Ymd') . '-' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            }
 
-            if ($tip->is_anonymous) {
+            if ($tip->is_anonymous && empty($tip->access_token)) {
                 $tip->access_token = Str::random(32);
             }
 
             if (blank($tip->tip_source)) {
-                $tip->tip_source = self::SOURCE_PUBLIC;
+                $tip->tip_source = (auth()->check() && (auth()->user()->hasAnyRole(['call_center_agent', 'call_center_manager']) || auth()->user()->can('create_call_tips')))
+                    ? self::SOURCE_CALL_CENTER
+                    : self::SOURCE_PUBLIC;
+            }
+
+            if (empty($tip->location)) {
+                $locationParts = array_filter([
+                    $tip->sub_city ?? null,
+                    filled($tip->woreda) ? 'Woreda ' . $tip->woreda : null,
+                    $tip->unique_place ?? null,
+                ]);
+                $tip->location = !empty($locationParts) ? implode(', ', $locationParts) : 'Bole, Woreda 1';
+            }
+
+            if (empty($tip->status)) {
+                $tip->status = ($tip->tip_source === self::SOURCE_CALL_CENTER)
+                    ? self::STATUS_PENDING_SUPERVISOR_REVIEW
+                    : self::STATUS_PENDING;
+            }
+
+            if (empty($tip->created_by) && auth()->check()) {
+                $tip->created_by = auth()->id();
             }
         });
     }

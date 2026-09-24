@@ -274,36 +274,21 @@ class PenaltyModuleSeeder extends Seeder
         $arW2 = Woreda::where('sub_city_id', $arada->id)->orderBy('id')->skip(1)->first();
         $blW1 = Woreda::where('sub_city_id', $bole->id)->orderBy('id')->first();
 
-        $mkUser = function (string $email, string $name, string $username, string $role) {
-            $u = User::firstOrCreate(['email' => $email], [
-                'name' => $name, 'username' => $username,
-                'password' => \Illuminate\Support\Facades\Hash::make('password'),
-            ]);
-            $u->syncRoles([$role]);
-            return $u;
-        };
+        $admin = User::where('email', 'admin@gmail.com')->first()
+            ?? User::where('email', 'superadmin@gmail.com')->first();
+        $supervisor = User::where('email', 'supervisor@gmail.com')->first() ?? $admin;
+        $fieldOfficer = User::where('email', 'field.officer@gmail.com')->first() ?? $admin;
+        $enforcementOfficer = User::where('email', 'enforcement.officer@gmail.com')->first() ?? $admin;
 
-        $admin           = User::where('email', 'admin@aalea.gov.et')->first()
-                           ?? $mkUser('admin@aalea.gov.et', 'Super Admin', 'pm_super_admin', 'admin');
-        $officerAKW1     = $mkUser('officer.akw1@aalea.gov.et',     'Officer AK-W1',        'pm_officer_akw1',   'officer');
-        $officerAKW2     = $mkUser('officer.akw2@aalea.gov.et',     'Officer Boka',         'pm_officer_boka',   'officer');
-        $supervisorAK    = $mkUser('supervisor.ak@aalea.gov.et',    'Abera Supervisor',     'pm_sup_ak',         'supervisor');
-        $officerAradaW1  = $mkUser('officer.arada1@aalea.gov.et',   'Arada W1 Officer',     'pm_officer_ar1',    'officer');
-        $officerAkaki    = $mkUser('officer.akaki@aalea.gov.et',    'Akaki Officer',        'pm_officer_aq',     'officer');
-        $supervisorAkaki = $mkUser('supervisor.akaki@aalea.gov.et', 'Akaki Supervisor',     'pm_sup_aq',         'supervisor');
-        $supervisorArada = $mkUser('supervisor.arada@aalea.gov.et', 'Arada Supervisor',     'pm_sup_ar',         'supervisor');
-        $officerAradaW2  = $mkUser('officer.arada2@aalea.gov.et',   'Arada W2 Officer',     'pm_officer_ar2',    'officer');
-        $officerBole     = $mkUser('officer.bole@aalea.gov.et',     'Olyad Akaki',          'pm_officer_bole',   'officer');
-
-        $officerAKW1->update(['sub_city' => $addisKetema->id, 'woreda' => $akW1->id]);
-        $officerAKW2->update(['sub_city' => $addisKetema->id, 'woreda' => $akW2->id]);
-        $supervisorAK->update(['sub_city' => $addisKetema->id, 'woreda' => $akW1->id]);
-        $officerAradaW1->update(['sub_city' => $arada->id, 'woreda' => $arW1->id]);
-        $officerAradaW2->update(['sub_city' => $arada->id, 'woreda' => $arW2->id]);
-        $supervisorArada->update(['sub_city' => $arada->id, 'woreda' => null]);
-        $officerAkaki->update(['sub_city' => $akakiKality->id, 'woreda' => $aqW1->id]);
-        $supervisorAkaki->update(['sub_city' => $akakiKality->id, 'woreda' => $aqW1->id]);
-        $officerBole->update(['sub_city' => $bole->id, 'woreda' => $blW1->id]);
+        $officerAKW1     = $fieldOfficer;
+        $officerAKW2     = $enforcementOfficer;
+        $supervisorAK    = $supervisor;
+        $officerAradaW1  = $fieldOfficer;
+        $officerAkaki    = $enforcementOfficer;
+        $supervisorAkaki = $supervisor;
+        $supervisorArada = $supervisor;
+        $officerAradaW2  = $fieldOfficer;
+        $officerBole     = $enforcementOfficer;
 
         // ============================================================
         // SCENARIO 2: DIRECT FINE → PAID ON TIME

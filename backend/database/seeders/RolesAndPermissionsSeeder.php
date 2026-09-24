@@ -132,7 +132,6 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $callCenterManager = Role::findOrCreate('call_center_manager', 'web');
         $callCenterManager->syncPermissions([
-            'create_call_tips',
             'view_own_call_tips',
             'review_director_call_tips',
             'review_supervisor_call_tips',
@@ -358,6 +357,8 @@ class RolesAndPermissionsSeeder extends Seeder
         $otherUsers = User::whereNotIn('id', $seededUserIds)->get();
         if ($otherUsers->isNotEmpty()) {
             $fallbackAdminId = $seededUserIds[0] ?? null;
+            \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
+
             foreach ($otherUsers as $oldUser) {
                 // Reassign created/owned entities to super_admin or null to preserve referential integrity
                 if (\Illuminate\Support\Facades\Schema::hasTable('tips') && \Illuminate\Support\Facades\Schema::hasColumn('tips', 'created_by')) {
@@ -369,10 +370,22 @@ class RolesAndPermissionsSeeder extends Seeder
                 if (\Illuminate\Support\Facades\Schema::hasTable('officers')) {
                     \Illuminate\Support\Facades\DB::table('officers')->where('user_id', $oldUser->id)->delete();
                 }
+                if (\Illuminate\Support\Facades\Schema::hasTable('penalty_receipts')) {
+                    \Illuminate\Support\Facades\DB::table('penalty_receipts')->where('issued_by', $oldUser->id)->update(['issued_by' => $fallbackAdminId]);
+                    \Illuminate\Support\Facades\DB::table('penalty_receipts')->where('witness_officer_1', $oldUser->id)->update(['witness_officer_1' => null]);
+                    \Illuminate\Support\Facades\DB::table('penalty_receipts')->where('witness_officer_2', $oldUser->id)->update(['witness_officer_2' => null]);
+                    \Illuminate\Support\Facades\DB::table('penalty_receipts')->where('witness_officer_3', $oldUser->id)->update(['witness_officer_3' => null]);
+                }
+                if (\Illuminate\Support\Facades\Schema::hasTable('violation_records')) {
+                    \Illuminate\Support\Facades\DB::table('violation_records')->where('reported_by', $oldUser->id)->update(['reported_by' => $fallbackAdminId]);
+                    \Illuminate\Support\Facades\DB::table('violation_records')->where('verified_by', $oldUser->id)->update(['verified_by' => $fallbackAdminId]);
+                }
                 $oldUser->roles()->detach();
                 $oldUser->permissions()->detach();
                 $oldUser->delete();
             }
+
+            \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
         }
 
         // Clean up legacy roles if they still linger in memory/cache
