@@ -251,15 +251,15 @@ class ComplaintResource extends Resource
                                 'assigned_at' => now(),
                             ]);
 
-                            // Create a CaseAssignment record (find officer by user_id)
-                            $officer = Officer::where('user_id', $data['assigned_to'])->first();
+                            // Create a CaseAssignment record (find or provision officer profile for assigned user)
+                            $officer = Officer::getOrCreateForUser($data['assigned_to']);
                             CaseAssignment::create([
                                 'complaint_id' => $record->id,
-                                'officer_id' => $officer?->id ?? 0,
-                                'assigned_by' => auth()->id(),
-                                'status' => 'assigned',
-                                'notes' => $data['assignment_note'] ?? null,
-                                'due_date' => now()->addDays(3),
+                                'officer_id'   => $officer->id,
+                                'assigned_by'  => auth()->id(),
+                                'status'       => 'assigned',
+                                'notes'        => $data['assignment_note'] ?? null,
+                                'due_date'     => now()->addDays(3),
                             ]);
 
                             Notification::make()
@@ -483,7 +483,7 @@ class ComplaintResource extends Resource
                         ])
                         ->action(function ($records, array $data) {
                             $assignedUser = User::find($data['assigned_to']);
-                            $officer = Officer::where('user_id', $data['assigned_to'])->first();
+                            $officer = $assignedUser ? Officer::getOrCreateForUser($assignedUser) : null;
                             $count = 0;
                             $skipped = [];
 
@@ -501,13 +501,15 @@ class ComplaintResource extends Resource
                                             'assigned_at' => now(),
                                         ]);
 
-                                        CaseAssignment::create([
-                                            'complaint_id' => $record->id,
-                                            'officer_id' => $officer?->id ?? 0,
-                                            'assigned_by' => auth()->id(),
-                                            'status' => 'assigned',
-                                            'due_date' => now()->addDays(3),
-                                        ]);
+                                        if ($officer) {
+                                            CaseAssignment::create([
+                                                'complaint_id' => $record->id,
+                                                'officer_id'   => $officer->id,
+                                                'assigned_by'  => auth()->id(),
+                                                'status'       => 'assigned',
+                                                'due_date'     => now()->addDays(3),
+                                            ]);
+                                        }
 
                                         $count++;
                                     } catch (\DomainException $e) {

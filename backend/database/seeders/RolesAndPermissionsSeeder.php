@@ -335,17 +335,20 @@ class RolesAndPermissionsSeeder extends Seeder
             $user->syncRoles([$data['role']]);
             $seededUserIds[] = $user->id;
 
-            // Provision Officer profile for operational roles so case assignment succeeds
-            if (in_array($data['role'], ['supervisor', 'field_officer', 'enforcement_officer'])) {
+            // Provision Officer profile for operational and investigative roles so case assignment succeeds
+            if (in_array($data['role'], ['super_admin', 'admin', 'call_center_manager', 'supervisor', 'field_officer', 'enforcement_officer'])) {
                 \App\Models\Officer::updateOrCreate(
                     ['user_id' => $user->id],
                     [
                         'badge_number'  => 'BADGE-' . strtoupper(str_replace('.', '', $data['username'])),
                         'department_id' => $defaultDept->id,
                         'rank'          => match ($data['role']) {
-                            'supervisor' => 'Supervisor',
+                            'super_admin'         => 'Chief Inspector / Director',
+                            'admin'               => 'Administrative Inspector',
+                            'call_center_manager' => 'Internal Affairs Investigator',
+                            'supervisor'          => 'Supervisor',
                             'enforcement_officer' => 'Senior Enforcement Officer',
-                            default => 'Patrol Officer',
+                            default               => 'Patrol Officer',
                         },
                         'is_available'  => true,
                     ]
