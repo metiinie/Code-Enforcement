@@ -111,16 +111,69 @@ class ViolationRecordResource extends Resource
                 ->schema([
                     Forms\Components\Select::make('violator_id')
                         ->label(__('Violator'))
-                        ->options(Violator::query()->orderBy('full_name_am')->get()->mapWithKeys(
-                            fn ($v) => [$v->id => $v->full_name_am . ($v->phone ? " ({$v->phone})" : '')]
-                        ))
+                        ->options(fn () => Violator::query()
+                            ->select(['id', 'full_name_am', 'full_name_en', 'phone', 'id_number'])
+                            ->latest()
+                            ->limit(100)
+                            ->get()
+                            ->mapWithKeys(fn ($v) => [
+                                $v->id => ($v->full_name_am ?: $v->full_name_en) .
+                                          ($v->full_name_en && $v->full_name_am ? " ({$v->full_name_en})" : '') .
+                                          ($v->phone ? " - {$v->phone}" : '') .
+                                          ($v->id_number ? " [{$v->id_number}]" : '')
+                            ])
+                            ->toArray()
+                        )
+                        ->preload()
                         ->searchable()
+                        ->searchDebounce(150)
+                        ->searchPrompt(__('Type name, phone, or ID to search...'))
+                        ->searchingMessage(__('Searching violators...'))
+                        ->getSearchResultsUsing(function (string $search) {
+                            return Violator::query()
+                                ->select(['id', 'full_name_am', 'full_name_en', 'phone', 'id_number'])
+                                ->where(function ($q) use ($search) {
+                                    $q->where('full_name_am', 'like', "%{$search}%")
+                                      ->orWhere('full_name_en', 'like', "%{$search}%")
+                                      ->orWhere('phone', 'like', "%{$search}%")
+                                      ->orWhere('id_number', 'like', "%{$search}%");
+                                })
+                                ->latest()
+                                ->limit(30)
+                                ->get()
+                                ->mapWithKeys(fn ($v) => [
+                                    $v->id => ($v->full_name_am ?: $v->full_name_en) .
+                                              ($v->full_name_en && $v->full_name_am ? " ({$v->full_name_en})" : '') .
+                                              ($v->phone ? " - {$v->phone}" : '') .
+                                              ($v->id_number ? " [{$v->id_number}]" : '')
+                                ])
+                                ->toArray();
+                        })
+                        ->getOptionLabelUsing(function ($value) {
+                            if (! $value) return null;
+                            $v = Violator::select(['id', 'full_name_am', 'full_name_en', 'phone', 'id_number'])->find($value);
+                            if (! $v) return null;
+                            return ($v->full_name_am ?: $v->full_name_en) .
+                                   ($v->full_name_en && $v->full_name_am ? " ({$v->full_name_en})" : '') .
+                                   ($v->phone ? " - {$v->phone}" : '') .
+                                   ($v->id_number ? " [{$v->id_number}]" : '');
+                        })
                         ->required()
                         ->live()
                         ->afterStateUpdated(function (Set $set, $state) {
                             if ($state) {
+                                $violator = Violator::find($state);
                                 $count = ViolationRecord::where('violator_id', $state)->count();
                                 $set('repeat_offense_count', $count);
+                                if ($violator?->sub_city_id) {
+                                    $set('sub_city_id', $violator->sub_city_id);
+                                }
+                                if ($violator?->woreda_id) {
+                                    $set('woreda_id', $violator->woreda_id);
+                                }
+                                if ($violator?->specific_location) {
+                                    $set('specific_location', $violator->specific_location);
+                                }
                             }
                         })
                         ->createOptionForm([
@@ -135,11 +188,18 @@ class ViolationRecordResource extends Resource
                             Forms\Components\TextInput::make('full_name_am')
                                 ->label(__('Full Name (Amharic)'))
                                 ->required(),
+                            Forms\Components\TextInput::make('full_name_en')
+                                ->label(__('Full Name (English)')),
                             Forms\Components\TextInput::make('phone')
                                 ->label(__('Phone'))
                                 ->tel(),
+                            Forms\Components\TextInput::make('id_number')
+                                ->label(__('ID Number')),
                         ])
                         ->createOptionUsing(function (array $data): int {
+                            $user = auth()->user();
+                            $data['sub_city_id'] = $data['sub_city_id'] ?? \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                            $data['woreda_id'] = $data['woreda_id'] ?? \App\Helpers\JurisdictionHelper::getWoredaId($user);
                             return Violator::create($data)->id;
                         }),
                     Forms\Components\Select::make('violation_type_id')
@@ -170,15 +230,38 @@ class ViolationRecordResource extends Resource
                         ->searchable()
                         ->live()
                         ->afterStateUpdated(fn (Set $set) => $set('woreda_id', null))
-                        ->default(fn () => auth()->user()?->sub_city),
+                        ->default(function () {
+                            $user = auth()->user();
+                            if (! $user) return null;
+                            return \App\Helpers\JurisdictionHelper::getSubCityId($user)
+                                ?? $user->sub_city_id
+                                ?? SubCity::where('name_en', $user->sub_city)->orWhere('name_am', $user->sub_city)->value('id');
+                        }),
                     Forms\Components\Select::make('woreda_id')
                         ->label(__('Woreda'))
-                        ->options(fn (Get $get) => $get('sub_city_id')
-                            ? Woreda::where('sub_city_id', $get('sub_city_id'))->pluck('name_am', 'id')
-                            : []
-                        )
+                        ->options(function (Get $get) {
+                            $subCityId = $get('sub_city_id');
+                            if ($subCityId && ! is_numeric($subCityId)) {
+                                $subCityId = SubCity::where('name_en', $subCityId)->orWhere('name_am', $subCityId)->value('id');
+                            }
+                            if (! $subCityId) {
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId();
+                            }
+
+                            return $subCityId
+                                ? Woreda::where('sub_city_id', $subCityId)->pluck('name_am', 'id')
+                                : [];
+                        })
                         ->searchable()
-                        ->default(fn () => auth()->user()?->woreda),
+                        ->default(function () {
+                            $user = auth()->user();
+                            if (! $user) return null;
+                            return \App\Helpers\JurisdictionHelper::getWoredaId($user)
+                                ?? $user->woreda_id
+                                ?? Woreda::where(function ($q) use ($user) {
+                                    $q->where('name_en', $user->woreda)->orWhere('name_am', $user->woreda);
+                                })->value('id');
+                        }),
                     Forms\Components\TextInput::make('block')
                         ->label(__('Block')),
                     Forms\Components\TextInput::make('specific_location')

@@ -260,10 +260,12 @@ class ViolatorResource extends Resource
             $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
             $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
 
-            return $query
-                ->whereHas('violationRecords', fn (Builder $q) => $q->where('reported_by', $user->id))
-                ->when($subCityId, fn (Builder $q) => $q->where('sub_city_id', $subCityId))
-                ->when($woredaId, fn (Builder $q) => $q->where('woreda_id', $woredaId));
+            return $query->where(function (Builder $q) use ($user, $subCityId, $woredaId) {
+                $q->when($subCityId, fn (Builder $sub) => $sub->where('sub_city_id', $subCityId))
+                  ->when($woredaId, fn (Builder $sub) => $sub->where('woreda_id', $woredaId));
+
+                $q->orWhereHas('violationRecords', fn (Builder $sub) => $sub->where('reported_by', $user->id));
+            });
         }
 
         return $query;
