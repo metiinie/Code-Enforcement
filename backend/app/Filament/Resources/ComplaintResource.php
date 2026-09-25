@@ -959,7 +959,7 @@ class ComplaintResource extends Resource
             'caseable_id'        => $record->id,
             'caseable_type'      => Complaint::class,
             'user_id'            => auth()->id() ?? User::value('id') ?? 1,
-            'update_type'        => 'survey_dispatched',
+            'update_type'        => 'public_update',
             'message'            => "Satisfaction survey dispatched via " . strtoupper($channel) . " to " . ($data['recipient_phone'] ?? $data['recipient_email'] ?? 'citizen'),
             'is_public'          => false,
             'notify_complainant' => true,

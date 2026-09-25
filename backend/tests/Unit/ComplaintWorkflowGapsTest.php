@@ -131,7 +131,7 @@ class ComplaintWorkflowGapsTest extends TestCase
 
         $audit = CaseUpdate::where('caseable_id', $complaint->id)
             ->where('caseable_type', Complaint::class)
-            ->where('update_type', 'survey_dispatched')
+            ->where('update_type', 'public_update')
             ->first();
 
         $this->assertNotNull($audit);
