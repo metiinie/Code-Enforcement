@@ -27,13 +27,16 @@ class ViewAwarenessEngagement extends ViewRecord
                 ->label(__('Submit'))
                 ->icon('heroicon-o-paper-airplane')
                 ->color('warning')
-                ->visible(fn ($record) => 
-                    in_array($record->status, ['draft', 'rejected']) && 
-                    (auth()->id() === $record->created_by || auth()->user()->hasRole('super_admin'))
-                )
+                ->visible(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    return $rec &&
+                        in_array($rec->status, ['draft', 'rejected']) && 
+                        (auth()->id() === $rec->created_by || auth()->user()->hasAnyRole(['admin', 'super_admin']));
+                })
                 ->requiresConfirmation()
-                ->action(function ($record) {
-                    $record->update([
+                ->action(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    $rec->update([
                         'status' => 'submitted',
                         'rejection_note' => null,
                     ]);
@@ -45,10 +48,16 @@ class ViewAwarenessEngagement extends ViewRecord
                 ->label(__('Approve'))
                 ->icon('heroicon-o-check-circle')
                 ->color('success')
-                ->visible(fn ($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
+                ->visible(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    return $rec &&
+                        in_array($rec->status, ['submitted', 'draft']) && 
+                        auth()->user()->hasAnyRole(['admin', 'woreda_coordinator', 'super_admin']);
+                })
                 ->requiresConfirmation()
-                ->action(function ($record) {
-                    $record->update([
+                ->action(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    $rec->update([
                         'status' => 'approved',
                         'approved_by' => auth()->id(),
                         'approved_at' => now(),
@@ -61,14 +70,20 @@ class ViewAwarenessEngagement extends ViewRecord
                 ->label(__('Reject'))
                 ->icon('heroicon-o-x-circle')
                 ->color('danger')
-                ->visible(fn ($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
+                ->visible(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    return $rec &&
+                        in_array($rec->status, ['submitted', 'draft']) && 
+                        auth()->user()->hasAnyRole(['admin', 'woreda_coordinator', 'super_admin']);
+                })
                 ->form([
                     Forms\Components\Textarea::make('rejection_note')
                         ->label(__('Rejection Reason'))
                         ->required(),
                 ])
-                ->action(function ($record, array $data) {
-                    $record->update([
+                ->action(function (array $data, ?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    $rec->update([
                         'status' => 'rejected',
                         'rejection_note' => $data['rejection_note'],
                     ]);
@@ -76,7 +91,16 @@ class ViewAwarenessEngagement extends ViewRecord
                 }),
 
             EditAction::make()
-                ->visible(fn ($record) => AwarenessEngagementResource::canEdit($record)),
+                ->visible(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    return $rec && AwarenessEngagementResource::canEdit($rec);
+                }),
+
+            \Filament\Actions\DeleteAction::make()
+                ->visible(function (?AwarenessEngagement $record = null) {
+                    $rec = $record ?? $this->getRecord();
+                    return $rec && AwarenessEngagementResource::canDelete($rec);
+                }),
         ];
     }
 }

@@ -55,17 +55,17 @@ class AwarenessEngagementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer']);
+        return auth()->user()->hasAnyRole(['admin', 'super_admin', 'woreda_coordinator', 'field_officer', 'enforcement_officer']);
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasAnyRole(['field_officer', 'super_admin', 'admin', 'woreda_coordinator']);
+        return auth()->user()->hasAnyRole(['field_officer', 'enforcement_officer', 'super_admin', 'admin', 'woreda_coordinator']);
     }
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
     {
-        if (auth()->user()->hasRole('super_admin')) {
+        if (auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
             return true;
         }
 
@@ -85,6 +85,11 @@ class AwarenessEngagementResource extends Resource
 
     public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
     {
+        // Super Admin and Admin (City Admin) can delete
+        if (auth()->user()->hasAnyRole(['super_admin', 'admin'])) {
+            return true;
+        }
+
         // Creator (Field Role) can delete drafts/rejected if campaign end date hasn't passed
         if (auth()->id() === $record->created_by && in_array($record->status, ['draft', 'rejected'])) {
              if ($record->campaign && $record->campaign->end_date && today()->gt($record->campaign->end_date)) {
@@ -93,8 +98,7 @@ class AwarenessEngagementResource extends Resource
             return true;
         }
 
-        // Super Admin can always delete for cleanup
-        return auth()->user()->hasRole('super_admin');
+        return false;
     }
 
     public static function form(Schema $schema): Schema
@@ -340,24 +344,34 @@ class AwarenessEngagementResource extends Resource
 
                 if ($user->hasRole('admin')) {
                     $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                    return $query->where('sub_city_id', $subCityId);
-                }
-
-                // Field roles (Paramilitary / Field) see their own logs always
-                if ($user->hasAnyRole(['paramilitary', 'field'])) {
-                    return $query->where('created_by', $user->id);
+                    return $query->where(function ($q) use ($user, $subCityId) {
+                        $q->where('created_by', $user->id);
+                        if ($subCityId) {
+                            $q->orWhere('sub_city_id', $subCityId);
+                        }
+                    });
                 }
 
                 if ($user->hasRole('woreda_coordinator')) {
                     $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
-                    return $query->where('woreda_id', $woredaId)
-                                 ->where(function ($q) use ($user) {
-                                     $q->whereIn('status', ['submitted', 'approved', 'rejected'])
-                                       ->orWhere('created_by', $user->id);
-                                 });
+                    return $query->where(function ($q) use ($user, $woredaId) {
+                        $q->where('created_by', $user->id);
+                        if ($woredaId) {
+                            $q->orWhere(function ($sub) use ($woredaId) {
+                                $sub->where('woreda_id', $woredaId)
+                                    ->whereIn('status', ['submitted', 'approved', 'rejected']);
+                            });
+                        }
+                    });
                 }
 
-                return $query->whereRaw('1=0'); // Default deny
+                // Field roles see their own logs always
+                if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'paramilitary', 'field'])) {
+                    return $query->where('created_by', $user->id);
+                }
+
+                // Fallback: creator always sees what they created
+                return $query->where('created_by', $user->id);
             })
             ->columns([
                 Tables\Columns\TextColumn::make('engagement_code')
@@ -484,7 +498,7 @@ class AwarenessEngagementResource extends Resource
                     ->color('warning')
                     ->visible(fn($record) => 
                         in_array($record->status, ['draft', 'rejected']) && 
-                        (auth()->id() === $record->created_by || auth()->user()->hasRole('super_admin')) &&
+                        (auth()->id() === $record->created_by || auth()->user()->hasAnyRole(['admin', 'super_admin'])) &&
                         (!$record->campaign || !$record->campaign->end_date || today()->lte($record->campaign->end_date))
                     )
                     ->requiresConfirmation()
@@ -496,12 +510,16 @@ class AwarenessEngagementResource extends Resource
                         Notification::make()->title(__('Logged and submitted for approval.'))->success()->send();
                     }),
 
-                // 2. Approve (Submitted -> Approved)
+                // 2. Approve (Submitted/Draft -> Approved)
                 Action::make('approve')
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
+                    ->visible(fn($record) => 
+                        in_array($record->status, ['submitted', 'draft']) && 
+                        auth()->user()->hasAnyRole(['admin', 'woreda_coordinator', 'super_admin'])
+                    )
+                    ->requiresConfirmation()
                     ->action(function ($record) {
                         $record->update([
                             'status' => 'approved',
@@ -511,12 +529,15 @@ class AwarenessEngagementResource extends Resource
                         Notification::make()->title(__('Engagement record approved.'))->success()->send();
                     }),
 
-                // 3. Reject (Submitted -> Rejected)
+                // 3. Reject (Submitted/Draft -> Rejected)
                 Action::make('reject')
                     ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn($record) => $record->status === 'submitted' && auth()->user()->hasAnyRole(['woreda_coordinator', 'super_admin']))
+                    ->visible(fn($record) => 
+                        in_array($record->status, ['submitted', 'draft']) && 
+                        auth()->user()->hasAnyRole(['admin', 'woreda_coordinator', 'super_admin'])
+                    )
                     ->form([
                         Forms\Components\Textarea::make('rejection_note')
                             ->label(__('Rejection Reason'))

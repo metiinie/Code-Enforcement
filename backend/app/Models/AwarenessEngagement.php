@@ -68,19 +68,36 @@ class AwarenessEngagement extends Model
         return $this->belongsTo(Woreda::class);
     }
 
-    // Block-level scope — Paramilitary sees only their woreda
+    // Block-level scope — Field roles see their own records, coordinators/admins see their jurisdiction + created
     public function scopeForUser($q, User $user)
     {
-        if ($user->hasAnyRole(['field_officer', 'paramilitary'])) {
+        if ($user->hasRole('super_admin')) {
+            return $q;
+        }
+
+        if ($user->hasRole('admin')) {
+            return $q->where(function ($sub) use ($user) {
+                $sub->where('created_by', $user->id);
+                if ($user->sub_city_id) {
+                    $sub->orWhere('sub_city_id', $user->sub_city_id);
+                }
+            });
+        }
+
+        if ($user->hasRole('woreda_coordinator')) {
+            return $q->where(function ($sub) use ($user) {
+                $sub->where('created_by', $user->id);
+                if ($user->woreda_id) {
+                    $sub->orWhere('woreda_id', $user->woreda_id);
+                }
+            });
+        }
+
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'paramilitary', 'field'])) {
             return $q->where('created_by', $user->id);
         }
-        if ($user->hasRole('woreda_coordinator')) {
-            return $q->where('woreda_id', $user->woreda_id);
-        }
-        if ($user->hasRole('admin')) {
-            return $q->where('sub_city_id', $user->sub_city_id);
-        }
-        return $q; // Super Admin sees all
+
+        return $q->where('created_by', $user->id);
     }
 
     public function scopePendingApproval($q)

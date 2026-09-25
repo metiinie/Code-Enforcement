@@ -44,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling(null)
             // Disable SPA mode to prevent wire:navigate queue bottleneck on single-threaded server and eliminate nav-to-nav morph errors
             ->spa(false)
+            ->defaultAvatarProvider(\App\Support\Avatar\LocalSvgAvatarProvider::class)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Amber,
