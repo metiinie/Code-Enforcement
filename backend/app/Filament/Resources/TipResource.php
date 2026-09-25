@@ -152,6 +152,46 @@ class TipResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('woreda')
                     ->formatStateUsing(fn (?string $state): string => filled($state) ? 'Woreda ' . $state : '-'),
+                Tables\Columns\ImageColumn::make('evidence_photos')
+                    ->label('Evidence Photos')
+                    ->disk('public')
+                    ->circular()
+                    ->stacked()
+                    ->limit(3)
+                    ->limitedRemainingText()
+                    ->getStateUsing(function (Tip $record): ?array {
+                        if (empty($record->evidence_files) || !is_array($record->evidence_files)) {
+                            return null;
+                        }
+                        $imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
+                        $images = array_filter($record->evidence_files, function ($path) use ($imageExts) {
+                            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                            return in_array($ext, $imageExts, true);
+                        });
+                        return !empty($images) ? array_values($images) : null;
+                    })
+                    ->toggleable(isToggledHiddenByDefault: false),
+                Tables\Columns\TextColumn::make('evidence_summary')
+                    ->label('Evidence')
+                    ->badge()
+                    ->color(fn (Tip $record): string => !empty($record->evidence_files) ? 'success' : (filled($record->evidence_description) ? 'info' : 'gray'))
+                    ->getStateUsing(function (Tip $record): string {
+                        $files = $record->evidence_files ?? [];
+                        $count = is_array($files) ? count($files) : 0;
+                        if ($count === 0 && !filled($record->evidence_description)) {
+                            return 'None';
+                        }
+                        $parts = [];
+                        if ($count > 0) {
+                            $parts[] = "{$count} File" . ($count > 1 ? 's' : '');
+                        }
+                        if (filled($record->evidence_description)) {
+                            $parts[] = 'Note';
+                        }
+                        return implode(' + ', $parts);
+                    })
+                    ->icon(fn (Tip $record): ?string => !empty($record->evidence_files) ? 'heroicon-o-paper-clip' : null)
+                    ->toggleable(isToggledHiddenByDefault: false),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => Tip::getStatusColors()[$state] ?? 'secondary')
@@ -375,34 +415,97 @@ class TipResource extends Resource
                     })
                     ->visible(fn (Tip $record): bool => static::canRunInvestigationAction($record)),
 
+                Action::make('view_evidence')
+                    ->label('Evidence')
+                    ->icon('heroicon-o-photo')
+                    ->color('info')
+                    ->modalHeading(fn (Tip $record) => "Evidence & Media for Tip #{$record->tip_number}")
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close')
+                    ->infolist(fn (Tip $record) => [
+                        \Filament\Infolists\Components\TextEntry::make('evidence_description')
+                            ->label('Evidence Description')
+                            ->placeholder('No written evidence description')
+                            ->default($record->evidence_description),
+                        \Filament\Infolists\Components\TextEntry::make('evidence_media_preview')
+                            ->label('Attached Files')
+                            ->state(fn () => static::renderEvidenceHtml($record))
+                            ->html()
+                            ->columnSpanFull(),
+                    ])
+                    ->visible(fn (Tip $record): bool => !empty($record->evidence_files) || filled($record->evidence_description)),
+
                 Action::make('assign')
                     ->label('Assign')
                     ->icon('heroicon-o-user-plus')
                     ->color('success')
                     ->form([
                         Forms\Components\Select::make('assigned_to')
-                            ->options(fn () => User::pluck('name', 'id'))
+                            ->label('Assign to Field Patrol / Officer')
+                            ->options(function (Tip $record) {
+                                return static::getAssignableOfficers($record);
+                            })
                             ->searchable()
                             ->required(),
+                        Forms\Components\Textarea::make('comment')
+                            ->label('Patrol Instructions / Assignment Note')
+                            ->placeholder('e.g. Inspect the site immediately, take photographic evidence, and issue warning or penalty.')
+                            ->maxLength(2000),
                     ])
                     ->action(function (Tip $record, array $data): void {
                         $record->update([
                             'assigned_to' => $data['assigned_to'],
                             'status' => Tip::STATUS_INVESTIGATING,
+                            'supervisor_comment' => $data['comment'] ?? $record->supervisor_comment,
+                            'supervisor_reviewed_at' => now(),
                         ]);
 
-                        Notification::make()->title('Public tip assigned')->success()->send();
+                        $assignedUser = User::find($data['assigned_to']);
+                        $officerName = $assignedUser?->name ?? 'officer';
+                        Notification::make()->title("Tip #{$record->tip_number} assigned to {$officerName}")->success()->send();
                     })
-                    ->visible(fn (Tip $record): bool => $record->tip_source !== Tip::SOURCE_CALL_CENTER && $record->status === Tip::STATUS_PENDING && (auth()->user()?->can('assign_cases') || static::isAdmin())),
+                    ->visible(fn (Tip $record): bool => static::canRunAssignAction($record)),
 
                 Action::make('verify')
                     ->label('Verify')
                     ->icon('heroicon-o-check-badge')
                     ->color('success')
-                    ->action(function (Tip $record): void {
-                        $record->update(['status' => Tip::STATUS_VERIFIED]);
+                    ->form([
+                        Forms\Components\Textarea::make('comment')
+                            ->label('Verification Notes (Optional)')
+                            ->placeholder('e.g. Confirmed with local sources; photo evidence is valid.')
+                            ->maxLength(2000),
+                    ])
+                    ->action(function (Tip $record, array $data): void {
+                        $record->update([
+                            'status' => Tip::STATUS_VERIFIED,
+                            'sub_city_notes' => filled($data['comment'] ?? null)
+                                ? trim(($record->sub_city_notes ? $record->sub_city_notes . "\n\n" : '') . '[Verified by Woreda Coordinator]: ' . $data['comment'])
+                                : $record->sub_city_notes,
+                        ]);
 
-                        Notification::make()->title('Public tip verified')->success()->send();
+                        Notification::make()->title("Tip #{$record->tip_number} verified successfully")->success()->send();
+                    })
+                    ->visible(fn (Tip $record): bool => $record->tip_source !== Tip::SOURCE_CALL_CENTER && in_array($record->status, [Tip::STATUS_PENDING, Tip::STATUS_INVESTIGATING], true) && (auth()->user()?->can('verify_tips') || static::isAdmin())),
+
+                Action::make('reject_public_tip')
+                    ->label('Reject / False')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->form([
+                        Forms\Components\Textarea::make('comment')
+                            ->label('Rejection Reason')
+                            ->placeholder('e.g. Evidence does not match reported location or no violation found.')
+                            ->required()
+                            ->maxLength(2000),
+                    ])
+                    ->action(function (Tip $record, array $data): void {
+                        $record->update([
+                            'status' => Tip::STATUS_FALSE_REPORT,
+                            'sub_city_notes' => trim(($record->sub_city_notes ? $record->sub_city_notes . "\n\n" : '') . '[Rejected as False Report]: ' . $data['comment']),
+                        ]);
+
+                        Notification::make()->title("Tip #{$record->tip_number} marked as false report")->warning()->send();
                     })
                     ->visible(fn (Tip $record): bool => $record->tip_source !== Tip::SOURCE_CALL_CENTER && in_array($record->status, [Tip::STATUS_PENDING, Tip::STATUS_INVESTIGATING], true) && (auth()->user()?->can('verify_tips') || static::isAdmin())),
             ])
@@ -507,6 +610,19 @@ class TipResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->visible(fn (?Tip $record): bool => $record?->tip_source === Tip::SOURCE_CALL_CENTER),
+            \Filament\Schemas\Components\Section::make('Evidence & Media')
+                ->schema([
+                    \Filament\Infolists\Components\TextEntry::make('evidence_description')
+                        ->label('Evidence Description')
+                        ->placeholder('No written evidence description')
+                        ->columnSpanFull(),
+                    \Filament\Infolists\Components\TextEntry::make('evidence_files_preview')
+                        ->label('Attached Files')
+                        ->state(fn (Tip $record): string => static::renderEvidenceHtml($record))
+                        ->html()
+                        ->columnSpanFull(),
+                ])
+                ->visible(fn (?Tip $record): bool => !empty($record?->evidence_files) || filled($record?->evidence_description) || (bool) $record?->has_evidence),
         ]);
     }
 
@@ -838,6 +954,167 @@ class TipResource extends Resource
 
             return 0;
         });
+    }
+
+    public static function canRunAssignAction(Tip $record): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        $canAssign = $user->hasAnyRole(['admin', 'super_admin', 'supervisor']) || $user->can('assign_cases');
+        if (! $canAssign) {
+            return false;
+        }
+
+        if ($record->tip_source !== Tip::SOURCE_CALL_CENTER) {
+            // Public tips: Can be assigned once verified by Woreda Coordinator, or if pending / already investigating (to reassign)
+            return in_array($record->status, [
+                Tip::STATUS_VERIFIED,
+                Tip::STATUS_PENDING,
+                Tip::STATUS_INVESTIGATING,
+            ], true);
+        }
+
+        // Call center tips: Supervisor or admin can assign once dispatched or under investigation
+        return in_array($record->status, [
+            Tip::STATUS_DISPATCHED,
+            Tip::STATUS_UNDER_INVESTIGATION,
+        ], true);
+    }
+
+    public static function getAssignableOfficers(?Tip $record = null): array
+    {
+        $user = auth()->user();
+        $query = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
+            'field_officer',
+            'enforcement_officer',
+            'officer',
+            'supervisor',
+        ]));
+
+        if ($user && $user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            if ($subCityId) {
+                $query->where(function ($q) use ($subCityId) {
+                    $q->where('sub_city_id', $subCityId)
+                      ->orWhereNull('sub_city_id');
+                });
+            }
+        } elseif ($record && $record->sub_city) {
+            $allowedSubCities = [$record->sub_city];
+            $query->where(function ($q) use ($allowedSubCities) {
+                $q->whereIn('sub_city', $allowedSubCities)
+                  ->orWhereNull('sub_city_id');
+            });
+        }
+
+        return $query->with('roles')->get()->mapWithKeys(function (User $officer) {
+            $roleNames = $officer->roles->pluck('name')->map(fn ($r) => ucwords(str_replace('_', ' ', $r)))->implode(', ');
+            $location = filled($officer->woreda) ? " ({$officer->woreda})" : '';
+            return [$officer->id => "{$officer->name} [{$roleNames}]{$location}"];
+        })->toArray();
+    }
+
+    public static function renderEvidenceHtml(Tip $record): string
+    {
+        $files = $record->evidence_files ?? [];
+        if (empty($files) || !is_array($files)) {
+            return '<div class="text-sm text-gray-500 italic p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">No evidence files attached.</div>';
+        }
+
+        $imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
+        $videoExts = ['mp4', 'mov', 'webm', 'ogg'];
+        $audioExts = ['mp3', 'wav', 'ogg', 'm4a'];
+
+        $html = '<div class="space-y-4">';
+
+        $images = [];
+        $videos = [];
+        $audios = [];
+        $documents = [];
+
+        foreach ($files as $filePath) {
+            $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+            if (in_array($ext, $imageExts, true)) {
+                $images[] = $filePath;
+            } elseif (in_array($ext, $videoExts, true)) {
+                $videos[] = $filePath;
+            } elseif (in_array($ext, $audioExts, true)) {
+                $audios[] = $filePath;
+            } else {
+                $documents[] = $filePath;
+            }
+        }
+
+        // 1. Photos Gallery
+        if (!empty($images)) {
+            $html .= '<div>';
+            $html .= '<h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-1.5">';
+            $html .= '<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>';
+            $html .= 'Photo Evidence (' . count($images) . ')</h4>';
+            $html .= '<div class="grid grid-cols-2 md:grid-cols-3 gap-3">';
+            foreach ($images as $imgPath) {
+                $url = asset('storage/' . $imgPath);
+                $html .= '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer" class="group relative block overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition">';
+                $html .= '<img src="' . e($url) . '" class="w-full h-44 object-cover group-hover:scale-105 transition duration-300" loading="lazy" alt="Evidence photo" />';
+                $html .= '<div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-semibold transition">Click to enlarge ↗</div>';
+                $html .= '</a>';
+            }
+            $html .= '</div></div>';
+        }
+
+        // 2. Videos
+        if (!empty($videos)) {
+            $html .= '<div>';
+            $html .= '<h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-1.5">';
+            $html .= '<svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>';
+            $html .= 'Video Evidence (' . count($videos) . ')</h4>';
+            $html .= '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">';
+            foreach ($videos as $vidPath) {
+                $url = asset('storage/' . $vidPath);
+                $html .= '<div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-black">';
+                $html .= '<video controls preload="metadata" class="w-full max-h-64"><source src="' . e($url) . '">Your browser does not support HTML video.</video>';
+                $html .= '<div class="p-2 bg-gray-50 dark:bg-gray-800 text-xs flex justify-between items-center">';
+                $html .= '<span class="truncate max-w-[200px] text-gray-500">' . e(basename($vidPath)) . '</span>';
+                $html .= '<a href="' . e($url) . '" download class="text-primary-600 hover:underline">Download</a>';
+                $html .= '</div></div>';
+            }
+            $html .= '</div></div>';
+        }
+
+        // 3. Audio
+        if (!empty($audios)) {
+            $html .= '<div>';
+            $html .= '<h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Audio Evidence (' . count($audios) . ')</h4>';
+            $html .= '<div class="space-y-2">';
+            foreach ($audios as $audPath) {
+                $url = asset('storage/' . $audPath);
+                $html .= '<div class="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">';
+                $html .= '<audio controls class="w-full"><source src="' . e($url) . '"></audio>';
+                $html .= '</div>';
+            }
+            $html .= '</div></div>';
+        }
+
+        // 4. Documents & other files
+        if (!empty($documents)) {
+            $html .= '<div>';
+            $html .= '<h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Document Attachments (' . count($documents) . ')</h4>';
+            $html .= '<div class="flex flex-wrap gap-2">';
+            foreach ($documents as $docPath) {
+                $url = asset('storage/' . $docPath);
+                $html .= '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs font-medium text-primary-600 hover:bg-gray-100 transition">';
+                $html .= '<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>';
+                $html .= e(basename($docPath)) . ' ↗</a>';
+            }
+            $html .= '</div></div>';
+        }
+
+        $html .= '</div>';
+
+        return $html;
     }
 
     private static function isAdmin(): bool
