@@ -223,4 +223,69 @@ class ComplaintWorkflowGapsTest extends TestCase
         $this->assertNotNull($caseUpdate);
         $this->assertStringContainsString($officerUser->name, $caseUpdate->message);
     }
+
+    public function test_bulk_assign_multiple_pending_complaints_to_one_officer(): void
+    {
+        $officerUser = User::first() ?? User::factory()->create();
+
+        $c1 = Complaint::create([
+            'full_name' => 'Citizen One',
+            'phone' => '+251911111111',
+            'email' => 'one@example.com',
+            'complaint_type' => 'service_delivery',
+            'description' => 'Complaint 1 pending',
+            'priority' => 'low',
+            'status' => 'pending',
+        ]);
+
+        $c2 = Complaint::create([
+            'full_name' => 'Citizen Two',
+            'phone' => '+251922222222',
+            'email' => 'two@example.com',
+            'complaint_type' => 'goods_confiscation',
+            'description' => 'Complaint 2 pending',
+            'priority' => 'medium',
+            'status' => 'pending',
+        ]);
+
+        $c3 = Complaint::create([
+            'full_name' => 'Citizen Three (Resolved)',
+            'phone' => '+251933333333',
+            'email' => 'three@example.com',
+            'complaint_type' => 'other',
+            'description' => 'Complaint 3 already resolved',
+            'priority' => 'high',
+            'status' => 'resolved',
+        ]);
+
+        $records = collect([$c1, $c2, $c3]);
+
+        $result = ComplaintResource::bulkAssignComplaints($records, [
+            'assigned_to' => $officerUser->id,
+            'assignment_note' => 'Batch investigation order #44',
+            'due_date' => now()->addDays(5)->toDateString(),
+            'priority' => 'urgent',
+            'reassign_existing' => true,
+        ]);
+
+        $this->assertEquals(2, $result['count']);
+        $this->assertCount(1, $result['skipped']);
+        $this->assertStringContainsString('already resolved', $result['skipped'][0]);
+
+        $c1->refresh();
+        $c2->refresh();
+        $c3->refresh();
+
+        $this->assertEquals('assigned', $c1->status);
+        $this->assertEquals($officerUser->id, $c1->assigned_to);
+        $this->assertEquals('urgent', $c1->priority);
+        $this->assertStringContainsString('Batch investigation order #44', $c1->investigation_notes);
+
+        $this->assertEquals('assigned', $c2->status);
+        $this->assertEquals($officerUser->id, $c2->assigned_to);
+        $this->assertEquals('urgent', $c2->priority);
+
+        // c3 was resolved, so it remained resolved and untouched!
+        $this->assertEquals('resolved', $c3->status);
+    }
 }
