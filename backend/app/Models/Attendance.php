@@ -190,6 +190,14 @@ class Attendance extends Model
 
         // After the scheduled shift window ends, persist pending → absent when there was no check-in.
         static::retrieved(function (Attendance $attendance): void {
+            if (! $attendance->exists || ! $attendance->getKey()) {
+                return;
+            }
+
+            if (! array_key_exists('attendance_status', $attendance->getAttributes())) {
+                return;
+            }
+
             if ($attendance->status_locked || $attendance->check_in) {
                 return;
             }

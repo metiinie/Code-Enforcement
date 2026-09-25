@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Infolists\Components\Tabs;
-use Filament\Infolists\Components\Tabs\Tab;
-use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
 
 class EmployeeInfolist
 {
@@ -14,96 +14,96 @@ class EmployeeInfolist
     {
         return $schema
             ->schema([
-                \Filament\Infolists\Components\Tabs::make(__('Employee Details'))
+                Tabs::make(__('Employee Details'))
                     ->columnSpanFull()
                     ->tabs([
-                        \Filament\Infolists\Components\Tabs\Tab::make(__('Personal Information'))
+                        Tab::make(__('Personal Information'))
                             ->schema([
-                                \Filament\Infolists\Components\Section::make(__('Name Details'))
+                                Section::make(__('Name Details'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('first_name_am')->label(__('First Name (Amharic)')),
-                                        \Filament\Infolists\Components\TextEntry::make('last_name_am')->label(__('Last Name (Amharic)')),
-                                        \Filament\Infolists\Components\TextEntry::make('first_name_en')->label(__('First Name (English)')),
-                                        \Filament\Infolists\Components\TextEntry::make('last_name_en')->label(__('Last Name (English)')),
+                                        TextEntry::make('first_name_am')->label(__('First Name (Amharic)')),
+                                        TextEntry::make('last_name_am')->label(__('Last Name (Amharic)')),
+                                        TextEntry::make('first_name_en')->label(__('First Name (English)')),
+                                        TextEntry::make('last_name_en')->label(__('Last Name (English)')),
                                     ])->columns(2),
 
-                                \Filament\Infolists\Components\Section::make(__('Basic & Contact'))
+                                Section::make(__('Basic & Contact'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('gender'),
-                                        \Filament\Infolists\Components\TextEntry::make('age'),
-                                        \Filament\Infolists\Components\TextEntry::make('birth_date')->date(),
-                                        \Filament\Infolists\Components\TextEntry::make('birthplace'),
-                                        \Filament\Infolists\Components\TextEntry::make('email'),
-                                        \Filament\Infolists\Components\TextEntry::make('phone'),
-                                        \Filament\Infolists\Components\TextEntry::make('emergency_contact'),
+                                        TextEntry::make('gender'),
+                                        TextEntry::make('age'),
+                                        TextEntry::make('birth_date')->date(),
+                                        TextEntry::make('birthplace'),
+                                        TextEntry::make('email'),
+                                        TextEntry::make('phone'),
+                                        TextEntry::make('emergency_contact'),
                                     ])->columns(2),
 
-                                \Filament\Infolists\Components\Section::make(__('Identification'))
+                                Section::make(__('Identification'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('national_id')->label(__('National ID')),
-                                        \Filament\Infolists\Components\TextEntry::make('ethio_coder')->label(__('Ethio Coder ID')),
+                                        TextEntry::make('national_id')->label(__('National ID')),
+                                        TextEntry::make('ethio_coder')->label(__('Ethio Coder ID')),
                                     ])->columns(2),
                             ]),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make(__('Location'))
+                        Tab::make(__('Location'))
                             ->schema([
-                                \Filament\Infolists\Components\TextEntry::make('subCity.name_am')->label(__('Sub City')),
-                                \Filament\Infolists\Components\TextEntry::make('woreda.name_am')->label(__('Woreda')),
-                                \Filament\Infolists\Components\TextEntry::make('kebele'),
-                                \Filament\Infolists\Components\TextEntry::make('house_number'),
+                                TextEntry::make('subCity.name_am')->label(__('Sub City')),
+                                TextEntry::make('woreda.name_am')->label(__('Woreda')),
+                                TextEntry::make('kebele'),
+                                TextEntry::make('house_number'),
                             ])->columns(2),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make(__('Employment'))
+                        Tab::make(__('Employment'))
                             ->schema([
-                                \Filament\Infolists\Components\TextEntry::make('employee_id')->label(__('Employee ID')),
-                                \Filament\Infolists\Components\TextEntry::make('position'),
-                                \Filament\Infolists\Components\TextEntry::make('rank')->badge(),
-                                \Filament\Infolists\Components\TextEntry::make('employee_type'),
-                                \Filament\Infolists\Components\TextEntry::make('salary')->money('ETB'),
-                                \Filament\Infolists\Components\TextEntry::make('hire_date')->date(),
-                                \Filament\Infolists\Components\TextEntry::make('status')
+                                TextEntry::make('employee_id')->label(__('Employee ID')),
+                                TextEntry::make('position'),
+                                TextEntry::make('rank')->badge(),
+                                TextEntry::make('employee_type'),
+                                TextEntry::make('salary')->money('ETB'),
+                                TextEntry::make('hire_date')->date(),
+                                TextEntry::make('status')
                                     ->badge()
-                                    ->color(fn($state) => match ($state) {
+                                    ->color(fn ($state) => match ($state) {
                                         'active' => 'success',
                                         'suspended' => 'danger',
                                         default => 'gray',
                                     }),
-                                \Filament\Infolists\Components\TextEntry::make('suspension_reason')
-                                    ->visible(fn($record) => $record->status === 'suspended'),
-                                \Filament\Infolists\Components\TextEntry::make('suspension_date')
+                                TextEntry::make('suspension_reason')
+                                    ->visible(fn ($record) => $record->status === 'suspended'),
+                                TextEntry::make('suspension_date')
                                     ->date()
-                                    ->visible(fn($record) => $record->status === 'suspended'),
+                                    ->visible(fn ($record) => $record->status === 'suspended'),
                             ])->columns(2),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make(__('Education & Training'))
+                        Tab::make(__('Education & Training'))
                             ->schema([
-                                \Filament\Infolists\Components\Section::make(__('Education'))
+                                Section::make(__('Education'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('education_level'),
-                                        \Filament\Infolists\Components\TextEntry::make('field_of_study'),
-                                        \Filament\Infolists\Components\TextEntry::make('institution'),
+                                        TextEntry::make('education_level'),
+                                        TextEntry::make('field_of_study'),
+                                        TextEntry::make('institution'),
                                     ])->columns(2),
-                                \Filament\Infolists\Components\Section::make(__('Training'))
+                                Section::make(__('Training'))
                                     ->schema([
-                                        \Filament\Infolists\Components\TextEntry::make('training_round'),
-                                        \Filament\Infolists\Components\TextEntry::make('last_training_date')->date(),
-                                        \Filament\Infolists\Components\TextEntry::make('training_notes')->columnSpanFull(),
+                                        TextEntry::make('training_round'),
+                                        TextEntry::make('last_training_date')->date(),
+                                        TextEntry::make('training_notes')->columnSpanFull(),
                                     ])->columns(2),
                             ]),
 
-                        \Filament\Infolists\Components\Tabs\Tab::make(__('Uniform Sizes'))
+                        Tab::make(__('Uniform Sizes'))
                             ->schema([
-                                \Filament\Infolists\Components\TextEntry::make('shirt_size'),
-                                \Filament\Infolists\Components\TextEntry::make('pant_size'),
-                                \Filament\Infolists\Components\TextEntry::make('shoe_size_casual'),
-                                \Filament\Infolists\Components\TextEntry::make('shoe_size_leather'),
-                                \Filament\Infolists\Components\TextEntry::make('hat_size'),
-                                \Filament\Infolists\Components\TextEntry::make('cloth_size'),
-                                \Filament\Infolists\Components\TextEntry::make('rain_cloth_size'),
-                                \Filament\Infolists\Components\TextEntry::make('jacket_size'),
-                                \Filament\Infolists\Components\TextEntry::make('t_shirt_size'),
+                                TextEntry::make('shirt_size'),
+                                TextEntry::make('pant_size'),
+                                TextEntry::make('shoe_size_casual'),
+                                TextEntry::make('shoe_size_leather'),
+                                TextEntry::make('hat_size'),
+                                TextEntry::make('cloth_size'),
+                                TextEntry::make('rain_cloth_size'),
+                                TextEntry::make('jacket_size'),
+                                TextEntry::make('t_shirt_size'),
                             ])->columns(3),
-                    ])
+                    ]),
             ]);
     }
 }

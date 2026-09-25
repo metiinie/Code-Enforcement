@@ -271,10 +271,17 @@ class ShiftAssignmentResource extends Resource
                 ShiftAssignment::query()
                     ->from('employees')
                     ->leftJoin('shift_assignments', function ($join) use ($today) {
-                        $join->on('shift_assignments.employee_id', '=', 'employees.id')
-                            ->where('shift_assignments.status', '=', 'scheduled')
-                            ->whereDate('shift_assignments.assigned_date', '<=', $today)
-                            ->whereDate('shift_assignments.end_date', '>=', $today);
+                        $join->on('shift_assignments.id', '=', DB::raw("(
+                            SELECT sa.id
+                            FROM shift_assignments sa
+                            WHERE sa.employee_id = employees.id
+                              AND sa.status = 'scheduled'
+                              AND DATE(sa.end_date) >= '{$today}'
+                            ORDER BY 
+                              CASE WHEN DATE(sa.assigned_date) <= '{$today}' AND DATE(sa.end_date) >= '{$today}' THEN 0 ELSE 1 END ASC,
+                              sa.id DESC
+                            LIMIT 1
+                        )"));
                     })
                     ->select([
                         DB::raw('CASE WHEN shift_assignments.id IS NULL THEN -employees.id ELSE shift_assignments.id END as id'),
@@ -552,6 +559,7 @@ class ShiftAssignmentResource extends Resource
                         }),
                     Forms\Components\Hidden::make('end_date')->required(),
                     Forms\Components\Select::make('status')
+                        ->label(__('Status'))
                         ->options([
                             'scheduled' => __('Scheduled'),
                             'completed' => __('Completed'),
@@ -559,6 +567,7 @@ class ShiftAssignmentResource extends Resource
                             'no_show' => __('No Show'),
                         ])
                         ->default('scheduled')
+                        ->hiddenOn('create')
                         ->required(),
                 ])
                 ->columns(2),

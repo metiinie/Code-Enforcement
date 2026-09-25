@@ -604,7 +604,7 @@ class AttendanceResource extends Resource
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
 
-        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin']) || $user->can('view_attendance') || $user->can('manage_attendance'));
+        return (bool) $user && ($user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer']) || $user->can('view_attendance') || $user->can('manage_attendance'));
     }
 
     public static function canCreate(): bool

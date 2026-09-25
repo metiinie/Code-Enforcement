@@ -26,22 +26,31 @@ class SupervisorAttendanceTopOfficersWidget extends Widget
     }
 
     /**
+     * @var array<int, int>|null
+     */
+    protected ?array $cachedOfficerIds = null;
+
+    /**
      * @return array<int, int>
      */
     protected function officerIdsInSupervisorScope(): array
     {
+        if ($this->cachedOfficerIds !== null) {
+            return $this->cachedOfficerIds;
+        }
+
         /** @var User|null $user */
         $user = Auth::user();
         if (! $user) {
-            return [];
+            return $this->cachedOfficerIds = [];
         }
 
         $supervisor = Employee::query()->where('user_id', $user->id)->first();
         if (! $supervisor) {
-            return [];
+            return $this->cachedOfficerIds = [];
         }
 
-        return Employee::query()
+        return $this->cachedOfficerIds = Employee::query()
             ->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'enforcement_officer', 'officer'])))
             ->where('id', '!=', $supervisor->id)
             ->when($supervisor->woreda_id, fn ($q) => $q->where('woreda_id', $supervisor->woreda_id))
@@ -62,7 +71,7 @@ class SupervisorAttendanceTopOfficersWidget extends Widget
             return [];
         }
 
-        $rows = Attendance::query()
+        $rows = DB::table('attendances')
             ->select('employee_id', DB::raw('COUNT(*) as c'))
             ->whereIn('employee_id', $ids)
             ->whereIn('attendance_status', $statuses)

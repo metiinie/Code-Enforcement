@@ -24,27 +24,23 @@ class CreateShiftAssignment extends CreateRecord
         $end = $start->copy()->addDays(29);
         $employeeId = request()->integer('employee_id');
 
-        if ($employeeId) {
-            $this->form->fill([
-                'employee_id' => $employeeId,
-                'assigned_date' => $start->toDateString(),
-                'end_date' => $end->toDateString(),
-                'status' => 'scheduled',
-            ]);
-
-            return;
-        }
-
-        // EC date picker opens on today’s Ethiopian day/month/year (wire value = today in Addis Ababa).
-        $this->form->fill([
+        $data = [
             'assigned_date' => $start->toDateString(),
             'end_date' => $end->toDateString(),
-        ]);
+            'status' => 'scheduled',
+        ];
+
+        if ($employeeId) {
+            $data['employee_id'] = $employeeId;
+        }
+
+        $this->form->fill($data);
     }
 
     protected function handleRecordCreation(array $data): Model
     {
         $data['assigned_by'] = Auth::id();
+        $data['status'] = 'scheduled';
 
         $employee = Employee::query()->find($data['employee_id'] ?? null);
         $assignedDate = $data['assigned_date'] ?? now('Africa/Addis_Ababa');

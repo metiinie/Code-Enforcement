@@ -245,6 +245,25 @@ class ShiftManagementFeatureTest extends TestCase
         $this->assertEquals($officerTo->id, $assignment->fresh()->employee_id);
     }
 
+    public function test_shift_swap_created_directly_as_approved_reassigns_shift(): void
+    {
+        $officerFrom = $this->createEmployee('FromDirect');
+        $officerTo = $this->createEmployee('ToDirect');
+        $shift = $this->createShift('Night Direct Shift');
+        $assignment = $this->createShiftAssignment($officerFrom, $shift);
+
+        $swap = ShiftSwap::create([
+            'employee_from' => $officerFrom->id,
+            'employee_to' => $officerTo->id,
+            'shift_assignment_id' => $assignment->id,
+            'status' => 'approved',
+            'approved_by' => $this->superAdmin->id,
+            'reason' => 'Direct approved shift swap.',
+        ]);
+
+        $this->assertEquals($officerTo->id, $assignment->fresh()->employee_id);
+    }
+
     public function test_leave_request_approval_and_employee_status_synchronization(): void
     {
         $employee = $this->createEmployee('Leave');
@@ -319,6 +338,17 @@ class ShiftManagementFeatureTest extends TestCase
 
         $response = $this->actingAs($supervisor)->get('/admin/shift-assignments');
         $response->assertSuccessful();
+
+        $response = $this->actingAs($supervisor)->get('/admin/attendances');
+        $response->assertSuccessful();
+    }
+
+    public function test_officer_can_access_attendances_page_and_render_widgets(): void
+    {
+        $officer = User::role('field_officer')->first() ?? User::factory()->create()->assignRole('field_officer');
+
+        $response = $this->actingAs($officer)->get('/admin/attendances');
+        $response->assertSuccessful();
     }
 
     public function test_check_in_and_check_out_attendance_flow_for_officer_and_supervisor(): void
@@ -351,6 +381,124 @@ class ShiftManagementFeatureTest extends TestCase
         $attendance->save();
 
         $this->assertNotNull($attendance->fresh()->check_out);
+    }
+
+    public function test_create_shift_assignment_options_include_unassigned_hr_employee_without_user_account(): void
+    {
+        $supervisor = User::role('supervisor')->first() ?? User::factory()->create()->assignRole('supervisor');
+        $geo = \App\Filament\Resources\ShiftAssignmentResource::resolveSupervisorGeography($supervisor);
+
+        $subCityId = $geo['sub_city_id'] ?? \App\Helpers\JurisdictionHelper::getSubCityId($supervisor);
+        $woredaId = $geo['woreda_id'] ?? \App\Helpers\JurisdictionHelper::getWoredaId($supervisor);
+
+        // Create an employee in HR module with user_id = null (unassigned)
+        $unassignedOfficer = Employee::create([
+            'user_id' => null,
+            'employee_id' => 'EMP-HR-'.strtoupper(uniqid()),
+            'first_name_am' => 'አዲስ',
+            'last_name_am' => 'ሰራተኛ',
+            'first_name_en' => 'Addis',
+            'last_name_en' => 'Officer',
+            'gender' => 'male',
+            'age' => 28,
+            'email' => 'addis_'.uniqid().'@example.com',
+            'phone' => '0911'.rand(100000, 999999),
+            'sub_city_id' => $subCityId,
+            'woreda_id' => $woredaId,
+            'position' => 'Officer',
+            'employee_type' => 'para_military_officer',
+            'salary' => 12000,
+            'hire_date' => '2024-01-01',
+            'birth_date' => '1996-01-01',
+            'birthplace' => 'አዲስ አበባ',
+            'education_level' => 'degree',
+            'national_id' => 'NID-'.strtoupper(uniqid()),
+            'status' => 'active',
+        ]);
+
+        \Livewire\Livewire::actingAs($supervisor);
+        $test = \Livewire\Livewire::test(\App\Filament\Resources\ShiftAssignmentResource\Pages\CreateShiftAssignment::class);
+        $test->assertSuccessful();
+
+        $schema = $test->instance()->getSchema('form');
+        $select = $schema->getComponent('employee_id');
+        $options = $select->getOptions();
+
+        $this->assertArrayHasKey($unassignedOfficer->id, $options);
+    }
+
+    public function test_create_shift_assignment_shows_as_assigned_in_supervisor_roster(): void
+    {
+        $supervisor = User::role('supervisor')->first() ?? User::factory()->create()->assignRole('supervisor');
+        $geo = \App\Filament\Resources\ShiftAssignmentResource::resolveSupervisorGeography($supervisor);
+
+        $subCityId = $geo['sub_city_id'] ?? \App\Helpers\JurisdictionHelper::getSubCityId($supervisor);
+        $woredaId = $geo['woreda_id'] ?? \App\Helpers\JurisdictionHelper::getWoredaId($supervisor);
+
+        $employee = Employee::create([
+            'user_id' => null,
+            'employee_id' => 'EMP-TEST-'.strtoupper(uniqid()),
+            'first_name_am' => 'ፈታሽ',
+            'last_name_am' => 'መኮንን',
+            'first_name_en' => 'Tester',
+            'last_name_en' => 'Officer',
+            'gender' => 'male',
+            'age' => 29,
+            'email' => 'tester_'.uniqid().'@example.com',
+            'phone' => '0911'.rand(100000, 999999),
+            'sub_city_id' => $subCityId,
+            'woreda_id' => $woredaId,
+            'position' => 'Officer',
+            'employee_type' => 'para_military_officer',
+            'salary' => 12000,
+            'hire_date' => '2024-01-01',
+            'birth_date' => '1995-01-01',
+            'birthplace' => 'አዲስ አበባ',
+            'education_level' => 'degree',
+            'national_id' => 'NID-'.strtoupper(uniqid()),
+            'status' => 'active',
+        ]);
+
+        $shift = $this->createShift('Night Patrol');
+
+        // Mount create page with NO employee_id (clicked Create Shift Assignment from navigation)
+        \Livewire\Livewire::actingAs($supervisor);
+        $test = \Livewire\Livewire::test(\App\Filament\Resources\ShiftAssignmentResource\Pages\CreateShiftAssignment::class);
+        $test->assertSuccessful();
+
+        // Verify status is pre-filled as 'scheduled'
+        $this->assertEquals('scheduled', $test->get('data.status'));
+
+        // Assign starting tomorrow
+        $tomorrow = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa')->addDay()->toDateString();
+        $test->fillForm([
+            'employee_id' => $employee->id,
+            'shift_id' => $shift->id,
+            'block' => 'Block 2',
+            'description' => 'Test assignment patrol',
+            'specific_place' => 'Zone A',
+            'assigned_date' => $tomorrow,
+        ]);
+
+        $test->call('create');
+        $test->assertHasNoFormErrors();
+
+        // Query the supervisor roster
+        \Illuminate\Support\Facades\Auth::login($supervisor);
+        $rosterRecord = \App\Filament\Resources\ShiftAssignmentResource::getEloquentQuery()
+            ->where('employees.id', $employee->id)
+            ->first();
+
+        $this->assertNotNull($rosterRecord);
+        $this->assertEquals('assigned', $rosterRecord->status);
+        $this->assertEquals($shift->id, $rosterRecord->shift_id);
+    }
+
+    public function test_admin_can_view_employee_record_and_infolist(): void
+    {
+        $employee = $this->createEmployee('ViewTest');
+        $response = $this->actingAs($this->superAdmin)->get("/admin/employees/{$employee->id}");
+        $response->assertSuccessful();
     }
 }
 

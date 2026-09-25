@@ -108,6 +108,14 @@ class ShiftSwapResource extends Resource
             } else {
                 $employeeQuery->whereRaw('1 = 0');
             }
+
+            $guard = (string) config('auth.defaults.guard', 'web');
+            ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
+
+            $geo = ShiftAssignmentResource::resolveSupervisorGeography($user);
+            if ($geo && $geo['exclude_employee_id']) {
+                $employeeQuery->where('employees.id', '!=', $geo['exclude_employee_id']);
+            }
         }
 
         $employeeOptions = $employeeQuery->get()
@@ -135,6 +143,22 @@ class ShiftSwapResource extends Resource
                                 }
                             },
                         ])
+                        ->helperText(function (Get $get): ?string {
+                            $empTo = $get('employee_to');
+                            if (! $empTo) {
+                                return null;
+                            }
+                            $today = EthiopianDate::todayGregorianInAddisAbaba();
+                            $hasActive = ShiftAssignment::query()
+                                ->where('employee_id', $empTo)
+                                ->where('status', 'scheduled')
+                                ->whereDate('end_date', '>=', $today)
+                                ->exists();
+
+                            return $hasActive
+                                ? __('Receiving officer has an active shift: both officers will mutually exchange their shift assignments.')
+                                : __('Receiving officer is unassigned: shift will be transferred directly.');
+                        })
                         ->live(),
                     Forms\Components\Select::make('shift_assignment_id')
                         ->label(__('Shift Assignment'))
@@ -148,7 +172,7 @@ class ShiftSwapResource extends Resource
                             return ShiftAssignment::query()
                                 ->where('employee_id', $empFrom)
                                 ->where('status', 'scheduled')
-                                ->whereDate('assigned_date', '>=', $today)
+                                ->whereDate('end_date', '>=', $today)
                                 ->with('shift')
                                 ->orderBy('assigned_date', 'asc')
                                 ->get()
@@ -156,26 +180,6 @@ class ShiftSwapResource extends Resource
                                 ->all();
                         })
                         ->required()
-                        ->rules([
-                            fn (Get $get): \Closure => function (string $attr, $value, \Closure $fail) use ($get): void {
-                                $empTo = $get('employee_to');
-                                if (! $value || ! $empTo) {
-                                    return;
-                                }
-                                $assignment = ShiftAssignment::query()->find($value);
-                                if (! $assignment) {
-                                    return;
-                                }
-                                $conflict = ShiftAssignment::query()
-                                    ->where('employee_id', $empTo)
-                                    ->whereDate('assigned_date', $assignment->assigned_date)
-                                    ->where('id', '!=', $value)
-                                    ->exists();
-                                if ($conflict) {
-                                    $fail(__('The receiving employee already has a shift on this date.'));
-                                }
-                            },
-                        ])
                         ->live(),
                     Forms\Components\Select::make('status')
                         ->label(__('Status'))
