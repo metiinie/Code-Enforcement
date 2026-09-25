@@ -43,7 +43,7 @@ class Dashboard extends BaseDashboard
             return __('Supervisor Dashboard');
         }
 
-        if (PanelAccess::hasRole('officer')) {
+        if (PanelAccess::hasAnyRole(['officer', 'field_officer', 'enforcement_officer'])) {
             return __('Officer Dashboard');
         }
 

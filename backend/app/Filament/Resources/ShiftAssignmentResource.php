@@ -10,6 +10,7 @@ use App\Models\ShiftAssignment;
 use App\Models\SubCity;
 use App\Models\User;
 use App\Support\EthiopianDate;
+use App\Support\EthiopianTime;
 use App\Filament\Resources\ShiftReportResource;
 use Filament\Actions\Action;
 use Filament\Forms;
@@ -72,6 +73,28 @@ class ShiftAssignmentResource extends Resource
         $blockLower = mb_strtolower($block);
         foreach (static::$blockedBlocks as $blocked) {
             if ($blockLower === mb_strtolower(trim((string) $blocked))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function canUserManageAttendanceFor(ShiftAssignment $record): bool
+    {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(['admin', 'super_admin', 'supervisor']) || $user->can('manage_attendance')) {
+            return true;
+        }
+
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
+            $employee = Employee::where('user_id', $user->id)->first();
+            if ($employee && (int) $record->employee_id === (int) $employee->id) {
                 return true;
             }
         }
@@ -196,7 +219,7 @@ class ShiftAssignmentResource extends Resource
      * Roster: active staff in supervisor geography who are not admin/supervisor app users.
      * Includes officers without login (user_id null) and field staff who are not elevated roles.
      */
-    protected static function applySupervisorRosterStaffFilter(Builder $query, string $guard): Builder
+    public static function applySupervisorRosterStaffFilter(Builder $query, string $guard): Builder
     {
         return $query->where(function (Builder $q) use ($guard) {
             $q->whereNull('employees.user_id')
@@ -340,7 +363,7 @@ class ShiftAssignmentResource extends Resource
                 ->schema([
                     Forms\Components\Select::make('employee_id')
                         ->label(__('Employee'))
-                        ->options(function () {
+                        ->options(function (?ShiftAssignment $record, Get $get) {
                             /** @var \App\Models\User|null $user */
                             $user = Auth::user();
                             $query = Employee::query()
@@ -348,17 +371,24 @@ class ShiftAssignmentResource extends Resource
                                 ->orderBy('first_name_am');
 
                             // Always hide officers who already have an active 30-day assignment (scheduled).
-                            $query->whereDoesntHave('shiftAssignments', function ($q) {
-                                $today = EthiopianDate::todayGregorianInAddisAbaba();
+                            $assignedDate = $get('assigned_date');
+                            $checkDate = $assignedDate
+                                ? Carbon::parse($assignedDate)->toDateString()
+                                : EthiopianDate::todayGregorianInAddisAbaba();
+
+                            $query->whereDoesntHave('shiftAssignments', function ($q) use ($record, $checkDate) {
                                 $q->where('status', 'scheduled')
-                                    ->whereDate('assigned_date', '<=', $today)
-                                    ->whereDate('end_date', '>=', $today);
+                                    ->when($record, fn ($sq) => $sq->where('id', '!=', $record->id))
+                                    ->whereDate('assigned_date', '<=', $checkDate)
+                                    ->whereDate('end_date', '>=', $checkDate);
                             });
 
-                            // If user is a supervisor, filter employees by their sub_city/woreda (officers only).
+                            // If user is a supervisor, filter employees by their sub_city/woreda (field staff only).
                             if ($user && $user->hasRole('supervisor')) {
-                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                                $woredaId = \App\Helpers\JurisdictionHelper::getWoredaId($user);
+                                $geo = static::resolveSupervisorGeography($user);
+                                $subCityId = $geo['sub_city_id'] ?? \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                $woredaId = $geo['woreda_id'] ?? \App\Helpers\JurisdictionHelper::getWoredaId($user);
+                                $excludeEmployeeId = $geo['exclude_employee_id'] ?? null;
 
                                 if ($woredaId) {
                                     $query->where('woreda_id', $woredaId);
@@ -366,9 +396,19 @@ class ShiftAssignmentResource extends Resource
                                     $query->where('sub_city_id', $subCityId);
                                 }
 
-                                $query
-                                    ->where('user_id', '!=', $user->id)
-                                    ->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
+                                if ($excludeEmployeeId) {
+                                    $query->where('employees.id', '!=', $excludeEmployeeId);
+                                }
+
+                                $query->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                                $guard = (string) config('auth.defaults.guard', 'web');
+                                static::applySupervisorRosterStaffFilter($query, $guard);
+                            } elseif ($user && $user->hasRole('admin') && ! $user->hasRole('super_admin')) {
+                                $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+                                if ($subCityId) {
+                                    $query->where('sub_city_id', $subCityId);
+                                }
                             }
 
                             return $query->get()
@@ -927,71 +967,16 @@ class ShiftAssignmentResource extends Resource
                             ->success()
                             ->send();
                     }),
-                Action::make('check_in')
-                    ->visible(function (ShiftAssignment $record): bool {
-                        return false;
-                        /** @var \App\Models\User|null $user */
-                        $user = Auth::user();
-
-                        if (! $user || ! $user->can('manage_attendance')) {
-                            return false;
-                        }
-
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        // If the block is blocked, we still show the action (disabled).
-                        if (static::isBlockBlocked($record)) {
-                            return true;
-                        }
-
-                        // Button is only available during the shift window and while the shift is scheduled.
-                        if (! $record->isWithinShift() || $record->status !== 'scheduled') {
-                            return false;
-                        }
-
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        // Button is only available during the shift window and while the shift is scheduled.
-                        if (! $record->isWithinShift(Carbon::now('Africa/Addis_Ababa')) || $record->status !== 'scheduled') {
-                            return false;
-                        }
-
-                        // Hide once fully checked out.
-                        $attendance = Attendance::findForShiftAssignmentToday($record);
-                        return ! ($attendance && $attendance->check_out);
-                    })
-                    ->disabled(function (ShiftAssignment $record): bool {
-                        return static::isBlockBlocked($record);
-                    })
-                    ->action(function (ShiftAssignment $record): void {
-                        // This action was previously a combined check-in/check-out button.
-                        // It is intentionally left as a no-op after splitting into separate actions below.
-                        Notification::make()
-                            ->title('Please use the check-in / check-out buttons.')
-                            ->warning()
-                            ->send();
-                    }),
-
                 Action::make('check_in_normal')
                     ->label(__('Check in'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(function (ShiftAssignment $record): bool {
-                        /** @var \App\Models\User|null $user */
-                        $user = Auth::user();
-                        if (! $user || ! $user->can('manage_attendance')) {
+                        if (! static::canUserManageAttendanceFor($record)) {
                             return false;
                         }
 
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        if (! $record->isWithinShift(Carbon::now('Africa/Addis_Ababa')) || $record->status !== 'scheduled') {
+                        if ($record->status === 'unassigned' || (int) $record->id <= 0 || ! in_array($record->status, ['scheduled', 'assigned'])) {
                             return false;
                         }
 
@@ -1000,13 +985,14 @@ class ShiftAssignmentResource extends Resource
                             return false;
                         }
 
-                        $now = Carbon::now('Africa/Addis_Ababa');
-                        $window = $record->shiftWindowForInstant($now);
-                        if (! $window) {
+                        if (! $record->shift) {
                             return false;
                         }
 
-                        $graceEnd = $window['start']->copy()->addMinutes(Attendance::GRACE_MINUTES);
+                        $now = Carbon::now('Africa/Addis_Ababa');
+                        [$shiftStart, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($record->shift, $now);
+                        $graceEnd = $shiftStart->copy()->addMinutes(Attendance::GRACE_MINUTES);
+
                         return ! $now->greaterThan($graceEnd);
                     })
                     ->disabled(function (ShiftAssignment $record): bool {
@@ -1027,31 +1013,26 @@ class ShiftAssignmentResource extends Resource
                         $attendance->check_in_location = null;
                         $attendance->save();
 
-                        Notification::make()->title(__('Check-in recorded'))->success()->send();
+                        Notification::make()->title(__('Check-in recorded successfully'))->success()->send();
                     }),
 
                 Action::make('check_in_late')
                     ->label(__('Check in'))
                     ->icon('heroicon-o-check-circle')
-                    ->color('success')
+                    ->color('warning')
                     ->form([
                         Forms\Components\Textarea::make('lateReason')
                             ->label(__('Reason for late check-in'))
                             ->rows(3)
+                            ->required()
                             ->maxLength(2000),
                     ])
                     ->visible(function (ShiftAssignment $record): bool {
-                        /** @var \App\Models\User|null $user */
-                        $user = Auth::user();
-                        if (! $user || ! $user->can('manage_attendance')) {
+                        if (! static::canUserManageAttendanceFor($record)) {
                             return false;
                         }
 
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        if (! $record->isWithinShift(Carbon::now('Africa/Addis_Ababa')) || $record->status !== 'scheduled') {
+                        if ($record->status === 'unassigned' || (int) $record->id <= 0 || ! in_array($record->status, ['scheduled', 'assigned'])) {
                             return false;
                         }
 
@@ -1060,13 +1041,14 @@ class ShiftAssignmentResource extends Resource
                             return false;
                         }
 
-                        $now = Carbon::now('Africa/Addis_Ababa');
-                        $window = $record->shiftWindowForInstant($now);
-                        if (! $window) {
+                        if (! $record->shift) {
                             return false;
                         }
 
-                        $graceEnd = $window['start']->copy()->addMinutes(Attendance::GRACE_MINUTES);
+                        $now = Carbon::now('Africa/Addis_Ababa');
+                        [$shiftStart, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($record->shift, $now);
+                        $graceEnd = $shiftStart->copy()->addMinutes(Attendance::GRACE_MINUTES);
+
                         return $now->greaterThan($graceEnd);
                     })
                     ->disabled(function (ShiftAssignment $record): bool {
@@ -1108,18 +1090,11 @@ class ShiftAssignmentResource extends Resource
                     ->icon('heroicon-o-arrow-right-on-rectangle')
                     ->color('primary')
                     ->visible(function (ShiftAssignment $record): bool {
-                        /** @var \App\Models\User|null $user */
-                        $user = Auth::user();
-                        if (! $user || ! $user->can('manage_attendance')) {
+                        if (! static::canUserManageAttendanceFor($record)) {
                             return false;
                         }
 
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        $now = Carbon::now('Africa/Addis_Ababa');
-                        if (! $record->isWithinShift($now) || $record->status !== 'scheduled') {
+                        if ($record->status === 'unassigned' || (int) $record->id <= 0 || ! in_array($record->status, ['scheduled', 'assigned'])) {
                             return false;
                         }
 
@@ -1128,12 +1103,12 @@ class ShiftAssignmentResource extends Resource
                             return false;
                         }
 
-                        $window = $record->shiftWindowForInstant($now);
-                        if (! $window) {
+                        if (! $record->shift) {
                             return false;
                         }
 
-                        $shiftEnd = $window['end'];
+                        $now = Carbon::now('Africa/Addis_Ababa');
+                        [$shiftStart, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($record->shift, $now);
                         $workedHours = $now->diffInHours(Carbon::parse($attendance->check_in));
                         $isEarly = $now->lessThan($shiftEnd->copy()->subHours(Attendance::HALF_DAY_THRESHOLD_HOURS))
                             || $workedHours < Attendance::HALF_DAY_THRESHOLD_HOURS;
@@ -1184,18 +1159,11 @@ class ShiftAssignmentResource extends Resource
                             ->maxLength(2000),
                     ])
                     ->visible(function (ShiftAssignment $record): bool {
-                        /** @var \App\Models\User|null $user */
-                        $user = Auth::user();
-                        if (! $user || ! $user->can('manage_attendance')) {
+                        if (! static::canUserManageAttendanceFor($record)) {
                             return false;
                         }
 
-                        if ($record->status === 'unassigned' || $record->id <= 0) {
-                            return false;
-                        }
-
-                        $now = Carbon::now('Africa/Addis_Ababa');
-                        if (! $record->isWithinShift($now) || $record->status !== 'scheduled') {
+                        if ($record->status === 'unassigned' || (int) $record->id <= 0 || ! in_array($record->status, ['scheduled', 'assigned'])) {
                             return false;
                         }
 
@@ -1204,12 +1172,12 @@ class ShiftAssignmentResource extends Resource
                             return false;
                         }
 
-                        $window = $record->shiftWindowForInstant($now);
-                        if (! $window) {
+                        if (! $record->shift) {
                             return false;
                         }
 
-                        $shiftEnd = $window['end'];
+                        $now = Carbon::now('Africa/Addis_Ababa');
+                        [$shiftStart, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($record->shift, $now);
                         $workedHours = $now->diffInHours(Carbon::parse($attendance->check_in));
                         $isEarly = $now->lessThan($shiftEnd->copy()->subHours(Attendance::HALF_DAY_THRESHOLD_HOURS))
                             || $workedHours < Attendance::HALF_DAY_THRESHOLD_HOURS;
@@ -1233,12 +1201,14 @@ class ShiftAssignmentResource extends Resource
 
                         $now = Carbon::now('Africa/Addis_Ababa');
                         $window = $record->shiftWindowForInstant($now);
-                        if (! $window) {
-                            Notification::make()->title(__('Unable to determine shift window.'))->danger()->send();
-                            return;
+                        if ($window) {
+                            $shiftEnd = $window['end'];
+                        } elseif ($record->shift) {
+                            [, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($record->shift, $now);
+                        } else {
+                            $shiftEnd = $now;
                         }
 
-                        $shiftEnd = $window['end'];
                         $workedHours = $now->diffInHours(Carbon::parse($attendance->check_in));
                         $isEarly = $now->lessThan($shiftEnd->copy()->subHours(Attendance::HALF_DAY_THRESHOLD_HOURS))
                             || $workedHours < Attendance::HALF_DAY_THRESHOLD_HOURS;

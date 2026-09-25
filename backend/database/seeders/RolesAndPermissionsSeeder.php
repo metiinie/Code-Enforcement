@@ -121,6 +121,27 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage_call_tip_workflow',
             'review_supervisor_call_tips',
             'review_director_call_tips',
+            'view_shifts',
+            'manage_shifts',
+            'assign_shifts',
+            'view_attendance',
+            'manage_attendance',
+            'verify_attendance',
+            'override_attendance_lock',
+            'view_shift_reports',
+            'create_violation_records',
+            'view_violation_records',
+            'edit_violation_records',
+            'issue_penalty_receipts',
+            'issue_warning_letters',
+            'seize_assets',
+            'verify_violations',
+            'manage_violators',
+            'manage_confiscated_assets',
+            'track_payments',
+            'escalate_to_court',
+            'escalate_to_task_force',
+            'manage_penalty_action',
         ]);
 
         $callCenterAgent = Role::findOrCreate('call_center_agent', 'web');
@@ -211,6 +232,29 @@ class RolesAndPermissionsSeeder extends Seeder
             'escalate_to_court',
             'escalate_to_task_force',
             'manage_sub_city_call_tips',
+            'manage_woreda_call_tips',
+            'view_shifts',
+            'manage_attendance',
+            'view_attendance',
+            'submit_shift_report',
+        ]);
+
+        $officerRole = Role::findOrCreate('officer', 'web');
+        $officerRole->syncPermissions([
+            'view_campaigns',
+            'create_engagements',
+            'view_engagements',
+            'edit_engagements',
+            'view_complaints',
+            'manage_complaints',
+            'view_shifts',
+            'manage_attendance',
+            'view_attendance',
+            'submit_shift_report',
+            'create_violation_records',
+            'view_violation_records',
+            'issue_warning_letters',
+            'manage_violators',
             'manage_woreda_call_tips',
         ]);
 

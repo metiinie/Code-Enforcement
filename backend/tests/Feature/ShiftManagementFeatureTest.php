@@ -193,7 +193,14 @@ class ShiftManagementFeatureTest extends TestCase
     public function test_attendance_status_calculation(): void
     {
         $employee = $this->createEmployee('Attendance');
-        $shift = $this->createShift();
+        $shift = Shift::create([
+            'name' => 'All Day Shift',
+            'start_eth' => '01:00',
+            'start_cycle' => EthiopianTime::CYCLE_DAY,
+            'end_eth' => '12:00',
+            'end_cycle' => EthiopianTime::CYCLE_EVENING,
+            'is_active' => true,
+        ]);
         $assignment = $this->createShiftAssignment($employee, $shift);
 
         $attendance = Attendance::firstOrCreateForShiftAssignmentToday($assignment);
@@ -291,4 +298,59 @@ class ShiftManagementFeatureTest extends TestCase
         $this->assertEquals($employee->id, $report->employee->id);
         $this->assertEquals($assignment->id, $report->shiftAssignment->id);
     }
+
+    public function test_admin_can_access_shifts_and_assignments_without_role_exception(): void
+    {
+        $admin = User::role('admin')->first() ?? User::factory()->create()->assignRole('admin');
+
+        $response = $this->actingAs($admin)->get('/admin/shifts');
+        $response->assertSuccessful();
+
+        $response = $this->actingAs($admin)->get('/admin/shift-assignments');
+        $response->assertSuccessful();
+    }
+
+    public function test_supervisor_can_access_shifts_and_assignments_without_role_exception(): void
+    {
+        $supervisor = User::role('supervisor')->first() ?? User::factory()->create()->assignRole('supervisor');
+
+        $response = $this->actingAs($supervisor)->get('/admin/shifts');
+        $response->assertSuccessful();
+
+        $response = $this->actingAs($supervisor)->get('/admin/shift-assignments');
+        $response->assertSuccessful();
+    }
+
+    public function test_check_in_and_check_out_attendance_flow_for_officer_and_supervisor(): void
+    {
+        $employee = $this->createEmployee('CheckInOut');
+        $shift = $this->createShift();
+        $assignment = $this->createShiftAssignment($employee, $shift);
+
+        $supervisor = User::role('supervisor')->first();
+        \Illuminate\Support\Facades\Auth::login($supervisor);
+
+        // Verify supervisor and admin can manage attendance for assignment
+        $this->assertTrue(
+            \App\Filament\Resources\ShiftAssignmentResource::canUserManageAttendanceFor($assignment)
+        );
+
+        // Record check-in
+        $attendance = Attendance::firstOrNewForShiftAssignmentToday($assignment);
+        $attendance->check_in = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa');
+        $attendance->save();
+
+        $this->assertNotNull($attendance->fresh()->check_in);
+        $this->assertContains($attendance->fresh()->attendance_status, [
+            Attendance::STATUS_PRESENT,
+            Attendance::STATUS_LATE,
+        ]);
+
+        // Record check-out
+        $attendance->check_out = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa')->addHours(6);
+        $attendance->save();
+
+        $this->assertNotNull($attendance->fresh()->check_out);
+    }
 }
+

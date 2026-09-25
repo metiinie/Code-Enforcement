@@ -157,7 +157,8 @@ class ShiftResource extends Resource
                                 } elseif ($subCityId) {
                                     $employeeQuery->where('sub_city_id', $subCityId);
                                 }
-                                $employeeQuery->whereHas('user', fn ($u) => $u->role(['field_officer', 'enforcement_officer', 'officer']));
+                                $guard = (string) config('auth.defaults.guard', 'web');
+                                ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
                             });
                         }]);
                     }

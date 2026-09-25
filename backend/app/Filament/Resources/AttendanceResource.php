@@ -92,14 +92,16 @@ class AttendanceResource extends Resource
             }
 
             return $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
-                $employeeQuery->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
-                $employeeQuery->where('user_id', '!=', $user->id);
-
                 if ($woredaId) {
                     $employeeQuery->where('woreda_id', $woredaId);
                 } elseif ($subCityId) {
                     $employeeQuery->where('sub_city_id', $subCityId);
                 }
+
+                $employeeQuery->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                $guard = (string) config('auth.defaults.guard', 'web');
+                ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
             });
         }
 
@@ -144,8 +146,10 @@ class AttendanceResource extends Resource
                                         $query->where('sub_city_id', $subCityId);
                                     }
 
-                                    $query->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
-                                    $query->where('user_id', '!=', $user->id);
+                                    $query->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                                    $guard = (string) config('auth.defaults.guard', 'web');
+                                    ShiftAssignmentResource::applySupervisorRosterStaffFilter($query, $guard);
                                 } else {
                                     $query->whereRaw('1 = 0');
                                 }
@@ -345,14 +349,16 @@ class AttendanceResource extends Resource
                         $query->whereRaw('1 = 0');
                     } else {
                         $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
-                            $employeeQuery->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'officer', 'enforcement_officer'])));
-                            $employeeQuery->where('user_id', '!=', $user->id);
-
                             if ($woredaId) {
                                 $employeeQuery->where('woreda_id', $woredaId);
                             } elseif ($subCityId) {
                                 $employeeQuery->where('sub_city_id', $subCityId);
                             }
+
+                            $employeeQuery->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                            $guard = (string) config('auth.defaults.guard', 'web');
+                            ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
                         });
                     }
                 }
@@ -367,7 +373,7 @@ class AttendanceResource extends Resource
                     ->visible(function (Attendance $record): bool {
                         /** @var \App\Models\User|null $user */
                         $user = Auth::user();
-                        if (! $user?->hasAnyRole(['field_officer', 'enforcement_officer', 'officer'])) {
+                        if (! $user || ! ($user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'field_officer', 'enforcement_officer', 'officer']) || $user->can('manage_attendance'))) {
                             return false;
                         }
 
@@ -484,8 +490,8 @@ class AttendanceResource extends Resource
                             return false;
                         }
 
-                        // Only show while shift is active.
-                        return $assignment->isWithinShift();
+                        // Visible if checked in and not yet checked out
+                        return (bool) ($record->check_in && ! $record->check_out);
                     })
                     ->action(function (Attendance $record, array $data) {
                         $assignment = $record->shiftAssignment;
@@ -499,28 +505,17 @@ class AttendanceResource extends Resource
                             return;
                         }
 
-                        if (! $assignment->isWithinShift()) {
-                            Notification::make()
-                                ->title(__('Check-out is available only during the active shift window.'))
-                                ->danger()
-                                ->send();
-
-                            return;
-                        }
-
                         $now = now('Africa/Addis_Ababa');
                         $window = $assignment->shiftWindowForInstant($now);
-                        if (! $window) {
-                            Notification::make()
-                                ->title(__('Check-out is available only during the active shift window.'))
-                                ->danger()
-                                ->send();
-
-                            return;
+                        if ($window) {
+                            $shiftStart = $window['start'];
+                            $shiftEnd = $window['end'];
+                        } elseif ($shift) {
+                            [$shiftStart, $shiftEnd] = EthiopianTime::shiftWindowOnLocalDate($shift, $now);
+                        } else {
+                            $shiftStart = $record->check_in ? Carbon::parse($record->check_in) : $now;
+                            $shiftEnd = $now;
                         }
-
-                        $shiftStart = $window['start'];
-                        $shiftEnd = $window['end'];
 
                         // Late means late check-in (beyond grace period).
                         $graceEnd = $shiftStart->copy()->addMinutes(\App\Models\Attendance::GRACE_MINUTES);

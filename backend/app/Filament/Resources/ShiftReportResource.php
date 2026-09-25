@@ -74,14 +74,16 @@ class ShiftReportResource extends Resource
             }
 
             return $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
-                $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
-                $employeeQuery->where('user_id', '!=', $user->id);
-
                 if ($woredaId) {
                     $employeeQuery->where('woreda_id', $woredaId);
                 } elseif ($subCityId) {
                     $employeeQuery->where('sub_city_id', $subCityId);
                 }
+
+                $employeeQuery->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                $guard = (string) config('auth.defaults.guard', 'web');
+                ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
             });
         }
 
@@ -118,8 +120,10 @@ class ShiftReportResource extends Resource
                                         $query->where('sub_city_id', $subCityId);
                                     }
 
-                                    $query->whereHas('user', fn ($q) => $q->role('officer'));
-                                    $query->where('user_id', '!=', $user->id);
+                                    $query->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                                    $guard = (string) config('auth.defaults.guard', 'web');
+                                    ShiftAssignmentResource::applySupervisorRosterStaffFilter($query, $guard);
                                 } else {
                                     $query->whereRaw('1 = 0');
                                 }
@@ -230,14 +234,16 @@ class ShiftReportResource extends Resource
                         $query->whereRaw('1 = 0');
                     } else {
                         $query->whereHas('employee', function (Builder $employeeQuery) use ($user, $subCityId, $woredaId) {
-                            $employeeQuery->whereHas('user', fn ($q) => $q->role('officer'));
-                            $employeeQuery->where('user_id', '!=', $user->id);
-
                             if ($woredaId) {
                                 $employeeQuery->where('woreda_id', $woredaId);
                             } elseif ($subCityId) {
                                 $employeeQuery->where('sub_city_id', $subCityId);
                             }
+
+                            $employeeQuery->where(fn ($q) => $q->whereNull('employees.user_id')->orWhere('employees.user_id', '!=', $user->id));
+
+                            $guard = (string) config('auth.defaults.guard', 'web');
+                            ShiftAssignmentResource::applySupervisorRosterStaffFilter($employeeQuery, $guard);
                         });
                     }
                 }

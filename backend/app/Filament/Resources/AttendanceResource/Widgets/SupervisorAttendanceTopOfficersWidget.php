@@ -42,7 +42,7 @@ class SupervisorAttendanceTopOfficersWidget extends Widget
         }
 
         return Employee::query()
-            ->whereHas('user', fn ($q) => $q->role('officer'))
+            ->whereHas('user', fn ($q) => $q->whereHas('roles', fn ($r) => $r->whereIn('name', ['field_officer', 'enforcement_officer', 'officer'])))
             ->where('id', '!=', $supervisor->id)
             ->when($supervisor->woreda_id, fn ($q) => $q->where('woreda_id', $supervisor->woreda_id))
             ->when(! $supervisor->woreda_id && $supervisor->sub_city_id, fn ($q) => $q->where('sub_city_id', $supervisor->sub_city_id))
