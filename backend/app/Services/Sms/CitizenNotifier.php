@@ -57,6 +57,24 @@ class CitizenNotifier
         ]);
     }
 
+    public function complaintSurvey(Complaint $complaint, string $surveyUrl, ?string $phone = null, ?string $customMessage = null): ?SmsMessage
+    {
+        $targetPhone = $phone ?: $complaint->phone;
+        if (empty($targetPhone)) {
+            return null;
+        }
+
+        $message = $customMessage 
+            ?: "የቅሬታ ቁጥር: {$complaint->ticket_number} እልባት አግኝቷል። እባክዎ የአገልግሎት እርካታዎትን በዚህ ሊንክ ይገምግሙ፡ {$surveyUrl}። አዲስ አበባ ደንብ ማስከበር።";
+
+        return $this->sms->send($targetPhone, $message, [
+            'template_key'    => 'complaint_survey',
+            'notifiable_type' => Complaint::class,
+            'notifiable_id'   => $complaint->id,
+            'meta'            => ['survey_url' => $surveyUrl],
+        ]);
+    }
+
     public function tipStatusUpdated(Tip $tip, string $newStatus): ?SmsMessage
     {
         $phone = $tip->caller_phone ?? $tip->reporter_phone;

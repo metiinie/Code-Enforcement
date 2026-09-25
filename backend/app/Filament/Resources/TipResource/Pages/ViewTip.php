@@ -99,6 +99,42 @@ class ViewTip extends ViewRecord
                 })
                 ->visible(fn (): bool => TipResource::canRunAssignAction($this->getRecord())),
 
+            Actions\Action::make('update_investigation')
+                ->label('Update Investigation')
+                ->color('warning')
+                ->icon('heroicon-o-clipboard-document-check')
+                ->form([
+                    Forms\Components\Select::make('investigation_status')
+                        ->label('Update Investigation Status')
+                        ->options(fn () => TipResource::getInvestigationStatusOptions($this->getRecord(), auth()->user()))
+                        ->required(),
+                    Forms\Components\Textarea::make('sub_city_notes')
+                        ->label('Investigation Findings / Operational Notes')
+                        ->placeholder('Describe field findings, actions taken, violations discovered, or reasons for escalation/closure.')
+                        ->maxLength(4000),
+                    Forms\Components\FileUpload::make('attachments')
+                        ->label('Inspection Photos & Documents')
+                        ->multiple()
+                        ->disk('public')
+                        ->directory('case-updates')
+                        ->maxSize(10240)
+                        ->downloadable()
+                        ->openable()
+                        ->columnSpanFull(),
+                ])
+                ->action(function (array $data): void {
+                    /** @var Tip $record */
+                    $record = $this->getRecord();
+                    if ($data['investigation_status'] === Tip::STATUS_DISPATCHED) {
+                        $data['dispatch_to'] = 'woreda';
+                    }
+
+                    app(\App\Services\TipWorkflowService::class)->updateInvestigation($record, $data, auth()->user());
+
+                    Notification::make()->title('Investigation status updated')->success()->send();
+                })
+                ->visible(fn (): bool => $this->getRecord()->tip_source === Tip::SOURCE_CALL_CENTER && (auth()->user()?->hasAnyRole(['admin', 'super_admin', 'supervisor', 'woreda_coordinator', 'field_officer', 'enforcement_officer', 'call_center_manager']))),
+
             Actions\Action::make('back')
                 ->label('Back to List')
                 ->url(TipResource::getUrl('index'))

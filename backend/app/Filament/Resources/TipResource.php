@@ -358,34 +358,15 @@ class TipResource extends Resource
                     ->icon('heroicon-o-clipboard-document-check')
                     ->form([
                         Forms\Components\Select::make('investigation_status')
-                            ->options(function (Tip $record) {
-                                $user = auth()->user();
-                                $options = [
-                                    Tip::STATUS_UNDER_INVESTIGATION => 'Under Investigation',
-                                    Tip::STATUS_CLOSED => 'Closed',
-                                ];
-
-                                if (! $user) {
-                                    return $options;
-                                }
-
-                                if ($user->can('manage_woreda_call_tips')) {
-                                    $options[Tip::STATUS_ESCALATED_TO_SUB_CITY] = 'Escalate to Sub-City';
-                                }
-
-                                if ($user->hasRole('admin') || $user->can('manage_sub_city_call_tips')) {
-                                    $options[Tip::STATUS_DISPATCHED] = 'Send to Woreda ' . ($record->woreda ?: '(not recorded)');
-                                    $options[Tip::STATUS_ESCALATED_TO_HEAD_OFFICE] = 'Escalate to Head Office';
-                                }
-
-                                return $options;
-                            })
+                            ->label('Update Investigation Status')
+                            ->options(fn (Tip $record) => static::getInvestigationStatusOptions($record, auth()->user()))
                             ->required(),
                         Forms\Components\Textarea::make('sub_city_notes')
-                            ->label('Notes')
+                            ->label('Investigation Findings / Operational Notes')
+                            ->placeholder('Describe field findings, actions taken, violations discovered, or reasons for escalation/closure.')
                             ->maxLength(4000),
                         Forms\Components\FileUpload::make('attachments')
-                            ->label('Response Attachment')
+                            ->label('Inspection Photos & Documents')
                             ->multiple()
                             ->disk('public')
                             ->directory('case-updates')
@@ -829,9 +810,9 @@ class TipResource extends Resource
             ], true);
         }
 
-        if ($user->can('review_director_call_tips')) {
-            return $record->status === Tip::STATUS_UNDER_INVESTIGATION
-                && $record->dispatch_to === 'head_office';
+        if ($user->can('review_director_call_tips') || $user->hasRole('call_center_manager')) {
+            return ($record->status === Tip::STATUS_UNDER_INVESTIGATION && $record->dispatch_to === 'head_office')
+                || $record->status === Tip::STATUS_ESCALATED_TO_HEAD_OFFICE;
         }
 
         $subCityMatch = \App\Helpers\JurisdictionHelper::matchesSubCity($user, $record->sub_city);
@@ -982,6 +963,63 @@ class TipResource extends Resource
             Tip::STATUS_DISPATCHED,
             Tip::STATUS_UNDER_INVESTIGATION,
         ], true);
+    }
+
+    public static function getInvestigationStatusOptions(Tip $record, ?User $user = null): array
+    {
+        $user = $user ?? auth()->user();
+        if (! $user) {
+            return [];
+        }
+
+        $isSuperAdminOrAdmin = $user->hasAnyRole(['admin', 'super_admin']);
+        $isSupervisor = $user->hasRole('supervisor') || $user->can('assign_cases');
+        $isWoredaCoordinator = $user->hasRole('woreda_coordinator') || $user->can('verify_tips');
+        $isFieldOfficer = $user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer']);
+
+        // 1. ANTI-CORRUPTION RULE (Four-Eyes Principle):
+        // Field patrol officers on the ground CANNOT unilaterally close or escalate to Sub-City.
+        // They submit field reports, evidence, and citations while keeping the case under investigation.
+        if ($isFieldOfficer && ! $isSupervisor && ! $isWoredaCoordinator && ! $isSuperAdminOrAdmin) {
+            return [
+                Tip::STATUS_UNDER_INVESTIGATION => 'Update Investigation Notes / Evidence (Under Investigation)',
+            ];
+        }
+
+        $options = [
+            Tip::STATUS_UNDER_INVESTIGATION => 'Under Investigation',
+            Tip::STATUS_CLOSED => 'Closed (Resolved)',
+        ];
+
+        // Whether the tip is currently at or above Sub-City level:
+        $isAtSubCityOrHeadOffice = in_array($record->status, [
+            Tip::STATUS_ESCALATED_TO_SUB_CITY,
+            Tip::STATUS_ESCALATED_TO_HEAD_OFFICE,
+        ], true) || $record->dispatch_to === 'sub_city' || $record->dispatch_to === 'head_office';
+
+        // 2. WOREDA LEVEL (Woreda Coordinator / Woreda Supervisor):
+        // Can escalate to Sub-City ONLY if the tip is currently at Woreda level.
+        // It CANNOT escalate to Sub-City if it is ALREADY at Sub-City or Head Office!
+        if (($isWoredaCoordinator || $isSupervisor || $isSuperAdminOrAdmin) && ! $isAtSubCityOrHeadOffice) {
+            $options[Tip::STATUS_ESCALATED_TO_SUB_CITY] = 'Escalate to Sub-City';
+        }
+
+        // 3. SUB-CITY & ADMIN LEVEL:
+        // When a case is at Sub-City:
+        // - It CANNOT escalate to Sub-City (cannot send to itself).
+        // - It CAN dispatch down to the local Woreda office.
+        // - It CAN escalate to Head Office (City Task Force) if beyond sub-city capability.
+        $canManageSubCity = $user->can('manage_sub_city_call_tips') || $user->hasRole('supervisor') || $isSuperAdminOrAdmin;
+        if ($canManageSubCity && ($isAtSubCityOrHeadOffice || $isSuperAdminOrAdmin)) {
+            if (filled($record->woreda)) {
+                $options[Tip::STATUS_DISPATCHED] = 'Dispatch down to Woreda ' . $record->woreda;
+            }
+            if ($record->status !== Tip::STATUS_ESCALATED_TO_HEAD_OFFICE && $record->dispatch_to !== 'head_office') {
+                $options[Tip::STATUS_ESCALATED_TO_HEAD_OFFICE] = 'Escalate to Head Office (City Task Force)';
+            }
+        }
+
+        return $options;
     }
 
     public static function getAssignableOfficers(?Tip $record = null): array

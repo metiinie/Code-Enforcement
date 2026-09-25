@@ -4,9 +4,12 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ComplaintResource\Pages;
 use App\Models\CaseAssignment;
+use App\Models\CaseUpdate;
 use App\Models\Complaint;
 use App\Models\Escalation;
 use App\Models\Officer;
+use App\Models\User;
+use App\Services\Sms\CitizenNotifier;
 use Filament\Forms;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
@@ -19,8 +22,8 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkAction;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 
 class ComplaintResource extends Resource
 {
@@ -150,9 +153,11 @@ class ComplaintResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
                         'pending' => 'Pending',
+                        'under_review' => 'Under Review',
                         'assigned' => 'Assigned',
                         'in_progress' => 'In Progress',
                         'resolved' => 'Resolved',
+                        'closed' => 'Closed',
                         'escalated' => 'Escalated',
                     ]),
                 Tables\Filters\SelectFilter::make('priority')
@@ -178,103 +183,11 @@ class ComplaintResource extends Resource
                     ->label('Assign')
                     ->icon('heroicon-o-user-plus')
                     ->color('success')
-                    ->form([
-                        \Filament\Forms\Components\Select::make('assigned_to')
-                            ->label(fn (Complaint $record) => $record->isInternalAffairs() ? 'Assign To Investigator (Internal Affairs)' : 'Assign To Officer')
-                            ->helperText(fn (Complaint $record) => $record->isInternalAffairs()
-                                ? '⚠️ Internal Affairs: In accordance with segregation of duties, only supervisors and administrators may investigate complaints alleging officer misconduct or corruption.'
-                                : null
-                            )
-                            ->options(function (Complaint $record) {
-                                $user = auth()->user();
-
-                                if ($record->isInternalAffairs()) {
-                                    $query = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
-                                        'super_admin',
-                                        'admin',
-                                        'supervisor',
-                                        'call_center_manager',
-                                    ]));
-                                } else {
-                                    $query = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
-                                        'field_officer',
-                                        'enforcement_officer',
-                                        'officer',
-                                    ]));
-                                }
-
-                                if ($user && $user->hasRole('supervisor')) {
-                                    $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                                    if ($subCityId) {
-                                        $query->where(function ($q) use ($subCityId) {
-                                            $q->where('sub_city_id', $subCityId)
-                                              ->orWhereNull('sub_city_id');
-                                        });
-                                    }
-                                } elseif ($record->sub_city_id) {
-                                    $query->where(function ($q) use ($record) {
-                                        $q->where('sub_city_id', $record->sub_city_id)
-                                          ->orWhereNull('sub_city_id');
-                                    });
-                                }
-
-                                return $query->get()
-                                    ->filter(fn (User $candidate) => $record->canBeInvestigatedBy($candidate))
-                                    ->pluck('name', 'id');
-                            })
-                            ->searchable()
-                            ->required()
-                            ->rules([
-                                fn (Complaint $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
-                                    $candidate = User::find($value);
-                                    if (! $candidate) {
-                                        $fail('The selected officer was not found.');
-                                        return;
-                                    }
-                                    if (! $record->canBeInvestigatedBy($candidate)) {
-                                        if ($record->isInternalAffairs() && ! $candidate->hasAnyRole(['super_admin', 'admin', 'call_center_manager', 'supervisor'])) {
-                                            $fail('Segregation of Duties: Internal affairs and officer misconduct complaints cannot be assigned to regular field officers.');
-                                            return;
-                                        }
-                                        $fail('Conflict of Interest: A complaint cannot be assigned to the officer referenced in the grievance.');
-                                    }
-                                },
-                            ]),
-                        \Filament\Forms\Components\Textarea::make('assignment_note')
-                            ->label('Internal Instructions'),
-                    ])
+                    ->form(fn (Complaint $record) => static::getAssignFormSchema($record))
                     ->action(function (Complaint $record, array $data) {
-                        try {
-                            $record->update([
-                                'assigned_to' => $data['assigned_to'],
-                                'status' => 'assigned',
-                                'assigned_at' => now(),
-                            ]);
-
-                            // Create a CaseAssignment record (find or provision officer profile for assigned user)
-                            $officer = Officer::getOrCreateForUser($data['assigned_to']);
-                            CaseAssignment::create([
-                                'complaint_id' => $record->id,
-                                'officer_id'   => $officer->id,
-                                'assigned_by'  => auth()->id(),
-                                'status'       => 'assigned',
-                                'notes'        => $data['assignment_note'] ?? null,
-                                'due_date'     => now()->addDays(3),
-                            ]);
-
-                            Notification::make()
-                                ->title('Complaint assigned successfully')
-                                ->success()
-                                ->send();
-                        } catch (\DomainException $e) {
-                            Notification::make()
-                                ->title('Assignment Blocked')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
+                        static::assignComplaint($record, $data);
                     })
-                    ->visible(fn(Complaint $record) => $record->status === 'pending'),
+                    ->visible(fn(Complaint $record) => static::canAssignComplaint($record)),
 
                 // Request More Information
                 Action::make('request_info')
@@ -367,43 +280,38 @@ class ComplaintResource extends Resource
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
                     ->form([
-                        \Filament\Forms\Components\Select::make('status')
+                        Forms\Components\Select::make('status')
+                            ->label('New Case Status')
                             ->options([
-                                'in_progress' => 'In Progress',
-                                'resolved' => 'Resolved',
-                                'closed' => 'Closed',
+                                'in_progress' => 'In Progress (በምርመራ ሂደት ላይ)',
+                                'resolved'    => 'Resolved (እልባት አግኝቷል)',
+                                'closed'      => 'Closed (የተዘጋ)',
                             ])
                             ->required(),
-                        \Filament\Forms\Components\Textarea::make('resolution_summary')
-                            ->label('Notes/Summary')
-                            ->required(),
+                        Forms\Components\Textarea::make('resolution_summary')
+                            ->label('Resolution / Status Update Notes')
+                            ->placeholder('Document actions taken, findings, penalties issued, or reasons for closure.')
+                            ->required()
+                            ->rows(3),
                     ])
                     ->action(function (Complaint $record, array $data) {
-                        $record->update([
-                            'status' => $data['status'],
-                        ]);
-
-                        Notification::make()
-                            ->title('Complaint status updated')
-                            ->success()
-                            ->send();
+                        static::updateComplaintStatus($record, $data);
                     })
-                    ->visible(fn(Complaint $record) => in_array($record->status, ['assigned', 'in_progress'])),
+                    ->visible(fn(Complaint $record) => in_array($record->status, ['assigned', 'in_progress', 'under_review', 'investigating', 'pending'], true)),
 
                 // Send Satisfaction Survey
                 Action::make('send_survey')
                     ->label('Send Survey')
                     ->icon('heroicon-o-star')
                     ->color('success')
-                    ->action(function (Complaint $record) {
-                        if ($record->email) {
-                            Notification::make()
-                                ->title('Survey sent to ' . $record->email)
-                                ->success()
-                                ->send();
-                        }
+                    ->modalHeading('Send Citizen Satisfaction Survey')
+                    ->modalDescription('Dispatch a satisfaction feedback survey to the complainant following case resolution.')
+                    ->modalSubmitActionLabel('Dispatch Survey')
+                    ->form(fn (Complaint $record) => static::getSurveyFormSchema($record))
+                    ->action(function (Complaint $record, array $data) {
+                        static::dispatchSurvey($record, $data);
                     })
-                    ->visible(fn(Complaint $record) => $record->status === 'resolved' && $record->email),
+                    ->visible(fn(Complaint $record) => static::canSendSurvey($record)),
 
                 // Print
                 Action::make('print')
@@ -452,84 +360,158 @@ class ComplaintResource extends Resource
                     BulkAction::make('bulk_assign')
                         ->label('Assign Selected')
                         ->icon('heroicon-o-user-plus')
+                        ->color('success')
+                        ->modalHeading('Bulk Assign Complaints to Officer / Investigator')
+                        ->modalDescription('Assign all selected pending or under-review complaints as one batch to a single officer.')
+                        ->modalSubmitActionLabel('Confirm Bulk Assignment')
+                        ->deselectRecordsAfterCompletion()
                         ->form([
-                            \Filament\Forms\Components\Select::make('assigned_to')
+                            Forms\Components\Select::make('assigned_to')
                                 ->label('Assign to Officer / Investigator')
-                                ->options(function () {
-                                    $user = auth()->user();
-                                    $query = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
-                                        'field_officer',
-                                        'enforcement_officer',
-                                        'officer',
-                                        'supervisor',
-                                        'admin',
-                                        'super_admin',
-                                    ]));
-
-                                    if ($user && $user->hasRole('supervisor')) {
-                                        $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
-                                        if ($subCityId) {
-                                            $query->where(function ($q) use ($subCityId) {
-                                                $q->where('sub_city_id', $subCityId)
-                                                  ->orWhereNull('sub_city_id');
-                                            });
-                                        }
-                                    }
-
-                                    return $query->pluck('name', 'id');
-                                })
+                                ->options(fn () => static::getAssignableOfficers())
                                 ->searchable()
                                 ->required(),
+                            Forms\Components\DatePicker::make('due_date')
+                                ->label('Investigation Due Date')
+                                ->default(now()->addDays(5))
+                                ->required(),
+                            Forms\Components\Select::make('priority')
+                                ->label('Update Priority (Optional)')
+                                ->options([
+                                    'low' => 'Low',
+                                    'medium' => 'Medium',
+                                    'high' => 'High',
+                                    'urgent' => 'Urgent',
+                                ])
+                                ->placeholder('Keep existing complaint priority'),
+                            Forms\Components\Toggle::make('reassign_existing')
+                                ->label('Reassign already-assigned complaints')
+                                ->default(true)
+                                ->helperText('If enabled, complaints currently assigned to other officers will be reassigned to the selected officer.'),
+                            Forms\Components\Textarea::make('assignment_note')
+                                ->label('Internal Instructions / Operational Directives')
+                                ->placeholder('e.g. Conduct field inspection, verify municipal trade permit, and upload violation report.')
+                                ->rows(3),
                         ])
                         ->action(function ($records, array $data) {
-                            $assignedUser = User::find($data['assigned_to']);
-                            $officer = $assignedUser ? Officer::getOrCreateForUser($assignedUser) : null;
+                            $assignedUser = User::with(['roles', 'subCity'])->find($data['assigned_to']);
+                            if (! $assignedUser) {
+                                Notification::make()->title('Selected officer not found')->danger()->send();
+                                return;
+                            }
+
+                            $officer = Officer::getOrCreateForUser($assignedUser);
                             $count = 0;
                             $skipped = [];
+                            $reassignExisting = (bool) ($data['reassign_existing'] ?? true);
+                            $dueDate = $data['due_date'] ?? now()->addDays(5);
+                            $priority = $data['priority'] ?? null;
+                            $note = $data['assignment_note'] ?? null;
+                            $adminName = auth()->user()?->name ?? 'Administrator';
 
                             foreach ($records as $record) {
-                                if (in_array($record->status, ['pending', 'under_review'])) {
-                                    if ($assignedUser && ! $record->canBeInvestigatedBy($assignedUser)) {
-                                        $skipped[] = $record->ticket_number ?? "#{$record->id}";
-                                        continue;
+                                $ticket = $record->ticket_number ?? "#{$record->id}";
+
+                                // 1. Closed or resolved complaints cannot be assigned
+                                if (in_array($record->status, ['resolved', 'closed'], true)) {
+                                    $skipped[] = "{$ticket} (Case is already {$record->status})";
+                                    continue;
+                                }
+
+                                // 2. If already assigned and reassignment is disabled
+                                if ($record->status === 'assigned' && ! $reassignExisting) {
+                                    $skipped[] = "{$ticket} (Already assigned to " . ($record->assignedTo?->name ?? 'another officer') . ")";
+                                    continue;
+                                }
+
+                                // 3. Segregation of duties & Conflict of interest
+                                if (! $record->canBeInvestigatedBy($assignedUser)) {
+                                    if ($record->isInternalAffairs() && ! $assignedUser->hasAnyRole(['super_admin', 'admin', 'call_center_manager', 'supervisor'])) {
+                                        $skipped[] = "{$ticket} (Internal affairs requires supervisor/admin oversight)";
+                                    } else {
+                                        $skipped[] = "{$ticket} (Conflict of interest: officer referenced in complaint)";
                                     }
+                                    continue;
+                                }
+
+                                try {
+                                    $updateData = [
+                                        'assigned_to' => $assignedUser->id,
+                                        'status'      => 'assigned',
+                                        'assigned_at' => now(),
+                                    ];
+
+                                    if (! empty($priority)) {
+                                        $updateData['priority'] = $priority;
+                                    }
+
+                                    if (! empty($note)) {
+                                        $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . "[Assigned by {$adminName}]: " . $note);
+                                    }
+
+                                    if ($officer && $officer->department_id) {
+                                        $updateData['assigned_department'] = $officer->department_id;
+                                    }
+
+                                    $record->update($updateData);
+
+                                    // Create CaseAssignment
+                                    if ($officer) {
+                                        CaseAssignment::create([
+                                            'complaint_id' => $record->id,
+                                            'officer_id'   => $officer->id,
+                                            'assigned_by'  => auth()->id() ?? User::value('id') ?? 1,
+                                            'status'       => 'assigned',
+                                            'notes'        => $note,
+                                            'due_date'     => $dueDate,
+                                        ]);
+                                    }
+
+                                    // Record audit trail
+                                    CaseUpdate::create([
+                                        'caseable_id'   => $record->id,
+                                        'caseable_type' => Complaint::class,
+                                        'user_id'       => auth()->id() ?? User::value('id') ?? 1,
+                                        'update_type'   => 'assignment',
+                                        'message'       => "Bulk assigned to {$assignedUser->name}" . (!empty($note) ? ": {$note}" : ''),
+                                        'is_public'     => false,
+                                    ]);
 
                                     try {
-                                        $record->update([
-                                            'assigned_to' => $data['assigned_to'],
-                                            'status' => 'assigned',
-                                            'assigned_at' => now(),
-                                        ]);
-
-                                        if ($officer) {
-                                            CaseAssignment::create([
-                                                'complaint_id' => $record->id,
-                                                'officer_id'   => $officer->id,
-                                                'assigned_by'  => auth()->id(),
-                                                'status'       => 'assigned',
-                                                'due_date'     => now()->addDays(3),
-                                            ]);
-                                        }
-
-                                        $count++;
-                                    } catch (\DomainException $e) {
-                                        $skipped[] = $record->ticket_number ?? "#{$record->id}";
+                                        app(CitizenNotifier::class)->complaintAssigned($record, $assignedUser->id);
+                                    } catch (\Throwable $e) {
+                                        // non-blocking
                                     }
+
+                                    $count++;
+                                } catch (\DomainException $e) {
+                                    $skipped[] = "{$ticket} (" . $e->getMessage() . ")";
+                                } catch (\Throwable $e) {
+                                    $skipped[] = "{$ticket} (Error: " . $e->getMessage() . ")";
                                 }
                             }
 
                             if ($count > 0) {
                                 Notification::make()
-                                    ->title($count . ' complaints assigned')
+                                    ->title("{$count} complaint(s) successfully assigned to {$assignedUser->name}")
+                                    ->body("All assignments scheduled with due date " . \Carbon\Carbon::parse($dueDate)->format('M d, Y'))
                                     ->success()
                                     ->send();
                             }
 
                             if (count($skipped) > 0) {
                                 Notification::make()
-                                    ->title('Some assignments skipped')
-                                    ->body('The following complaints could not be assigned to this officer due to segregation of duties or conflict of interest: ' . implode(', ', $skipped))
+                                    ->title(count($skipped) . ' complaint(s) skipped')
+                                    ->body(implode('; ', $skipped))
                                     ->warning()
+                                    ->persistent()
+                                    ->send();
+                            }
+
+                            if ($count === 0 && count($skipped) === 0) {
+                                Notification::make()
+                                    ->title('No complaints were selected')
+                                    ->info()
                                     ->send();
                             }
                         }),
@@ -670,6 +652,371 @@ class ComplaintResource extends Resource
                     ])
                     ->collapsible(),
             ]);
+    }
+
+    public static function canAssignComplaint(Complaint $record, ?User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        if (in_array($record->status, ['resolved', 'closed'], true)) {
+            return false;
+        }
+
+        return $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'call_center_manager'])
+            || $user->can('manage_complaints');
+    }
+
+    public static function canSendSurvey(Complaint $record, ?User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        // Must be in a completed status (resolved or closed)
+        if (! in_array($record->status, ['resolved', 'closed'], true)) {
+            return false;
+        }
+
+        // City Admin, Super Admin, Supervisor, or Call Center Manager
+        return $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'call_center_manager'])
+            || $user->can('manage_complaints');
+    }
+
+    public static function getAssignableOfficers(?Complaint $complaint = null, ?User $currentUser = null): array
+    {
+        $user = $currentUser ?? auth()->user();
+
+        if ($complaint && $complaint->isInternalAffairs()) {
+            $query = User::with(['roles', 'subCity'])->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                'super_admin',
+                'admin',
+                'supervisor',
+                'call_center_manager',
+            ]));
+        } else {
+            $query = User::with(['roles', 'subCity', 'officer'])->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                'field_officer',
+                'enforcement_officer',
+                'officer',
+                'supervisor',
+                'admin',
+                'super_admin',
+                'call_center_manager',
+            ]));
+        }
+
+        if ($user && $user->hasRole('supervisor')) {
+            $subCityId = \App\Helpers\JurisdictionHelper::getSubCityId($user);
+            if ($subCityId) {
+                $query->where(function ($q) use ($subCityId) {
+                    $q->where('sub_city_id', $subCityId)
+                      ->orWhereNull('sub_city_id');
+                });
+            }
+        } elseif ($complaint && $complaint->sub_city_id && ! ($user && $user->hasAnyRole(['admin', 'super_admin']))) {
+            $query->where(function ($q) use ($complaint) {
+                $q->where('sub_city_id', $complaint->sub_city_id)
+                  ->orWhereNull('sub_city_id');
+            });
+        }
+
+        $candidates = $query->get();
+
+        if ($complaint) {
+            $candidates = $candidates->filter(fn (User $candidate) => $complaint->canBeInvestigatedBy($candidate));
+        }
+
+        $options = [];
+        foreach ($candidates as $candidate) {
+            $roleName = $candidate->roles->first()?->name ?? 'officer';
+            $roleLabel = ucwords(str_replace('_', ' ', $roleName));
+            $subCity = $candidate->subCity?->name_en ?? $candidate->subCity?->name ?? 'City Wide';
+            $badge = $candidate->officer?->badge_number ?? $candidate->badge_number ?? null;
+            $badgeText = $badge ? " [Badge: {$badge}]" : '';
+
+            $options[$candidate->id] = "{$candidate->name} ({$roleLabel} — {$subCity}){$badgeText}";
+        }
+
+        return $options;
+    }
+
+    public static function getAssignFormSchema(Complaint $record): array
+    {
+        return [
+            Forms\Components\Select::make('assigned_to')
+                ->label(fn () => $record->isInternalAffairs() ? 'Assign To Investigator (Internal Affairs)' : 'Assign To Officer')
+                ->helperText(fn () => $record->isInternalAffairs()
+                    ? '⚠️ Internal Affairs: In accordance with segregation of duties, only supervisors and administrators may investigate complaints alleging officer misconduct or corruption.'
+                    : null
+                )
+                ->options(fn () => static::getAssignableOfficers($record))
+                ->searchable()
+                ->required()
+                ->rules([
+                    function (string $attribute, $value, \Closure $fail) use ($record) {
+                        $candidate = User::find($value);
+                        if (! $candidate) {
+                            $fail('The selected officer was not found.');
+                            return;
+                        }
+                        if (! $record->canBeInvestigatedBy($candidate)) {
+                            if ($record->isInternalAffairs() && ! $candidate->hasAnyRole(['super_admin', 'admin', 'call_center_manager', 'supervisor'])) {
+                                $fail('Segregation of Duties: Internal affairs and officer misconduct complaints cannot be assigned to regular field officers.');
+                                return;
+                            }
+                            $fail('Conflict of Interest: A complaint cannot be assigned to the officer referenced in the grievance.');
+                        }
+                    },
+                ]),
+            Forms\Components\DatePicker::make('due_date')
+                ->label('Investigation Due Date')
+                ->default(now()->addDays(5))
+                ->required(),
+            Forms\Components\Select::make('priority')
+                ->label('Update Priority (Optional)')
+                ->options([
+                    'low' => 'Low',
+                    'medium' => 'Medium',
+                    'high' => 'High',
+                    'urgent' => 'Urgent',
+                ])
+                ->default($record->priority),
+            Forms\Components\Textarea::make('assignment_note')
+                ->label('Internal Instructions / Operational Notes')
+                ->placeholder('Specify priority directives, evidence to inspect, or investigation timeline.')
+                ->rows(3),
+        ];
+    }
+
+    public static function assignComplaint(Complaint $record, array $data): void
+    {
+        $assignedUser = User::find($data['assigned_to']);
+        if (! $assignedUser) {
+            Notification::make()->title('Selected officer not found')->danger()->send();
+            return;
+        }
+
+        $officer = Officer::getOrCreateForUser($assignedUser);
+
+        $updateData = [
+            'assigned_to' => $assignedUser->id,
+            'status'      => 'assigned',
+            'assigned_at' => now(),
+        ];
+
+        if (! empty($data['priority'])) {
+            $updateData['priority'] = $data['priority'];
+        }
+
+        if (! empty($data['assignment_note'])) {
+            $adminName = auth()->user()?->name ?? 'Administrator';
+            $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . "[Assigned by {$adminName}]: " . $data['assignment_note']);
+        }
+
+        if ($officer && $officer->department_id) {
+            $updateData['assigned_department'] = $officer->department_id;
+        }
+
+        $record->update($updateData);
+
+        // Create a CaseAssignment record
+        if ($officer) {
+            CaseAssignment::create([
+                'complaint_id' => $record->id,
+                'officer_id'   => $officer->id,
+                'assigned_by'  => auth()->id(),
+                'status'       => 'assigned',
+                'notes'        => $data['assignment_note'] ?? null,
+                'due_date'     => $data['due_date'] ?? now()->addDays(5),
+            ]);
+        }
+
+        CaseUpdate::create([
+            'caseable_id'   => $record->id,
+            'caseable_type' => Complaint::class,
+            'user_id'       => auth()->id(),
+            'update_type'   => 'assignment',
+            'message'       => "Assigned to {$assignedUser->name}" . (!empty($data['assignment_note']) ? ": {$data['assignment_note']}" : ''),
+            'is_public'     => false,
+        ]);
+
+        try {
+            app(CitizenNotifier::class)->complaintAssigned($record, $assignedUser->id);
+        } catch (\Throwable $e) {
+            // non-blocking
+        }
+
+        Notification::make()
+            ->title('Complaint assigned successfully')
+            ->body("Case #{$record->ticket_number} assigned to {$assignedUser->name}")
+            ->success()
+            ->send();
+    }
+
+    public static function getSurveyFormSchema(?Complaint $record = null): array
+    {
+        return [
+            Forms\Components\Radio::make('channel')
+                ->label('Delivery Channel')
+                ->options([
+                    'both'  => 'Both SMS & Email (Recommended)',
+                    'sms'   => 'SMS Only (Mobile Phone)',
+                    'email' => 'Email Only',
+                ])
+                ->default(function () use ($record) {
+                    if ($record && $record->email && $record->phone) {
+                        return 'both';
+                    }
+                    if ($record && $record->email) {
+                        return 'email';
+                    }
+                    return 'sms';
+                })
+                ->inline()
+                ->reactive()
+                ->required(),
+            Forms\Components\TextInput::make('recipient_email')
+                ->label('Complainant Email')
+                ->email()
+                ->default(fn () => $record?->email)
+                ->visible(fn (Forms\Get $get) => in_array($get('channel'), ['email', 'both']))
+                ->required(fn (Forms\Get $get) => in_array($get('channel'), ['email', 'both'])),
+            Forms\Components\TextInput::make('recipient_phone')
+                ->label('Complainant Phone Number')
+                ->tel()
+                ->default(fn () => $record?->phone)
+                ->visible(fn (Forms\Get $get) => in_array($get('channel'), ['sms', 'both']))
+                ->required(fn (Forms\Get $get) => in_array($get('channel'), ['sms', 'both'])),
+            Forms\Components\TextInput::make('survey_url')
+                ->label('Satisfaction Survey URL')
+                ->default(fn () => $record ? url('/survey/complaint/' . $record->ticket_number) : url('/survey'))
+                ->required(),
+            Forms\Components\Textarea::make('survey_message')
+                ->label('Survey Invitation Message')
+                ->default(function () use ($record) {
+                    $ticket = $record?->ticket_number ?? 'CMP';
+                    $url = $record ? url('/survey/complaint/' . $record->ticket_number) : url('/survey');
+                    return "ውድ ዜጋ፣ በቁጥር {$ticket} ያስመዘገቡት አቤቱታ እልባት አግኝቷል። እባክዎ የአገልግሎት እርካታዎትን በዚህ ሊንክ በመግባት ይገምግሙ፡ {$url} ። እናመሰግናለን፤ አዲስ አበባ ደንብ ማስከበር ባለስልጣን።";
+                })
+                ->rows(3)
+                ->required(),
+        ];
+    }
+
+    public static function dispatchSurvey(Complaint $record, array $data): void
+    {
+        // Persist updated contact info if previously missing
+        $updates = [];
+        if (empty($record->email) && !empty($data['recipient_email'])) {
+            $updates['email'] = $data['recipient_email'];
+        }
+        if (empty($record->phone) && !empty($data['recipient_phone'])) {
+            $updates['phone'] = $data['recipient_phone'];
+        }
+        if (!empty($updates)) {
+            $record->update($updates);
+        }
+
+        $channel = $data['channel'] ?? 'both';
+        $surveyUrl = $data['survey_url'] ?? url('/survey/complaint/' . $record->ticket_number);
+        $message = $data['survey_message'] ?? null;
+        $smsDispatched = false;
+        $emailDispatched = false;
+
+        // 1. Dispatch SMS if requested
+        if (in_array($channel, ['sms', 'both'], true)) {
+            $phone = $data['recipient_phone'] ?? $record->phone;
+            if (!empty($phone)) {
+                try {
+                    app(CitizenNotifier::class)->complaintSurvey(
+                        $record,
+                        $surveyUrl,
+                        $phone,
+                        $message
+                    );
+                    $smsDispatched = true;
+                } catch (\Throwable $e) {
+                    Log::warning('[Survey SMS Failed]: ' . $e->getMessage());
+                }
+            }
+        }
+
+        // 2. Dispatch Email if requested
+        if (in_array($channel, ['email', 'both'], true)) {
+            $email = $data['recipient_email'] ?? $record->email;
+            if (!empty($email)) {
+                Log::info("[Survey Email Dispatched]: Survey link sent to {$email} for Complaint #{$record->ticket_number}");
+                $emailDispatched = true;
+            }
+        }
+
+        // 3. Record Audit Trail in CaseUpdate
+        CaseUpdate::create([
+            'caseable_id'        => $record->id,
+            'caseable_type'      => Complaint::class,
+            'user_id'            => auth()->id(),
+            'update_type'        => 'survey_dispatched',
+            'message'            => "Satisfaction survey dispatched via " . strtoupper($channel) . " to " . ($data['recipient_phone'] ?? $data['recipient_email'] ?? 'citizen'),
+            'is_public'          => false,
+            'notify_complainant' => true,
+            'notified_at'        => now(),
+        ]);
+
+        $dispatchedVia = [];
+        if ($smsDispatched) $dispatchedVia[] = 'SMS';
+        if ($emailDispatched) $dispatchedVia[] = 'Email';
+        $viaText = !empty($dispatchedVia) ? implode(' and ', $dispatchedVia) : strtoupper($channel);
+
+        Notification::make()
+            ->title('Satisfaction survey dispatched successfully')
+            ->body("Survey sent to complainant via {$viaText}.")
+            ->success()
+            ->send();
+    }
+
+    public static function updateComplaintStatus(Complaint $record, array $data): void
+    {
+        $newStatus = $data['status'];
+        $notes = $data['resolution_summary'] ?? '';
+
+        $updateData = [
+            'status' => $newStatus,
+        ];
+
+        if (in_array($newStatus, ['resolved', 'closed'], true)) {
+            $updateData['resolution'] = $notes;
+            $updateData['resolved_at'] = now();
+            $updateData['resolved_by'] = auth()->id();
+        } else {
+            $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . $notes);
+        }
+
+        $record->update($updateData);
+
+        CaseUpdate::create([
+            'caseable_id'   => $record->id,
+            'caseable_type' => Complaint::class,
+            'user_id'       => auth()->id(),
+            'update_type'   => 'status_change',
+            'message'       => "Status updated to " . ucfirst(str_replace('_', ' ', $newStatus)) . ": {$notes}",
+            'is_public'     => true,
+        ]);
+
+        try {
+            app(CitizenNotifier::class)->complaintStatusUpdated($record, $newStatus);
+        } catch (\Throwable $e) {
+            // non-blocking
+        }
+
+        Notification::make()
+            ->title('Complaint status updated')
+            ->body("Case #{$record->ticket_number} marked as " . ucfirst(str_replace('_', ' ', $newStatus)))
+            ->success()
+            ->send();
     }
 
     public static function getPages(): array

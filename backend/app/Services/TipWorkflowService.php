@@ -117,7 +117,8 @@ class TipWorkflowService
             'status' => $status,
             'investigation_status' => $investigationStatus,
             'dispatch_to' => match ($status) {
-                Tip::STATUS_DISPATCHED => $data['dispatch_to'] ?? $tip->dispatch_to,
+                Tip::STATUS_DISPATCHED => $data['dispatch_to'] ?? ($tip->woreda ? 'woreda' : $tip->dispatch_to),
+                Tip::STATUS_ESCALATED_TO_SUB_CITY => 'sub_city',
                 Tip::STATUS_ESCALATED_TO_HEAD_OFFICE => 'head_office',
                 default => $tip->dispatch_to,
             },
