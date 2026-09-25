@@ -19,25 +19,9 @@ class CreateShiftSwap extends CreateRecord
                 'shift_assignment_id' => __('There is already a pending swap request for this shift.'),
             ]);
         }
+
         if (in_array($data['status'] ?? '', ['approved', 'rejected']) && empty($data['approved_by'])) {
             $data['approved_by'] = auth()->id();
-        }
-
-        if (($data['status'] ?? '') === 'approved' && $assignmentId) {
-            $assignment = \App\Models\ShiftAssignment::query()->find($assignmentId);
-            $employeeTo = (int) ($data['employee_to'] ?? 0);
-            if ($assignment && $employeeTo) {
-                $conflict = \App\Models\ShiftAssignment::query()
-                    ->where('employee_id', $employeeTo)
-                    ->whereDate('assigned_date', $assignment->assigned_date)
-                    ->where('id', '!=', $assignment->id)
-                    ->exists();
-                if ($conflict) {
-                    throw ValidationException::withMessages([
-                        'status' => __('The receiving employee already has a shift assigned on this date.'),
-                    ]);
-                }
-            }
         }
 
         return $data;

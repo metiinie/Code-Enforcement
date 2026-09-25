@@ -7,6 +7,7 @@ use App\Models\ShiftAssignment;
 use App\Models\ShiftSwap;
 use App\Support\EthiopianDate;
 use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -184,11 +185,11 @@ class ShiftSwapResource extends Resource
                     Forms\Components\Select::make('status')
                         ->label(__('Status'))
                         ->options([
-                            'pending' => __('Pending'),
-                            'approved' => __('Approved'),
+                            'approved' => __('Approved (Execute swap immediately)'),
+                            'pending' => __('Pending (Draft / Needs approval)'),
                             'rejected' => __('Rejected'),
                         ])
-                        ->default('pending')
+                        ->default('approved')
                         ->required(),
                     Forms\Components\Select::make('approved_by')
                         ->label(__('Approved By'))
@@ -258,7 +259,7 @@ class ShiftSwapResource extends Resource
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin']) || Auth::user()?->can('approve_shift_swap')))
+                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin', 'supervisor']) || Auth::user()?->can('approve_shift_swap')))
                     ->action(function (ShiftSwap $record): void {
                         $record->update([
                             'status' => 'approved',
@@ -275,7 +276,7 @@ class ShiftSwapResource extends Resource
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin']) || Auth::user()?->can('approve_shift_swap')))
+                    ->visible(fn (ShiftSwap $record): bool => $record->status === 'pending' && (bool) (Auth::user()?->hasAnyRole(['admin', 'super_admin', 'supervisor']) || Auth::user()?->can('approve_shift_swap')))
                     ->action(function (ShiftSwap $record): void {
                         $record->update([
                             'status' => 'rejected',
@@ -287,6 +288,7 @@ class ShiftSwapResource extends Resource
                             ->success()
                             ->send();
                     }),
+                EditAction::make(),
             ]);
     }
 

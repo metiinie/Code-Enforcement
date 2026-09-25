@@ -264,6 +264,31 @@ class ShiftManagementFeatureTest extends TestCase
         $this->assertEquals($officerTo->id, $assignment->fresh()->employee_id);
     }
 
+    public function test_mutual_shift_swap_exchanges_assignments_between_two_assigned_officers(): void
+    {
+        $officerA = $this->createEmployee('MutualA');
+        $officerB = $this->createEmployee('MutualB');
+        $shiftA = $this->createShift('Morning Shift Mutual');
+        $shiftB = $this->createShift('Night Shift Mutual');
+
+        $assignmentA = $this->createShiftAssignment($officerA, $shiftA);
+        $assignmentB = $this->createShiftAssignment($officerB, $shiftB);
+
+        $swap = ShiftSwap::create([
+            'employee_from' => $officerA->id,
+            'employee_to' => $officerB->id,
+            'shift_assignment_id' => $assignmentA->id,
+            'status' => 'approved',
+            'approved_by' => $this->superAdmin->id,
+            'reason' => 'Mutual swap between two officers.',
+        ]);
+
+        // Officer A should now have Officer B's assignment (Assignment B)
+        $this->assertEquals($officerA->id, $assignmentB->fresh()->employee_id);
+        // Officer B should now have Officer A's assignment (Assignment A)
+        $this->assertEquals($officerB->id, $assignmentA->fresh()->employee_id);
+    }
+
     public function test_leave_request_approval_and_employee_status_synchronization(): void
     {
         $employee = $this->createEmployee('Leave');

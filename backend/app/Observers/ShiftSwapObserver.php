@@ -78,17 +78,42 @@ class ShiftSwapObserver
 
         if ($overlappingAssignmentTo) {
             // Mutual two-way swap:
-            // 1. Reassign receiver's assignment to giver:
-            $overlappingAssignmentTo->employee_id = $employeeFrom;
-            $overlappingAssignmentTo->saveQuietly();
+            \Illuminate\Support\Facades\DB::transaction(function () use ($assignment, $overlappingAssignmentTo, $employeeFrom, $employeeTo) {
+                $driver = \Illuminate\Support\Facades\DB::getDriverName();
+                if ($driver === 'mysql') {
+                    \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=0');
+                } elseif ($driver === 'sqlite') {
+                    \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF');
+                }
 
+                try {
+                    // Park receiver's assignment temporarily to avoid unique(employee_id, assigned_date) collision
+                    \Illuminate\Support\Facades\DB::table('shift_assignments')
+                        ->where('id', $overlappingAssignmentTo->id)
+                        ->update(['employee_id' => 0]);
+
+                    // Assign giver's assignment to receiver
+                    \Illuminate\Support\Facades\DB::table('shift_assignments')
+                        ->where('id', $assignment->id)
+                        ->update(['employee_id' => $employeeTo, 'updated_at' => now()]);
+
+                    // Assign receiver's assignment to giver
+                    \Illuminate\Support\Facades\DB::table('shift_assignments')
+                        ->where('id', $overlappingAssignmentTo->id)
+                        ->update(['employee_id' => $employeeFrom, 'updated_at' => now()]);
+                } finally {
+                    if ($driver === 'mysql') {
+                        \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=1');
+                    } elseif ($driver === 'sqlite') {
+                        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = ON');
+                    }
+                }
+            });
+
+            // Update attendances for both assignments
             $overlappingAssignmentTo->attendances()
                 ->where('employee_id', $employeeTo)
                 ->update(['employee_id' => $employeeFrom]);
-
-            // 2. Reassign giver's assignment to receiver:
-            $assignment->employee_id = $employeeTo;
-            $assignment->saveQuietly();
 
             $assignment->attendances()
                 ->where('employee_id', $employeeFrom)
