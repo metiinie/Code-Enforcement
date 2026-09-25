@@ -184,4 +184,43 @@ class ComplaintWorkflowGapsTest extends TestCase
         // Supervisor CAN investigate
         $this->assertTrue($complaint->canBeInvestigatedBy($supervisor));
     }
+
+    public function test_assign_complaint_updates_status_and_creates_assignment_and_update(): void
+    {
+        $officerUser = User::first() ?? User::factory()->create();
+
+        $complaint = Complaint::create([
+            'full_name' => 'Dawit Bekele',
+            'phone' => '+251933445566',
+            'email' => 'dawit@example.com',
+            'complaint_type' => 'service_delivery',
+            'description' => 'Business permit inspection request',
+            'priority' => 'medium',
+            'status' => 'pending',
+        ]);
+
+        ComplaintResource::assignComplaint($complaint, [
+            'assigned_to' => $officerUser->id,
+            'assignment_note' => 'Inspect kiosk premises on Monday morning',
+            'due_date' => now()->addDays(4)->toDateString(),
+            'priority' => 'high',
+        ]);
+
+        $complaint->refresh();
+        $this->assertEquals('assigned', $complaint->status);
+        $this->assertEquals($officerUser->id, $complaint->assigned_to);
+        $this->assertEquals('high', $complaint->priority);
+        $this->assertStringContainsString('Inspect kiosk premises on Monday morning', $complaint->investigation_notes);
+
+        $assignment = CaseAssignment::where('complaint_id', $complaint->id)->first();
+        $this->assertNotNull($assignment);
+        $this->assertEquals('assigned', $assignment->status);
+        $this->assertEquals('Inspect kiosk premises on Monday morning', $assignment->notes);
+
+        $caseUpdate = CaseUpdate::where('caseable_id', $complaint->id)
+            ->where('update_type', 'assignment')
+            ->first();
+        $this->assertNotNull($caseUpdate);
+        $this->assertStringContainsString($officerUser->name, $caseUpdate->message);
+    }
 }
