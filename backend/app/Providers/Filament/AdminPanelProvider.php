@@ -43,8 +43,8 @@ class AdminPanelProvider extends PanelProvider
             // Notification bell icon in top bar with database-backed notifications
             ->databaseNotifications()
             ->databaseNotificationsPolling(null)
-            // Disable SPA mode to prevent wire:navigate queue bottleneck on single-threaded server and eliminate nav-to-nav morph errors
-            ->spa(false)
+            // Fast client-side SPA navigation without hover prefetch congestion
+            ->spa(condition: true, hasPrefetching: false)
             ->defaultAvatarProvider(\App\Support\Avatar\LocalSvgAvatarProvider::class)
             ->font('Inter', provider: \Filament\FontProviders\LocalFontProvider::class)
             ->colors([
@@ -75,6 +75,8 @@ class AdminPanelProvider extends PanelProvider
                     ->label(fn() => __('Case Management')),
                 \Filament\Navigation\NavigationGroup::make()
                     ->label(fn() => __('Penalty & Action')),
+                \Filament\Navigation\NavigationGroup::make()
+                    ->label(fn() => __('Illegal Asset Management')),
                 \Filament\Navigation\NavigationGroup::make()
                     ->label(fn() => __('Awareness Management')),
                 \Filament\Navigation\NavigationGroup::make()

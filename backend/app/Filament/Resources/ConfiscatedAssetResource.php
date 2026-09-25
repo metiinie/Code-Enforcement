@@ -32,16 +32,16 @@ class ConfiscatedAssetResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 1;
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Penalty & Action');
+        return __('Illegal Asset Management');
     }
 
     public static function getNavigationLabel(): string
     {
-        return __('Asset Management');
+        return __('Confiscated Assets');
     }
 
     public static function getModelLabel(): string
@@ -56,19 +56,33 @@ class ConfiscatedAssetResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $query = static::getEloquentQuery();
-        $urgent = (clone $query)->where(function (Builder $q) {
-            // Newly seized needing handover
-            $q->where('status', 'seized')
-              // OR overdue transfer (past 3-day deadline)
-              ->orWhere(function (Builder $sub) {
-                  $sub->whereNotNull('transfer_deadline')
-                      ->whereNull('transferred_date')
-                      ->where('transfer_deadline', '<', now()->toDateString());
-              });
-        })->count();
+        $user = auth()->user();
+        if (! $user) {
+            return null;
+        }
 
-        return $urgent > 0 ? (string) $urgent : null;
+        return cache()->remember('confiscated_assets_urgent_count_' . $user->id, 60, function () use ($user) {
+            $query = ConfiscatedAsset::query();
+            if (! $user->hasAnyRole(['super_admin']) && ! $user->can('manage_penalty_action')) {
+                $subCityId = JurisdictionHelper::getSubCityId($user);
+                if ($subCityId) {
+                    $query->whereHas('violationRecord', fn ($q) => $q->where('sub_city_id', $subCityId));
+                }
+            }
+
+            $urgent = $query->where(function (Builder $q) {
+                // Newly seized needing handover
+                $q->where('status', 'seized')
+                  // OR overdue transfer (past 3-day deadline)
+                  ->orWhere(function (Builder $sub) {
+                      $sub->whereNotNull('transfer_deadline')
+                          ->whereNull('transferred_date')
+                          ->where('transfer_deadline', '<', now()->toDateString());
+                  });
+            })->count();
+
+            return $urgent > 0 ? (string) $urgent : null;
+        });
     }
 
     public static function getNavigationBadgeColor(): string|array|null
@@ -91,12 +105,15 @@ class ConfiscatedAssetResource extends Resource
                 ->schema([
                     Forms\Components\Select::make('violation_record_id')
                         ->label(__('Violation Record'))
-                        ->relationship('violationRecord', 'id')
+                        ->relationship(
+                            name: 'violationRecord',
+                            titleAttribute: 'id',
+                            modifyQueryUsing: fn (Builder $query) => $query->with(['violator', 'violationType'])->latest('id')->limit(50)
+                        )
                         ->getOptionLabelFromRecordUsing(fn (ViolationRecord $record): string =>
                             "VR-{$record->id} — " . ($record->violator?->full_name_am ?? __('Unknown')) . ' (' . ($record->violationType?->display_name ?? '') . ')'
                         )
                         ->searchable()
-                        ->preload()
                         ->required(),
                     Forms\Components\TextInput::make('description')
                         ->label(__('Asset Description'))
@@ -132,7 +149,7 @@ class ConfiscatedAssetResource extends Resource
                         ->required(),
                     Forms\Components\Select::make('seized_by')
                         ->label(__('Seized By (Field Officer)'))
-                        ->options(fn () => User::role(['field_officer', 'enforcement_officer', 'officer', 'admin', 'super_admin'])->pluck('name', 'id'))
+                        ->options(fn () => cache()->remember('field_officers_options', 300, fn () => User::role(['field_officer', 'enforcement_officer', 'officer', 'admin', 'super_admin'])->pluck('name', 'id')))
                         ->searchable()
                         ->default(auth()->id())
                         ->required(),
@@ -189,7 +206,7 @@ class ConfiscatedAssetResource extends Resource
                         ->closeOnDateSelection(),
                     Forms\Components\Select::make('received_by')
                         ->label(__('Received By (Asset Manager / Storekeeper)'))
-                        ->options(fn () => User::pluck('name', 'id'))
+                        ->options(fn () => cache()->remember('users_options_simple', 300, fn () => User::pluck('name', 'id')))
                         ->searchable(),
                     Forms\Components\DatePicker::make('transfer_deadline')
                         ->label(__('Transfer Deadline'))
@@ -233,7 +250,7 @@ class ConfiscatedAssetResource extends Resource
                         ->closeOnDateSelection(),
                     Forms\Components\Select::make('transferred_to_sub_city_id')
                         ->label(__('Transferred to Sub City'))
-                        ->options(SubCity::pluck('name_am', 'id'))
+                        ->options(fn () => cache()->remember('subcities_options_simple', 3600, fn () => SubCity::pluck('name_am', 'id')))
                         ->searchable(),
                 ])
                 ->columns(2)
@@ -622,7 +639,7 @@ class ConfiscatedAssetResource extends Resource
                     ->visible(fn () => static::canManage()),
 
                 // Activity 2: Handover
-                Tables\Actions\Action::make('hand_over')
+                Actions\Action::make('hand_over')
                     ->label(__('Hand Over'))
                     ->icon('heroicon-o-arrow-right-circle')
                     ->color('warning')
@@ -630,7 +647,7 @@ class ConfiscatedAssetResource extends Resource
                     ->form([
                         Forms\Components\Select::make('received_by')
                             ->label(__('Received By (Asset Manager / Storekeeper)'))
-                            ->options(fn () => User::pluck('name', 'id'))
+                            ->options(fn () => cache()->remember('users_options_simple', 300, fn () => User::pluck('name', 'id')))
                             ->searchable()
                             ->required(),
                     ])
@@ -640,7 +657,7 @@ class ConfiscatedAssetResource extends Resource
                     }),
 
                 // Activity 3: Estimate
-                Tables\Actions\Action::make('estimate')
+                Actions\Action::make('estimate')
                     ->label(__('Estimate'))
                     ->icon('heroicon-o-calculator')
                     ->color('info')
@@ -659,7 +676,7 @@ class ConfiscatedAssetResource extends Resource
                     }),
 
                 // Activity 4: Transfer
-                Tables\Actions\Action::make('transfer')
+                Actions\Action::make('transfer')
                     ->label(__('Transfer'))
                     ->icon('heroicon-o-truck')
                     ->color('info')
@@ -667,7 +684,7 @@ class ConfiscatedAssetResource extends Resource
                     ->form([
                         Forms\Components\Select::make('sub_city_id')
                             ->label(__('Transfer to Sub City Depot'))
-                            ->options(SubCity::pluck('name_am', 'id'))
+                            ->options(fn () => cache()->remember('subcities_options_simple', 3600, fn () => SubCity::pluck('name_am', 'id')))
                             ->searchable()
                             ->required(),
                     ])
@@ -677,7 +694,7 @@ class ConfiscatedAssetResource extends Resource
                     }),
 
                 // Activity 5: Sell
-                Tables\Actions\Action::make('sell')
+                Actions\Action::make('sell')
                     ->label(__('Record Sale'))
                     ->icon('heroicon-o-banknotes')
                     ->color('success')
@@ -716,7 +733,7 @@ class ConfiscatedAssetResource extends Resource
                     ->modalDescription(__('This action is irreversible. The 60/40 revenue split will be calculated automatically per Regulation 150/2023 Article 28.')),
 
                 // Activity 6: Dispose
-                Tables\Actions\Action::make('dispose')
+                Actions\Action::make('dispose')
                     ->label(__('Dispose'))
                     ->icon('heroicon-o-trash')
                     ->color('gray')
@@ -739,8 +756,8 @@ class ConfiscatedAssetResource extends Resource
 
             // ── Bulk Actions ──────────
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make()
                         ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
                 ]),
                 Actions\ExportBulkAction::make()
