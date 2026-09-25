@@ -310,6 +310,22 @@ class FieldApiController extends Controller
                                 $violationRecordId = $existingVr->id;
                             } else {
                                 $violationType = ViolationType::first();
+                                if (! $violationType) {
+                                    $schedule = PenaltySchedule::firstOrCreate(
+                                        ['name_en' => 'Standard Enforcement'],
+                                        ['name_am' => 'መደበኛ ደንብ አስከባሪ', 'level' => 1, 'is_active' => true]
+                                    );
+                                    $violationType = ViolationType::firstOrCreate(
+                                        ['code' => 'VT-GENERAL'],
+                                        [
+                                            'penalty_schedule_id' => $schedule->id,
+                                            'name_am'             => 'አጠቃላይ የደንብ መተላለፍ',
+                                            'name_en'             => 'General Code Violation',
+                                            'fine_amount'         => 1000,
+                                            'is_active'           => true,
+                                        ]
+                                    );
+                                }
                                 $violator = Violator::firstOrCreate(
                                     ['phone' => '0900000000', 'full_name_am' => "ተከሳሽ (የአቤቱታ ቁጥር {$complaint->ticket_number})"],
                                     [
@@ -322,7 +338,7 @@ class FieldApiController extends Controller
 
                                 $vr = ViolationRecord::create([
                                     'violator_id'         => $violator->id,
-                                    'violation_type_id'   => $violationType?->id ?? 1,
+                                    'violation_type_id'   => $violationType->id,
                                     'sub_city_id'         => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
                                     'woreda_id'           => $complaint->woreda_id ?? $user->woreda_id ?? 1,
                                     'specific_location'   => $complaint->incident_location ?? 'On-site',
@@ -775,6 +791,22 @@ class FieldApiController extends Controller
                 $violationRecordId = $existingVr->id;
             } else {
                 $violationType = ViolationType::first();
+                if (! $violationType) {
+                    $schedule = PenaltySchedule::firstOrCreate(
+                        ['name_en' => 'Standard Enforcement'],
+                        ['name_am' => 'መደበኛ ደንብ አስከባሪ', 'level' => 1, 'is_active' => true]
+                    );
+                    $violationType = ViolationType::firstOrCreate(
+                        ['code' => 'VT-GENERAL'],
+                        [
+                            'penalty_schedule_id' => $schedule->id,
+                            'name_am'             => 'አጠቃላይ የደንብ መተላለፍ',
+                            'name_en'             => 'General Code Violation',
+                            'fine_amount'         => 1000,
+                            'is_active'           => true,
+                        ]
+                    );
+                }
                 $violator = Violator::firstOrCreate(
                     ['phone' => '0900000000', 'full_name_am' => "ተከሳሽ (የአቤቱታ ቁጥር {$complaint->ticket_number})"],
                     [
@@ -787,7 +819,7 @@ class FieldApiController extends Controller
 
                 $vr = ViolationRecord::create([
                     'violator_id'         => $violator->id,
-                    'violation_type_id'   => $violationType?->id ?? 1,
+                    'violation_type_id'   => $violationType->id,
                     'sub_city_id'         => $complaint->sub_city_id ?? $user->sub_city_id ?? 1,
                     'woreda_id'           => $complaint->woreda_id ?? $user->woreda_id ?? 1,
                     'specific_location'   => $complaint->incident_location ?? 'On-site',

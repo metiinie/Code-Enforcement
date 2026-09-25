@@ -122,6 +122,7 @@ class FieldEnforcementAndAnalyticsTest extends TestCase
             'code'           => 'SCHED-TEST',
             'name_am'        => 'የሙከራ ቅጣት መደብ',
             'name_en'        => 'Test Schedule',
+            'level'          => 1,
             'effective_from' => now()->subYear()->toDateString(),
             'is_active'      => true,
         ]);

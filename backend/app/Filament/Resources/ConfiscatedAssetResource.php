@@ -7,6 +7,7 @@ use App\Helpers\JurisdictionHelper;
 use App\Models\ConfiscatedAsset;
 use App\Models\SubCity;
 use App\Models\User;
+use App\Filament\Exports\ConfiscatedAssetExporter;
 use App\Models\ViolationRecord;
 use Filament\Actions;
 use Filament\Actions\Exports\Enums\ExportFormat;
@@ -608,6 +609,11 @@ class ConfiscatedAssetResource extends Resource
                     ->searchable()
                     ->preload(),
             ])
+            ->headerActions([
+                Actions\ExportAction::make()
+                    ->exporter(ConfiscatedAssetExporter::class)
+                    ->formats([ExportFormat::Csv]),
+            ])
 
             // ── Row-level Lifecycle Quick Actions ──────────
             ->actions([
@@ -737,6 +743,9 @@ class ConfiscatedAssetResource extends Resource
                     Tables\Actions\DeleteBulkAction::make()
                         ->visible(fn () => auth()->user()?->hasAnyRole(['admin', 'super_admin'])),
                 ]),
+                Actions\ExportBulkAction::make()
+                    ->exporter(ConfiscatedAssetExporter::class)
+                    ->formats([ExportFormat::Csv]),
             ]);
     }
 

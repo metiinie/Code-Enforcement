@@ -17,6 +17,7 @@ use App\Filament\Widgets\LatestEngagementsWidget;
 use App\Filament\Widgets\OfficerActionSummaryWidget;
 use App\Filament\Widgets\ViolationHeatmapWidget;
 use App\Filament\Widgets\EngagementByTypeChart;
+use App\Filament\Widgets\AssetManagementOverviewWidget;
 use App\Widgets\CaseManagementWidget;
 
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -64,6 +65,7 @@ class AdminPanelProvider extends PanelProvider
                 AwarenessStatsOverview::class,
                 CaseManagementWidget::class,
                 OfficerActionSummaryWidget::class,
+                AssetManagementOverviewWidget::class,
                 ViolationHeatmapWidget::class,
                 EngagementByTypeChart::class,
                 LatestEngagementsWidget::class,

@@ -213,6 +213,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'create_violation_records',
             'view_violation_records',
             'issue_warning_letters',
+            'seize_assets',
             'manage_violators',
             'manage_woreda_call_tips',
         ]);
