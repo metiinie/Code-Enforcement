@@ -828,7 +828,7 @@ class ComplaintResource extends Resource
             CaseAssignment::create([
                 'complaint_id' => $record->id,
                 'officer_id'   => $officer->id,
-                'assigned_by'  => auth()->id(),
+                'assigned_by'  => auth()->id() ?? User::value('id') ?? 1,
                 'status'       => 'assigned',
                 'notes'        => $data['assignment_note'] ?? null,
                 'due_date'     => $data['due_date'] ?? now()->addDays(5),
@@ -838,7 +838,7 @@ class ComplaintResource extends Resource
         CaseUpdate::create([
             'caseable_id'   => $record->id,
             'caseable_type' => Complaint::class,
-            'user_id'       => auth()->id(),
+            'user_id'       => auth()->id() ?? User::value('id') ?? 1,
             'update_type'   => 'assignment',
             'message'       => "Assigned to {$assignedUser->name}" . (!empty($data['assignment_note']) ? ": {$data['assignment_note']}" : ''),
             'is_public'     => false,
@@ -958,7 +958,7 @@ class ComplaintResource extends Resource
         CaseUpdate::create([
             'caseable_id'        => $record->id,
             'caseable_type'      => Complaint::class,
-            'user_id'            => auth()->id(),
+            'user_id'            => auth()->id() ?? User::value('id') ?? 1,
             'update_type'        => 'survey_dispatched',
             'message'            => "Satisfaction survey dispatched via " . strtoupper($channel) . " to " . ($data['recipient_phone'] ?? $data['recipient_email'] ?? 'citizen'),
             'is_public'          => false,
@@ -990,7 +990,7 @@ class ComplaintResource extends Resource
         if (in_array($newStatus, ['resolved', 'closed'], true)) {
             $updateData['resolution'] = $notes;
             $updateData['resolved_at'] = now();
-            $updateData['resolved_by'] = auth()->id();
+            $updateData['resolved_by'] = auth()->id() ?? User::value('id') ?? 1;
         } else {
             $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . $notes);
         }
@@ -1000,7 +1000,7 @@ class ComplaintResource extends Resource
         CaseUpdate::create([
             'caseable_id'   => $record->id,
             'caseable_type' => Complaint::class,
-            'user_id'       => auth()->id(),
+            'user_id'       => auth()->id() ?? User::value('id') ?? 1,
             'update_type'   => 'status_change',
             'message'       => "Status updated to " . ucfirst(str_replace('_', ' ', $newStatus)) . ": {$notes}",
             'is_public'     => true,
