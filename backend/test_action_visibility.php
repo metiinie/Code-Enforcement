@@ -24,10 +24,10 @@ $actions = [
     'check_in_normal' => function($r) {
         $u = Auth::user();
         if (!$u || !$u->can('manage_attendance') || $r->status === 'unassigned' || $r->id <= 0) return false;
-        if (!$r->isWithinShift(\Carbon\Carbon::now('Africa/Addis_Ababa')) || $r->status !== 'scheduled') return false;
+        if (!$r->isWithinShift(\Illuminate\Support\Carbon::now('Africa/Addis_Ababa')) || $r->status !== 'scheduled') return false;
         $att = \App\Models\Attendance::findForShiftAssignmentToday($r);
         if ($att && $att->check_in) return false;
-        $now = \Carbon\Carbon::now('Africa/Addis_Ababa');
+        $now = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa');
         $w = $r->shiftWindowForInstant($now);
         if (!$w) return false;
         $graceEnd = $w['start']->copy()->addMinutes(\App\Models\Attendance::GRACE_MINUTES);
@@ -36,10 +36,10 @@ $actions = [
     'check_in_late' => function($r) {
         $u = Auth::user();
         if (!$u || !$u->can('manage_attendance') || $r->status === 'unassigned' || $r->id <= 0) return false;
-        if (!$r->isWithinShift(\Carbon\Carbon::now('Africa/Addis_Ababa')) || $r->status !== 'scheduled') return false;
+        if (!$r->isWithinShift(\Illuminate\Support\Carbon::now('Africa/Addis_Ababa')) || $r->status !== 'scheduled') return false;
         $att = \App\Models\Attendance::findForShiftAssignmentToday($r);
         if ($att && $att->check_in) return false;
-        $now = \Carbon\Carbon::now('Africa/Addis_Ababa');
+        $now = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa');
         $w = $r->shiftWindowForInstant($now);
         if (!$w) return false;
         $graceEnd = $w['start']->copy()->addMinutes(\App\Models\Attendance::GRACE_MINUTES);
@@ -48,7 +48,7 @@ $actions = [
     'check_out_normal' => function($r) {
         $u = Auth::user();
         if (!$u || !$u->can('manage_attendance') || $r->status === 'unassigned' || $r->id <= 0) return false;
-        $now = \Carbon\Carbon::now('Africa/Addis_Ababa');
+        $now = \Illuminate\Support\Carbon::now('Africa/Addis_Ababa');
         if (!$r->isWithinShift($now) || $r->status !== 'scheduled') return false;
         $att = \App\Models\Attendance::findForShiftAssignmentToday($r);
         return ($att && $att->check_in && !$att->check_out);
