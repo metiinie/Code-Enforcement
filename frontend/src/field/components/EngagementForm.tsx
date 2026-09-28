@@ -27,7 +27,36 @@ interface EngagementFormProps {
 export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSuccess }) => {
   const { session, isOnline, triggerSync } = useFieldAuth();
   const { alert } = useDialog();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
+
+  const SUB_CITY_EN: Record<number, string> = {
+    1: 'Addis Ketema',
+    2: 'Akaky Kaliti',
+    3: 'Arada',
+    4: 'Bole',
+    5: 'Gullele',
+    6: 'Kirkos',
+    7: 'Kolfe Keranio',
+    8: 'Lideta',
+    9: 'Nifas Silk-Lafto',
+    10: 'Yeka',
+    11: 'Lemi Kura',
+  };
+
+  const getViolationTypeLabel = (key: string, fallback: string) => {
+    switch (key) {
+      case 'illegal_street_and_woreda_trade':
+        return t('ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ', 'Illegal Street and Woreda Trade', 'Daldala Daandii Seeraan Alaa');
+      case 'illegal_construction':
+        return t('ህገወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa');
+      case 'illegal_waste_handling_and_disposal':
+        return t('ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ', 'Illegal Waste Disposal', 'Gatinsa Kosii Seeraan Alaa');
+      case 'disturbance_activity':
+        return t('አዋኪ ድርጊት', 'Nuisance Activity', 'Gochoota Jeequmsaa');
+      default:
+        return fallback;
+    }
+  };
 
   // Load master data from Dexie
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), [], []);

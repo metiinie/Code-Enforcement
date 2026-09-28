@@ -113,6 +113,37 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
     }
   };
 
+  const SUB_CITY_EN: Record<number, string> = {
+    1: 'Addis Ketema',
+    2: 'Akaky Kaliti',
+    3: 'Arada',
+    4: 'Bole',
+    5: 'Gullele',
+    6: 'Kirkos',
+    7: 'Kolfe Keranio',
+    8: 'Lideta',
+    9: 'Nifas Silk-Lafto',
+    10: 'Yeka',
+    11: 'Lemi Kura',
+  };
+
+  const getViolationTypeLabel = (key: string, fallback: string) => {
+    switch (key) {
+      case 'illegal_street_and_woreda_trade':
+        return t('ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ', 'Illegal Street and Woreda Trade', 'Daldala Daandii Seeraan Alaa');
+      case 'illegal_construction':
+        return t('ህገወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa');
+      case 'illegal_waste_handling_and_disposal':
+        return t('ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ', 'Illegal Waste Disposal', 'Gatinsa Kosii Seeraan Alaa');
+      case 'land_invasion':
+        return t('መሬት ወረራ', 'Land Encroachment', 'Qabannaa Lafa Seeraan Alaa');
+      case 'disturbance_activity':
+        return t('አዋኪ ድርጊት', 'Nuisance Activity', 'Gochoota Jeequmsaa');
+      default:
+        return fallback;
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-24">
       {/* Back CTA */}
@@ -123,11 +154,11 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           className="flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white transition py-1"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>ወደ ዋና ገጽ ተመለስ</span>
+          <span>{t('ወደ ዋና ገጽ ተመለስ', 'Back to Main Page', 'Gara Fuula Duraatti')}</span>
         </button>
 
         <span className="text-xs bg-amber-950/80 text-amber-400 border border-amber-700/50 px-3 py-1 rounded-full font-semibold">
-          የመስክ ጥቆማ (Field Tip)
+          {t('የመስክ ጥቆማ', 'Field Tip', 'Eeruu Dirree')}
         </span>
       </div>
 
@@ -135,17 +166,21 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
         <div>
           <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-400" />
-            <span>የመስክ ጥቆማ መመዝገቢያ</span>
+            <span>{t('የመስክ ጥቆማ መመዝገቢያ', 'Register Field Tip', 'Eeruu Dirree Galmeessi')}</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            በስምሪት ወቅት የተስተዋሉ የደንብ መተላለፍ ጥፋቶችን ወዲያውኑ ይመዝግቡ።
+            {t(
+              'በስምሪት ወቅት የተስተዋሉ የደንብ መተላለፍ ጥፋቶችን ወዲያውኑ ይመዝግቡ።',
+              'Record code violations observed during field operations immediately.',
+              'Badiilee seeraa yeroo duula dirreetti mul\'atan battalumatti galmeessaa.'
+            )}
           </p>
         </div>
 
         {/* 1. Violation Category */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5">
-            የጥፋት አይነት (Violation Type) *
+            {t('የጥፋት አይነት', 'Violation Type', 'Gosa Badii')} *
           </label>
           <select
             value={violationType}
@@ -155,16 +190,26 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
             {violationTypes && violationTypes.length > 0 ? (
               violationTypes.map((v) => (
                 <option key={v.key} value={v.key}>
-                  {v.label}
+                  {getViolationTypeLabel(v.key, v.label)}
                 </option>
               ))
             ) : (
               <>
-                <option value="illegal_street_and_woreda_trade">ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ</option>
-                <option value="illegal_construction">ህገወጥ ግንባታ</option>
-                <option value="illegal_waste_handling_and_disposal">ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ</option>
-                <option value="land_invasion">መሬት ወረራ</option>
-                <option value="disturbance_activity">አዋኪ ድርጊት</option>
+                <option value="illegal_street_and_woreda_trade">
+                  {t('ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ', 'Illegal Street and Woreda Trade', 'Daldala Daandii Seeraan Alaa')}
+                </option>
+                <option value="illegal_construction">
+                  {t('ህገወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa')}
+                </option>
+                <option value="illegal_waste_handling_and_disposal">
+                  {t('ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ', 'Illegal Waste Disposal', 'Gatinsa Kosii Seeraan Alaa')}
+                </option>
+                <option value="land_invasion">
+                  {t('መሬት ወረራ', 'Land Encroachment', 'Qabannaa Lafa Seeraan Alaa')}
+                </option>
+                <option value="disturbance_activity">
+                  {t('አዋኪ ድርጊት', 'Nuisance Activity', 'Gochoota Jeequmsaa')}
+                </option>
               </>
             )}
           </select>
@@ -175,7 +220,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />
-              <span>ክፍለ ከተማ (Sub-City) *</span>
+              <span>{t('ክፍለ ከተማ', 'Sub-City', 'Kutaa Magaalaa')} *</span>
             </label>
             <select
               value={subCityId}
@@ -190,11 +235,11 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
               {subCities && subCities.length > 0 ? (
                 subCities.map((sc) => (
                   <option key={sc.id} value={sc.id}>
-                    {sc.name_am}
+                    {locale === 'en' ? SUB_CITY_EN[sc.id] || sc.name_am : sc.name_am}
                   </option>
                 ))
               ) : (
-                <option value={1}>አዲስ ከተማ (Addis Ketema)</option>
+                <option value={1}>{t('አዲስ ከተማ', 'Addis Ketema', 'Addis Ketema')}</option>
               )}
             </select>
           </div>
@@ -202,7 +247,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />
-              <span>ወረዳ (Woreda) *</span>
+              <span>{t('ወረዳ', 'Woreda', 'Aanaa')} *</span>
             </label>
             <select
               value={woredaId}
@@ -212,11 +257,13 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
               {filteredWoredas.length > 0 ? (
                 filteredWoredas.map((w) => (
                   <option key={w.id} value={w.id}>
-                    {w.name_am}
+                    {locale === 'en'
+                      ? `Woreda ${w.name_am.replace(/[^0-9]/g, '') || w.id}`
+                      : w.name_am}
                   </option>
                 ))
               ) : (
-                <option value={1}>ወረዳ 01</option>
+                <option value={1}>{t('ወረዳ 01', 'Woreda 01', 'Aanaa 01')}</option>
               )}
             </select>
           </div>
@@ -226,11 +273,11 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              ትክክለኛ ቦታ / መለያ (Specific Location) *
+              {t('ትክክለኛ ቦታ መለያ', 'Specific Location Landmark', 'Bakka Murtaa\'aa')} *
             </label>
             <input
               type="text"
-              placeholder="ምሳሌ: መርካቶ ሸማ ተራ ህንጻ ፊትለፊት"
+              placeholder={t('ምሳሌ: መርካቶ ሸማ ተራ ህንጻ ፊትለፊት', 'e.g. In front of Merkato Shema Tera building', 'Fkn: Fuuldura gamoo Markaatoo Shammaa Taraatti')}
               value={violationLocation}
               onChange={(e) => setViolationLocation(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500"
@@ -241,7 +288,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
-              <span>ቀን (Date) *</span>
+              <span>{t('ቀን', 'Date', 'Guyyaa')} *</span>
             </label>
             <input
               type="date"
@@ -256,14 +303,14 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
         {/* 4. Urgency Level */}
         <div>
           <label className="block text-xs font-bold uppercase text-slate-300 mb-2">
-            አስቸኳይነት ደረጃ (Urgency Level)
+            {t('አስቸኳይነት ደረጃ', 'Urgency Level', 'Sadarkaa Ariifachiisummaa')}
           </label>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { id: 'low', label: 'ዝቅተኛ', color: 'border-slate-600 text-slate-300' },
-              { id: 'medium', label: 'መካከለኛ', color: 'border-blue-500 text-blue-300' },
-              { id: 'high', label: 'ከፍተኛ', color: 'border-amber-500 text-amber-300' },
-              { id: 'immediate', label: 'አፋጣኝ!', color: 'border-red-500 text-red-300' },
+              { id: 'low', label: t('ዝቅተኛ', 'Low', 'Gadi Aanaa'), color: 'border-slate-600 text-slate-300' },
+              { id: 'medium', label: t('መካከለኛ', 'Medium', 'Giddu-Galeessa'), color: 'border-blue-500 text-blue-300' },
+              { id: 'high', label: t('ከፍተኛ', 'High', 'Olaanaa'), color: 'border-amber-500 text-amber-300' },
+              { id: 'immediate', label: t('አፋጣኝ!', 'Immediate!', 'Ariifachiisaa!'), color: 'border-red-500 text-red-300' },
             ].map((urg) => {
               const isSelected = urgencyLevel === urg.id;
               return (
@@ -286,18 +333,22 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
 
         {/* 5. Photo Evidence (Offline-First Camera & Gallery) */}
         <PhotoCapture
-          label="የፎቶ ማስረጃ (Photo Evidence)"
+          label={t('የፎቶ ማስረጃ', 'Photo Evidence', 'Ragaa Suuraa')}
           onPhotoChange={setPhoto}
         />
 
         {/* 6. Notes */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5">
-            ተጨማሪ መግለጫ / ዝርዝር ሁኔታ (Notes & Details)
+            {t('ተጨማሪ መግለጫ እና ዝርዝር ሁኔታ', 'Additional Notes and Details', 'Ibsa Dabalataa fi Bal\'ina')}
           </label>
           <textarea
             rows={3}
-            placeholder="የጥፋተኛው ገለፃ፣ የተሽከርካሪ ታርጋ ቁጥር፣ የይዞታ ሁኔታ..."
+            placeholder={t(
+              'የጥፋተኛው ገለፃ፣ የተሽከርካሪ ታርጋ ቁጥር፣ የይዞታ ሁኔታ...',
+              'Offender description, vehicle plate number, site conditions...',
+              'Ibsa miidhamaa, lakkoofsa gabatee konkolaataa, haala iddoo...'
+            )}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-amber-500 placeholder-slate-500"
@@ -309,7 +360,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
           {savedSuccess ? (
             <div className="w-full py-3.5 bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 animate-bounce">
               <Check className="w-5 h-5" />
-              <span>ጥቆማው በስኬት ተመዝግቧል!</span>
+              <span>{t('ጥቆማው በስኬት ተመዝግቧል!', 'Tip successfully submitted!', 'Eeruun milkaa\'inaan galmaa\'eera!')}</span>
             </div>
           ) : (
             <button
@@ -318,7 +369,7 @@ export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSu
               className="w-full py-4 bg-amber-600 hover:bg-amber-500 active:scale-[0.99] text-white text-base font-bold rounded-xl shadow-lg shadow-amber-950 flex items-center justify-center gap-2 transition"
             >
               <Save className="w-5 h-5" />
-              <span>{isSubmitting ? 'በመመዝገብ ላይ...' : 'ጥቆማውን አስቀምጥ (Save Tip)'}</span>
+              <span>{isSubmitting ? t('በመመዝገብ ላይ...', 'Submitting...', 'Galmeessaa jira...') : t('ጥቆማውን አስቀምጥ', 'Save Tip', 'Eeruu Galmeessi')}</span>
             </button>
           )}
         </div>
