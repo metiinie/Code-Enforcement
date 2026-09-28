@@ -176,7 +176,7 @@ class ComplaintResource extends Resource
                     ->label('View Details')
                     ->icon('heroicon-o-eye'),
 
-                // Assign Action
+                // Assign Action (Initial Assignment for Unassigned Complaints)
                 Action::make('assign')
                     ->label('Assign')
                     ->icon('heroicon-o-user-plus')
@@ -186,6 +186,20 @@ class ComplaintResource extends Resource
                         static::assignComplaint($record, $data);
                     })
                     ->visible(fn(Complaint $record) => static::canAssignComplaint($record)),
+
+                // Reassign Action (Transfer Active Assigned Complaint)
+                Action::make('reassign')
+                    ->label('Reassign')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->modalHeading(fn (Complaint $record) => "Reassign Complaint #{$record->ticket_number}")
+                    ->modalDescription(fn (Complaint $record) => "⚠️ Currently assigned to " . ($record->assignedTo?->name ?? 'an officer') . ". Selecting a new officer will transfer investigation responsibility.")
+                    ->modalSubmitActionLabel('Confirm Reassignment')
+                    ->form(fn (Complaint $record) => static::getAssignFormSchema($record, isReassignment: true))
+                    ->action(function (Complaint $record, array $data) {
+                        static::assignComplaint($record, $data);
+                    })
+                    ->visible(fn(Complaint $record) => static::canReassignComplaint($record)),
 
                 // Request More Information
                 Action::make('request_info')
@@ -359,6 +373,7 @@ class ComplaintResource extends Resource
                         ->label('Assign Selected')
                         ->icon('heroicon-o-user-plus')
                         ->color('success')
+                        ->visible(fn () => static::canUserAssignComplaints())
                         ->modalHeading('Bulk Assign Complaints to Officer / Investigator')
                         ->modalDescription('Assign all selected pending or under-review complaints as one batch to a single officer.')
                         ->modalSubmitActionLabel('Confirm Bulk Assignment')
@@ -561,19 +576,53 @@ class ComplaintResource extends Resource
             ]);
     }
 
-    public static function canAssignComplaint(Complaint $record, ?User $user = null): bool
+    public static function canUserAssignComplaints(?User $user = null): bool
     {
         $user = $user ?? auth()->user();
         if (! $user) {
             return false;
         }
 
-        if (in_array($record->status, ['resolved', 'closed'], true)) {
+        // Explicitly exclude patrol officers, field officers, and front-desk call agents
+        // who should not assign cases unless they have administrative or supervisor roles
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer', 'call_center_agent'])
+            && ! $user->hasAnyRole(['super_admin', 'admin', 'supervisor', 'call_center_manager'])) {
             return false;
         }
 
-        return $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'call_center_manager'])
-            || $user->can('manage_complaints');
+        return $user->hasAnyRole(['super_admin', 'admin', 'supervisor', 'call_center_manager'])
+            || $user->can('assign_cases');
+    }
+
+    public static function canAssignComplaint(Complaint $record, ?User $user = null): bool
+    {
+        if (! static::canUserAssignComplaints($user)) {
+            return false;
+        }
+
+        // Terminal or already-progressing statuses cannot receive initial assignment
+        if (in_array($record->status, ['resolved', 'closed', 'rejected', 'assigned', 'investigating', 'in_progress'], true)) {
+            return false;
+        }
+
+        // Initial assignment is only valid when the complaint is unassigned
+        // and in pending, under_review, or reopened status.
+        return empty($record->assigned_to) && in_array($record->status, ['pending', 'under_review', 'reopened'], true);
+    }
+
+    public static function canReassignComplaint(Complaint $record, ?User $user = null): bool
+    {
+        if (! static::canUserAssignComplaints($user)) {
+            return false;
+        }
+
+        // Terminal statuses can never be reassigned
+        if (in_array($record->status, ['resolved', 'closed', 'rejected'], true)) {
+            return false;
+        }
+
+        // Reassignment is valid when the case is already assigned and active in investigation/progress
+        return ! empty($record->assigned_to) || in_array($record->status, ['assigned', 'investigating', 'in_progress'], true);
     }
 
     public static function canSendSurvey(Complaint $record, ?User $user = null): bool
@@ -588,9 +637,14 @@ class ComplaintResource extends Resource
             return false;
         }
 
+        // Disallow field patrol officers
+        if ($user->hasAnyRole(['field_officer', 'enforcement_officer', 'officer', 'call_center_agent'])
+            && ! $user->hasAnyRole(['super_admin', 'admin', 'supervisor', 'call_center_manager'])) {
+            return false;
+        }
+
         // City Admin, Super Admin, Supervisor, or Call Center Manager
-        return $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'call_center_manager'])
-            || $user->can('manage_complaints');
+        return $user->hasAnyRole(['admin', 'super_admin', 'supervisor', 'call_center_manager']);
     }
 
     public static function getAssignableOfficers(?Complaint $complaint = null, ?User $currentUser = null): array
@@ -651,20 +705,30 @@ class ComplaintResource extends Resource
         return $options;
     }
 
-    public static function getAssignFormSchema(Complaint $record): array
+    public static function getAssignFormSchema(Complaint $record, bool $isReassignment = false): array
     {
+        $currentOfficerName = $record->assignedTo?->name;
+
         return [
             Forms\Components\Select::make('assigned_to')
-                ->label(fn () => $record->isInternalAffairs() ? 'Assign To Investigator (Internal Affairs)' : 'Assign To Officer')
-                ->helperText(fn () => $record->isInternalAffairs()
-                    ? '⚠️ Internal Affairs: In accordance with segregation of duties, only supervisors and administrators may investigate complaints alleging officer misconduct or corruption.'
-                    : null
+                ->label(fn () => $record->isInternalAffairs()
+                    ? ($isReassignment ? 'Reassign To Investigator (Internal Affairs)' : 'Assign To Investigator (Internal Affairs)')
+                    : ($isReassignment ? 'Reassign To Officer' : 'Assign To Officer')
                 )
+                ->helperText(function () use ($record, $isReassignment, $currentOfficerName) {
+                    if ($record->isInternalAffairs()) {
+                        return '⚠️ Internal Affairs: In accordance with segregation of duties, only supervisors and administrators may investigate complaints alleging officer misconduct or corruption.';
+                    }
+                    if ($isReassignment && $currentOfficerName) {
+                        return "Currently assigned to {$currentOfficerName}. Selecting a new officer will transfer investigation responsibility.";
+                    }
+                    return null;
+                })
                 ->options(fn () => static::getAssignableOfficers($record))
                 ->searchable()
                 ->required()
                 ->rules([
-                    function (string $attribute, $value, \Closure $fail) use ($record) {
+                    fn (): \Closure => function (string $attribute, $value, \Closure $fail) use ($record) {
                         $candidate = User::find($value);
                         if (! $candidate) {
                             $fail('The selected officer was not found.');
@@ -693,8 +757,10 @@ class ComplaintResource extends Resource
                 ])
                 ->default($record->priority),
             Forms\Components\Textarea::make('assignment_note')
-                ->label('Internal Instructions / Operational Notes')
-                ->placeholder('Specify priority directives, evidence to inspect, or investigation timeline.')
+                ->label($isReassignment ? 'Reassignment Reason & Operational Directives' : 'Internal Instructions / Operational Notes')
+                ->placeholder($isReassignment
+                    ? 'State reasons for reassignment (e.g., officer unavailable, case escalated, jurisdiction change) and instructions.'
+                    : 'Specify priority directives, evidence to inspect, or investigation timeline.')
                 ->rows(3),
         ];
     }
@@ -706,6 +772,9 @@ class ComplaintResource extends Resource
             Notification::make()->title('Selected officer not found')->danger()->send();
             return;
         }
+
+        $previousAssignee = $record->assignedTo;
+        $isReassignment = ! empty($record->assigned_to) && (int) $record->assigned_to !== (int) $assignedUser->id;
 
         $officer = Officer::getOrCreateForUser($assignedUser);
 
@@ -719,9 +788,12 @@ class ComplaintResource extends Resource
             $updateData['priority'] = $data['priority'];
         }
 
+        $actionType = $isReassignment ? 'Reassigned' : 'Assigned';
+        $adminName = auth()->user()?->name ?? 'Administrator';
+
         if (! empty($data['assignment_note'])) {
-            $adminName = auth()->user()?->name ?? 'Administrator';
-            $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . "[Assigned by {$adminName}]: " . $data['assignment_note']);
+            $notePrefix = "[{$actionType} by {$adminName}]: ";
+            $updateData['investigation_notes'] = trim(($record->investigation_notes ? $record->investigation_notes . "\n\n" : '') . $notePrefix . $data['assignment_note']);
         }
 
         if ($officer && $officer->department_id) {
@@ -730,6 +802,13 @@ class ComplaintResource extends Resource
 
         $record->update($updateData);
 
+        // Update previous active assignment if reassigned
+        if ($isReassignment) {
+            CaseAssignment::where('complaint_id', $record->id)
+                ->where('status', 'assigned')
+                ->update(['status' => 'transferred']);
+        }
+
         // Create a CaseAssignment record
         if ($officer) {
             CaseAssignment::create([
@@ -737,17 +816,21 @@ class ComplaintResource extends Resource
                 'officer_id'   => $officer->id,
                 'assigned_by'  => auth()->id() ?? User::value('id') ?? 1,
                 'status'       => 'assigned',
-                'notes'        => $data['assignment_note'] ?? null,
+                'notes'        => $data['assignment_note'] ?? ($isReassignment ? "Transferred from " . ($previousAssignee?->name ?? 'previous officer') : null),
                 'due_date'     => $data['due_date'] ?? now()->addDays(5),
             ]);
         }
+
+        $auditMessage = $isReassignment
+            ? "Reassigned from " . ($previousAssignee?->name ?? 'previous officer') . " to {$assignedUser->name}" . (!empty($data['assignment_note']) ? ": {$data['assignment_note']}" : '')
+            : "Assigned to {$assignedUser->name}" . (!empty($data['assignment_note']) ? ": {$data['assignment_note']}" : '');
 
         CaseUpdate::create([
             'caseable_id'   => $record->id,
             'caseable_type' => Complaint::class,
             'user_id'       => auth()->id() ?? User::value('id') ?? 1,
             'update_type'   => 'assignment',
-            'message'       => "Assigned to {$assignedUser->name}" . (!empty($data['assignment_note']) ? ": {$data['assignment_note']}" : ''),
+            'message'       => $auditMessage,
             'is_public'     => false,
         ]);
 
@@ -758,7 +841,7 @@ class ComplaintResource extends Resource
         }
 
         Notification::make()
-            ->title('Complaint assigned successfully')
+            ->title($isReassignment ? 'Complaint reassigned successfully' : 'Complaint assigned successfully')
             ->body("Case #{$record->ticket_number} assigned to {$assignedUser->name}")
             ->success()
             ->send();

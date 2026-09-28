@@ -89,22 +89,42 @@ class ComplaintWorkflowGapsTest extends TestCase
     {
         $admin = $this->createMockUserWithRole(106, 'Admin User', 'admin');
         $fieldOfficer = $this->createMockUserWithRole(107, 'Field Patrol', 'field_officer');
+        $supervisor = $this->createMockUserWithRole(108, 'Supervisor', 'supervisor');
 
-        $pending = new Complaint(['status' => 'pending']);
-        $assigned = new Complaint(['status' => 'assigned']);
-        $resolved = new Complaint(['status' => 'resolved']);
-        $closed = new Complaint(['status' => 'closed']);
+        $pending = new Complaint(['status' => 'pending', 'assigned_to' => null]);
+        $underReview = new Complaint(['status' => 'under_review', 'assigned_to' => null]);
+        $assigned = new Complaint(['status' => 'assigned', 'assigned_to' => 201]);
+        $investigating = new Complaint(['status' => 'investigating', 'assigned_to' => 201]);
+        $resolved = new Complaint(['status' => 'resolved', 'assigned_to' => 201]);
+        $closed = new Complaint(['status' => 'closed', 'assigned_to' => 201]);
 
-        // Admin can assign pending and assigned (for reassignment)
+        // 1. Role-level assignment capability
+        $this->assertTrue(ComplaintResource::canUserAssignComplaints($admin));
+        $this->assertTrue(ComplaintResource::canUserAssignComplaints($supervisor));
+        $this->assertFalse(ComplaintResource::canUserAssignComplaints($fieldOfficer));
+
+        // 2. Initial Assign Action (visible ONLY when unassigned)
         $this->assertTrue(ComplaintResource::canAssignComplaint($pending, $admin));
-        $this->assertTrue(ComplaintResource::canAssignComplaint($assigned, $admin));
+        $this->assertTrue(ComplaintResource::canAssignComplaint($underReview, $admin));
+        // Once assigned, initial "Assign" is hidden to prevent duplicate assignment loops
+        $this->assertFalse(ComplaintResource::canAssignComplaint($assigned, $admin));
+        $this->assertFalse(ComplaintResource::canAssignComplaint($investigating, $admin));
+        // Field officers can never assign
+        $this->assertFalse(ComplaintResource::canAssignComplaint($pending, $fieldOfficer));
+        $this->assertFalse(ComplaintResource::canAssignComplaint($assigned, $fieldOfficer));
 
-        // Cannot assign closed or resolved cases
+        // 3. Reassign Action (visible ONLY for active assigned cases)
+        $this->assertFalse(ComplaintResource::canReassignComplaint($pending, $admin));
+        $this->assertTrue(ComplaintResource::canReassignComplaint($assigned, $admin));
+        $this->assertTrue(ComplaintResource::canReassignComplaint($investigating, $admin));
+        // Field officers cannot reassign
+        $this->assertFalse(ComplaintResource::canReassignComplaint($assigned, $fieldOfficer));
+
+        // 4. Closed or resolved cases can neither be assigned nor reassigned
         $this->assertFalse(ComplaintResource::canAssignComplaint($resolved, $admin));
         $this->assertFalse(ComplaintResource::canAssignComplaint($closed, $admin));
-
-        // Regular field officer cannot assign complaints
-        $this->assertFalse(ComplaintResource::canAssignComplaint($pending, $fieldOfficer));
+        $this->assertFalse(ComplaintResource::canReassignComplaint($resolved, $admin));
+        $this->assertFalse(ComplaintResource::canReassignComplaint($closed, $admin));
     }
 
     public function test_dispatch_survey_records_audit_and_updates_contact(): void
@@ -288,4 +308,69 @@ class ComplaintWorkflowGapsTest extends TestCase
         // c3 was resolved, so it remained resolved and untouched!
         $this->assertEquals('resolved', $c3->status);
     }
+
+    public function test_reassign_complaint_transfers_assignment_and_audits(): void
+    {
+        $officerA = User::first() ?? User::factory()->create();
+        $officerB = User::where('id', '!=', $officerA->id)->first() ?? User::factory()->create(['name' => 'Officer Bekele', 'email' => 'bekele.reassign@example.com']);
+
+        $complaint = Complaint::create([
+            'full_name' => 'Reassignment Test Citizen',
+            'phone' => '+251912345678',
+            'email' => 'reassign@example.com',
+            'complaint_type' => 'sanitation',
+            'description' => 'Test case for officer transfer',
+            'priority' => 'medium',
+            'status' => 'pending',
+        ]);
+
+        // First assignment
+        ComplaintResource::assignComplaint($complaint, [
+            'assigned_to' => $officerA->id,
+            'assignment_note' => 'Initial assignment to Officer A',
+            'due_date' => now()->addDays(5)->toDateString(),
+            'priority' => 'medium',
+        ]);
+
+        $complaint->refresh();
+        $this->assertEquals('assigned', $complaint->status);
+        $this->assertEquals($officerA->id, $complaint->assigned_to);
+
+        // Reassignment to Officer B
+        ComplaintResource::assignComplaint($complaint, [
+            'assigned_to' => $officerB->id,
+            'assignment_note' => 'Transferred because Officer A is on leave',
+            'due_date' => now()->addDays(7)->toDateString(),
+            'priority' => 'high',
+        ]);
+
+        $complaint->refresh();
+        $this->assertEquals('assigned', $complaint->status);
+        $this->assertEquals($officerB->id, $complaint->assigned_to);
+        $this->assertEquals('high', $complaint->priority);
+
+        // Verify previous assignment is marked as transferred
+        $prevAssignment = CaseAssignment::where('complaint_id', $complaint->id)
+            ->where('officer_id', Officer::where('user_id', $officerA->id)->value('id'))
+            ->first();
+        $this->assertNotNull($prevAssignment);
+        $this->assertEquals('transferred', $prevAssignment->status);
+
+        // Verify new assignment is assigned
+        $newAssignment = CaseAssignment::where('complaint_id', $complaint->id)
+            ->where('officer_id', Officer::where('user_id', $officerB->id)->value('id'))
+            ->first();
+        $this->assertNotNull($newAssignment);
+        $this->assertEquals('assigned', $newAssignment->status);
+
+        // Verify reassignment audit trail
+        $reassignAudit = CaseUpdate::where('caseable_id', $complaint->id)
+            ->where('update_type', 'assignment')
+            ->where('message', 'like', '%Reassigned from%')
+            ->first();
+        $this->assertNotNull($reassignAudit);
+        $this->assertStringContainsString('Reassigned from', $reassignAudit->message);
+        $this->assertStringContainsString($officerB->name, $reassignAudit->message);
+    }
 }
+

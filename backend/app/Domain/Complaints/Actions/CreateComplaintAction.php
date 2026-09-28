@@ -31,11 +31,11 @@ class CreateComplaintAction
                     });
                 }
 
-                // Same contact email and subject
-                if (!empty($data->email) && !empty($data->subject)) {
+                // Same contact email and same complaint type
+                if (!empty($data->email)) {
                     $query->orWhere(function ($sub) use ($data) {
                         $sub->where('email', $data->email)
-                            ->where('subject', $data->subject);
+                            ->where('complaint_type', $data->complaintType);
                     });
                 }
 
@@ -72,6 +72,10 @@ class CreateComplaintAction
             $storedAttachments[] = $path;
         }
 
+        $combinedDescription = !empty($data->subject)
+            ? "[{$data->subject}]\n\n{$data->description}"
+            : $data->description;
+
         $complaint = Complaint::create([
             'full_name' => $data->fullName,
             'email' => $data->email,
@@ -86,8 +90,7 @@ class CreateComplaintAction
             'incident_location' => $data->incidentLocation,
             'officer_name' => $data->officerName,
             'officer_badge' => $data->officerBadge,
-            'subject' => $data->subject,
-            'description' => $data->description,
+            'description' => $combinedDescription,
             'evidence_description' => $data->evidenceDescription,
             'priority' => $data->priority,
             'confiscated_items' => $data->confiscatedItems,

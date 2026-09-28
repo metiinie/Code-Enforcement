@@ -27,6 +27,21 @@ class ViewComplaint extends ViewRecord
                 })
                 ->visible(fn (): bool => ComplaintResource::canAssignComplaint($this->getRecord())),
 
+            Actions\Action::make('reassign')
+                ->label('Reassign')
+                ->icon('heroicon-o-arrow-path')
+                ->color('warning')
+                ->modalHeading(fn () => "Reassign Complaint #{$this->getRecord()->ticket_number}")
+                ->modalDescription(fn () => "⚠️ Currently assigned to " . ($this->getRecord()->assignedTo?->name ?? 'an officer') . ". Selecting a new officer will transfer investigation responsibility.")
+                ->modalSubmitActionLabel('Confirm Reassignment')
+                ->form(fn () => ComplaintResource::getAssignFormSchema($this->getRecord(), isReassignment: true))
+                ->action(function (array $data): void {
+                    /** @var Complaint $record */
+                    $record = $this->getRecord();
+                    ComplaintResource::assignComplaint($record, $data);
+                })
+                ->visible(fn (): bool => ComplaintResource::canReassignComplaint($this->getRecord())),
+
             Actions\Action::make('update_status')
                 ->label('Update Status')
                 ->icon('heroicon-o-arrow-path')

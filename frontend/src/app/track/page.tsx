@@ -8,7 +8,7 @@ import { CaseTimeline } from '@/components/CaseTimeline';
 import { useLanguage } from '@/context/LanguageContext';
 
 function TrackContent() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
@@ -68,11 +68,16 @@ function TrackContent() {
   // Auto-detect and trigger search if query string is present
   useEffect(() => {
     if (initialQuery.trim()) {
-      handleSearch(initialQuery.trim());
+      const q = initialQuery.trim();
+      const isTipPattern = q.toUpperCase().startsWith('TIP-') || (q.length >= 24 && !q.toUpperCase().startsWith('CMP-'));
+      const detectedTab = isTipPattern ? 'tip' : 'complaint';
+      setActiveTab(detectedTab);
+      setQueryInput(q);
+      handleSearch(q, detectedTab);
     }
   }, [initialQuery]);
 
-  const handleSearch = async (overrideQuery?: string) => {
+  const handleSearch = async (overrideQuery?: string, overrideTab?: 'complaint' | 'tip') => {
     const q = (overrideQuery ?? queryInput).trim();
     if (!q) {
       setErrorMessage(
@@ -86,6 +91,18 @@ function TrackContent() {
       return;
     }
 
+    // Auto-detect tab from input pattern if not explicitly forced
+    let targetTab = overrideTab ?? activeTab;
+    if (!overrideTab) {
+      if (q.toUpperCase().startsWith('TIP-') || (q.length >= 24 && !q.toUpperCase().startsWith('CMP-'))) {
+        targetTab = 'tip';
+        setActiveTab('tip');
+      } else if (q.toUpperCase().startsWith('CMP-')) {
+        targetTab = 'complaint';
+        setActiveTab('complaint');
+      }
+    }
+
     setIsLoading(true);
     setErrorMessage(null);
     setComplaintData(null);
@@ -93,7 +110,7 @@ function TrackContent() {
     setLiveBanner(null);
 
     try {
-      if (activeTab === 'complaint') {
+      if (targetTab === 'complaint') {
         const res = await portalApi.getComplaintStatus(q);
         if (res.data) {
           setComplaintData(res.data);
@@ -108,7 +125,7 @@ function TrackContent() {
       if (err instanceof ApiError) {
         if (err.isNotFound) {
           setErrorMessage(
-            activeTab === 'complaint'
+            targetTab === 'complaint'
               ? t(
                   `የቲኬት ቁጥር "${q}" አልተገኘም። እባክዎ ቁጥሩን በትክክል መጻፉን ያረጋግጡ።`,
                   `Ticket number "${q}" not found. Please verify the reference code.`,
@@ -116,17 +133,19 @@ function TrackContent() {
                   `ቁጽሪ ቲከት "${q}" ኣይተረኽበን። በጃኹም ቁጽሪ ብትኽክል ምዃኑ ኣረጋግጹ።`
                 )
               : t(
-                  `የጥቆማ ቶከን "${q}" አልተገኘም ወይም ጊዜው አልፏል።`,
-                  `Tip token "${q}" not found or expired.`,
+                  `የጥቆማ መለያ ወይም ቶከን "${q}" አልተገኘም ወይም ጊዜው አልፏል።`,
+                  `Tip token or reference "${q}" not found or expired.`,
                   `Koodiin eeruu "${q}" hin argamne ykn yeroon isaa darbeera.`,
-                  `ናይ ሓበሬታ ቶከን "${q}" ኣይተረኽበን ወይ ግዜኡ ሓሊፉ።`
+                  `ናይ ሓበሬታ ቶከን ወይ መለያ "${q}" ኣይተረኽበን ወይ ግዜኡ ሓሊፉ።`
                 )
           );
         } else {
-          setErrorMessage(err.message);
+          setErrorMessage(err.getLocalizedMessage(locale));
         }
       } else {
+        const errorMsg = err instanceof Error ? err.message : String(err);
         setErrorMessage(
+          errorMsg ||
           t(
             'ግንኙነት አልተሳካም። እባክዎ ኢንተርኔትዎን አረጋግጠው እንደገና ይሞክሩ።',
             'Connection failed. Please check network and try again.',

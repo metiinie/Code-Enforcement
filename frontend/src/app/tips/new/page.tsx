@@ -28,6 +28,7 @@ export default function NewTipPage() {
 
   // Tip form state
   const [tipType, setTipType] = useState('');
+  const [tipTypeOther, setTipTypeOther] = useState('');
   const [subCityName, setSubCityName] = useState('');
   const [woredaName, setWoredaName] = useState('');
   const [location, setLocation] = useState('');
@@ -43,6 +44,7 @@ export default function NewTipPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [duplicateError, setDuplicateError] = useState<{ message: string; existingTipNumber?: string } | null>(null);
   const [secretToken, setSecretToken] = useState<string | null>(null);
   const [tipNumber, setTipNumber] = useState<string | null>(null);
 
@@ -70,12 +72,16 @@ export default function NewTipPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
     setFieldErrors({});
     setGeneralError(null);
+    setDuplicateError(null);
 
     const payload: TipSubmissionRequest = {
       tip_type: tipType,
+      tip_type_other: tipType === 'other' ? tipTypeOther : undefined,
       location: location,
       description: description,
       sub_city: subCityName || undefined,
@@ -95,22 +101,55 @@ export default function NewTipPage() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.isValidationError) {
+        if (err.isDuplicate || err.isConflict || err.hasFieldError('duplicate')) {
+          const existingTipNumber = err.existingReference;
+          const msg = err.getFieldError('duplicate') || err.getLocalizedMessage(locale);
+          setDuplicateError({
+            message: msg,
+            existingTipNumber,
+          });
+        } else if (err.isValidationError) {
           const mapped: Record<string, string> = {};
-          Object.entries(err.errors).forEach(([field, msgs]) => {
-            if (msgs.length > 0) mapped[field] = msgs[0] || '';
+          let duplicateMsg: string | null = null;
+          let unallowedMsg: string | null = null;
+
+          Object.entries(err.errors).forEach(([field, val]) => {
+            const msg = Array.isArray(val) ? (val[0] || '') : typeof val === 'string' ? val : '';
+            if (msg) {
+              mapped[field] = msg;
+              if (field === 'duplicate') duplicateMsg = msg;
+              if (field === 'unallowed' || field === 'status') unallowedMsg = msg;
+            }
           });
           setFieldErrors(mapped);
-          setGeneralError(
-            t('እባክዎ የተሳሳቱትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
-          );
+
+          if (duplicateMsg) {
+            setDuplicateError({
+              message: duplicateMsg,
+              existingTipNumber: err.existingReference,
+            });
+          } else if (unallowedMsg) {
+            setGeneralError(unallowedMsg);
+          } else if (err.message && !err.message.includes('The given data was invalid.') && !err.message.includes('unexpected server error')) {
+            setGeneralError(err.message);
+          } else {
+            setGeneralError(
+              t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
+            );
+          }
         } else {
-          setGeneralError(err.message);
+          setGeneralError(err.getLocalizedMessage(locale));
         }
       } else {
+        const errorMsg = err instanceof Error ? err.message : String(err);
         setGeneralError(
+          errorMsg ||
           t('ጥቆማውን ማስገባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።', 'Failed to submit tip. Please check your connection and try again.', 'Eeruu erguun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.', 'ሓበሬታ ምእታው ኣይተኻእለን። በጃኹም ደጊምኩም ፈትኑ።')
         );
+      }
+
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } finally {
       setIsSubmitting(false);
@@ -136,6 +175,39 @@ export default function NewTipPage() {
           )}
         </p>
       </div>
+
+      {duplicateError && (
+        <div className="mb-8" id="duplicate-alert-banner">
+          <Alert
+            type="warning"
+            title={t('ተመሳሳይ ጥቆማ ቀደም ሲል ተመዝግቧል', 'Duplicate Tip Detected', 'Eeruun Walfakkaatu Kanaan Dura Galmaa\'eera', 'ተመሳሳሊ ሓበሬታ ቅድም ክብል ተመዝጊቡ')}
+            onDismiss={() => setDuplicateError(null)}
+          >
+            <div className="space-y-3">
+              <p className="font-medium text-amber-950">{duplicateError.message}</p>
+              {duplicateError.existingTipNumber && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <span className="font-semibold text-xs text-neutral-800">
+                    {t('ነባር የጥቆማ ቁጥር:', 'Existing Tip Reference:', 'Lakk. Eeruu Duraanii:', 'ናይ ቀደም ቁጽሪ ሓበሬታ:')}
+                  </span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-mono font-bold text-xs">
+                    {duplicateError.existingTipNumber}
+                  </span>
+                  <Link
+                    href={`/track?q=${encodeURIComponent(duplicateError.existingTipNumber)}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold shadow-sm transition-colors"
+                  >
+                    <span>{t('ነባሩን ጥቆማ ይከታተሉ', 'Track Existing Tip', 'Eeruu Duraanii Hordofaa', 'ናይ ቀደም ሓበሬታ ተከታተሉ')}</span>
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </Alert>
+        </div>
+      )}
 
       {generalError && (
         <div className="mb-8">
@@ -165,12 +237,14 @@ export default function NewTipPage() {
                   value: tt.key || '',
                   label: locale === 'en' ? (tt.label_en || tt.label_am || '') : (tt.label_am || tt.label_en || ''),
                 })) || [
-                  { value: 'illegal_land_invasion', label: t('የመሬት ወረራ', 'Land Encroachment', 'Lafa Seeraan Alaa Qabachuu', 'ወረራ መሬት') },
-                  { value: 'illegal_construction', label: t('ህገ-ወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa', 'ዘይሕጋዊ ህንጻ') },
-                  { value: 'illegal_waste_disposal', label: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Kosii Seeraan Alaa Gatuu', 'ዘይሕጋዊ ምድርባይ ጐሓፍ') },
-                  { value: 'road_safety', label: t('የመንገድ ደህንነት እገዳ', 'Road Safety Obstruction', 'Nageenya Daandii Cufuu', 'ዕንቅፋት ድሕነት መንገዲ') },
-                  { value: 'illegal_trade', label: t('ህገ-ወጥ ንግድ', 'Illegal Trade', 'Daldala Seeraan Alaa', 'ዘይሕጋዊ ንግዲ') },
-                  { value: 'disturbing_acts', label: t('የህዝብ ሰላም ማወክ', 'Disturbing Acts and Noise', 'Jeeqama Sagalee Hawaasaa', 'ምውካዕ ሰላም ህዝቢ') },
+                  { value: 'illegal_trade', label: t('ያልተፈቀደ ንግድ', 'Illegal Trade', 'Daldala Seeraan Alaa', 'ዘይሕጋዊ ንግዲ') },
+                  { value: 'alcohol_sales', label: t('ህገወጥ የአልኮል ሽያጭ', 'Illegal Alcohol Sales', 'Gurgurtaa Alkoolii Seeraan Alaa', 'ዘይሕጋዊ መሸጣ ኣልኮል') },
+                  { value: 'land_grabbing', label: t('የመሬት ወረራ', 'Land Grabbing', 'Lafa Seeraan Alaa Qabachuu', 'ወረራ መሬት') },
+                  { value: 'drug_activity', label: t('አደንዛዥ እጽ ዝውውር', 'Drug Activity', 'Sochii Qoricha Seeraan Alaa', 'ዝውውር ሓሽሽ') },
+                  { value: 'counterfeit_goods', label: t('የተጭበረበሩ ምርቶች', 'Counterfeit Goods', 'Oomishaalee Fakkeeffaman', 'ዝተሰርሑ ናይ ሓሶት ኣቑሑ') },
+                  { value: 'illegal_construction', label: t('ህገወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa', 'ዘይሕጋዊ ህንጻ') },
+                  { value: 'environmental_violation', label: t('የአካባቢ ብክለት', 'Environmental Violation', 'Balleessaa Naannoo', 'ብከላ ከባቢ') },
+                  { value: 'other', label: t('ሌላ', 'Other', 'Kan Biraa', 'ካልእ') },
                 ]
               }
             />
@@ -187,6 +261,19 @@ export default function NewTipPage() {
                 { value: 'immediate', label: t('አፋጣኝ ጣልቃ ገብነት', 'Immediate Intervention', 'Battalumatti', 'ቀጥታዊ ምትእትታው') },
               ]}
             />
+
+            {tipType === 'other' && (
+              <div className="sm:col-span-2">
+                <Input
+                  label={t('ሌላ የጥሰት ዘርፍ ይግለጹ', 'Specify Other Category', 'Gosa Biraa Ibsaa', 'ካልእ ዓይነት ጥሕሰት ግለጹ')}
+                  isRequired
+                  value={tipTypeOther}
+                  onChange={(e) => setTipTypeOther(e.target.value)}
+                  placeholder={t('የጥሰቱን አይነት እዚህ ይፃፉ...', 'Type the violation category...', 'Gosa dambii darbaa asitti barreessaa...', 'ዓይነት ጥሕሰት ኣብዚ ጸሓፉ...')}
+                  error={fieldErrors['tip_type_other']}
+                />
+              </div>
+            )}
           </div>
         </div>
 

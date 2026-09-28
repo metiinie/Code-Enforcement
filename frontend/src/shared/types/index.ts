@@ -14,14 +14,18 @@ export type TipTypeOption = NonNullable<PortalMetadata['tip_types']>[number];
 export type PortalSettings = NonNullable<PortalMetadata['settings']>;
 
 // Citizen Complaints
-export type ComplaintSubmissionRequest = Schemas['ComplaintSubmissionRequest'];
+export type ComplaintSubmissionRequest = Schemas['ComplaintSubmissionRequest'] & {
+  complaint_type_other?: string;
+};
 export type ComplaintSubmissionResponse = Schemas['ComplaintSubmissionResponse'];
 export type ComplaintStatusDetail = Schemas['ComplaintStatusDetail'];
 export type ComplaintPriority = NonNullable<ComplaintSubmissionRequest['priority']>;
 export type ComplaintPublicUpdate = NonNullable<ComplaintStatusDetail['public_updates']>[number];
 
 // Citizen Tips
-export type TipSubmissionRequest = Schemas['TipSubmissionRequest'];
+export type TipSubmissionRequest = Schemas['TipSubmissionRequest'] & {
+  tip_type_other?: string;
+};
 export type TipSubmissionResponse = Schemas['TipSubmissionResponse'];
 export type TipStatusDetail = Schemas['TipStatusDetail'];
 export type TipUrgencyLevel = NonNullable<TipSubmissionRequest['urgency_level']>;

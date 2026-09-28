@@ -36,6 +36,47 @@ class ApiError extends Error {
     return this.status === 422;
   }
 
+  get isConflict() {
+    return this.status === 409;
+  }
+
+  get isDuplicate() {
+    if (this.status === 409) return true;
+    if (this.errors['duplicate'] && this.errors['duplicate'].length > 0) return true;
+    if (this.data && typeof this.data === 'object') {
+      const code = this.data.error_code;
+      if (code === 'DUPLICATE_SUBMISSION' || code === 'DUPLICATE_COMPLAINT' || code === 'DUPLICATE_TIP') {
+        return true;
+      }
+    }
+    const msg = typeof this.message === 'string' ? this.message.toLowerCase() : '';
+    return msg.includes('duplicate') || msg.includes('ተመሳሳይ') || msg.includes('ቀደም ሲል');
+  }
+
+  get isUnallowed() {
+    if (this.errors['unallowed'] && this.errors['unallowed'].length > 0) return true;
+    if (this.data && typeof this.data === 'object') {
+      const code = this.data.error_code;
+      if (code === 'UNALLOWED_ACTION' || code === 'UNALLOWED_STATUS_TRANSITION' || code === 'UNALLOWED_TIP_SOURCE') {
+        return true;
+      }
+    }
+    const msg = typeof this.message === 'string' ? this.message.toLowerCase() : '';
+    return msg.includes('unallowed') || msg.includes('cannot be transitioned');
+  }
+
+  get existingReference() {
+    if (this.data && typeof this.data === 'object') {
+      const ref = this.data.existing_ticket || this.data.existing_tip_number || this.data.reference_number;
+      if (typeof ref === 'string' && ref.trim()) return ref.trim();
+    }
+    if (typeof this.message === 'string') {
+      const match = this.message.match(/(CMP-\d{8}-\d{5,8}|TIP-\d{8}-\d{5,8})/i);
+      if (match && match[1]) return match[1].toUpperCase();
+    }
+    return undefined;
+  }
+
   get isAuthError() {
     return this.status === 401 || this.status === 419;
   }
@@ -62,13 +103,14 @@ class ApiError extends Error {
     let errors = {};
 
     if (data && typeof data === 'object') {
-      if (data.message) message = data.message;
-      if (data.errors) errors = data.errors;
+      if (data.message && typeof data.message === 'string') message = data.message;
+      if (data.errors && typeof data.errors === 'object') errors = data.errors;
     }
 
     if (status === 401) message = 'Your session has expired.';
     if (status === 403) message = 'You do not have permission.';
     if (status === 404) message = 'The requested resource was not found.';
+    if (status === 409) message = data?.message || 'A duplicate record was detected.';
     if (status === 419) message = 'Your session CSRF token expired.';
 
     return new ApiError(message, status, errors, data);
@@ -190,3 +232,68 @@ test('AnalyticsApi: Heatmap and impact correlation methods are present', () => {
   assert.equal(typeof analyticsApi.getImpactCorrelation, 'function');
   assert.equal(typeof analyticsApi.getExecutiveSummary, 'function');
 });
+
+test('ApiError: flags 409 duplicate submission and extracts existing ticket number', () => {
+  const duplicatePayload = {
+    success: false,
+    error_code: 'DUPLICATE_SUBMISSION',
+    message: 'ይህ አቤቱታ ቀደም ሲል ተመዝግቧል። ነባር የቲኬት ቁጥር: CMP-20260928-100234',
+    existing_ticket: 'CMP-20260928-100234',
+    errors: {
+      duplicate: ['ይህ አቤቱታ ቀደም ሲል ተመዝግቧል።'],
+    },
+  };
+
+  const err = ApiError.fromResponse(409, duplicatePayload);
+  assert.equal(err.status, 409);
+  assert.equal(err.isConflict, true);
+  assert.equal(err.isDuplicate, true);
+  assert.equal(err.existingReference, 'CMP-20260928-100234');
+  assert.equal(err.hasFieldError('duplicate'), true);
+  assert.equal(err.getFieldError('duplicate'), 'ይህ አቤቱታ ቀደም ሲል ተመዝግቧል።');
+});
+
+test('ApiError: flags 409 duplicate tip and extracts existing tip number', () => {
+  const duplicateTipPayload = {
+    success: false,
+    error_code: 'DUPLICATE_TIP',
+    message: 'ተመሳሳይ ጥቆማ ቀደም ሲል ተመዝግቧል።',
+    existing_tip_number: 'TIP-20260928-987654',
+  };
+
+  const err = ApiError.fromResponse(409, duplicateTipPayload);
+  assert.equal(err.status, 409);
+  assert.equal(err.isConflict, true);
+  assert.equal(err.isDuplicate, true);
+  assert.equal(err.existingReference, 'TIP-20260928-987654');
+});
+
+test('ApiError: detects unallowed action and status transitions cleanly', () => {
+  const unallowedPayload = {
+    success: false,
+    error_code: 'UNALLOWED_STATUS_TRANSITION',
+    message: 'ይህንን እርምጃ ለመውሰድ አይቻልም ወይም የሁኔታ ለውጥ አልተፈቀደም።',
+    errors: {
+      status: ['Status cannot be transitioned from closed to in_investigation.'],
+    },
+  };
+
+  const err = ApiError.fromResponse(422, unallowedPayload);
+  assert.equal(err.status, 422);
+  assert.equal(err.isValidationError, true);
+  assert.equal(err.isUnallowed, true);
+  assert.equal(typeof err.message, 'string');
+});
+
+test('ApiError: regex extracts ticket or tip number from message when data fields are omitted', () => {
+  const errWithCmpInMessage = ApiError.fromResponse(409, {
+    message: 'Duplicate submission matches record CMP-20260928-554433.',
+  });
+  assert.equal(errWithCmpInMessage.existingReference, 'CMP-20260928-554433');
+
+  const errWithTipInMessage = ApiError.fromResponse(409, {
+    message: 'Duplicate tip matches record TIP-20260928-112233.',
+  });
+  assert.equal(errWithTipInMessage.existingReference, 'TIP-20260928-112233');
+});
+

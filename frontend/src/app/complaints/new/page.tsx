@@ -32,6 +32,7 @@ export default function NewComplaintPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [complaintType, setComplaintType] = useState('');
+  const [complaintTypeOther, setComplaintTypeOther] = useState('');
   const [incidentDate, setIncidentDate] = useState(new Date().toISOString().split('T')[0] || '');
   const [incidentLocation, setIncidentLocation] = useState('');
   const [officerName, setOfficerName] = useState('');
@@ -46,6 +47,7 @@ export default function NewComplaintPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [duplicateError, setDuplicateError] = useState<{ message: string; existingTicket?: string } | null>(null);
   const [successTicket, setSuccessTicket] = useState<string | null>(null);
 
   // Load Metadata on mount
@@ -74,9 +76,12 @@ export default function NewComplaintPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
     setFieldErrors({});
     setGeneralError(null);
+    setDuplicateError(null);
 
     if (!selectedSubCityId) {
       setFieldErrors({
@@ -86,6 +91,9 @@ export default function NewComplaintPage() {
         t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the missing required fields.', 'Maaloo bakkeewwan barbaachisoo ta\'an sirreessaa.', 'በጃኹም ዘይተመልኡ ወይ ዝተጋገዩ መስኮታት ኣዐርዩ።')
       );
       setIsSubmitting(false);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
 
@@ -96,6 +104,7 @@ export default function NewComplaintPage() {
       sub_city_id: selectedSubCityId ? Number(selectedSubCityId) : undefined,
       woreda_id: selectedWoredaId ? Number(selectedWoredaId) : undefined,
       complaint_type: complaintType,
+      complaint_type_other: complaintType === 'other' ? complaintTypeOther : undefined,
       incident_date: incidentDate,
       incident_location: incidentLocation,
       officer_name: officerName || undefined,
@@ -113,22 +122,55 @@ export default function NewComplaintPage() {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.isValidationError) {
+        if (err.isDuplicate || err.isConflict || err.hasFieldError('duplicate')) {
+          const existingTicket = err.existingReference;
+          const msg = err.getFieldError('duplicate') || err.getLocalizedMessage(locale);
+          setDuplicateError({
+            message: msg,
+            existingTicket,
+          });
+        } else if (err.isValidationError) {
           const mapped: Record<string, string> = {};
-          Object.entries(err.errors).forEach(([field, msgs]) => {
-            if (msgs.length > 0) mapped[field] = msgs[0] || '';
+          let duplicateMsg: string | null = null;
+          let unallowedMsg: string | null = null;
+
+          Object.entries(err.errors).forEach(([field, val]) => {
+            const msg = Array.isArray(val) ? (val[0] || '') : typeof val === 'string' ? val : '';
+            if (msg) {
+              mapped[field] = msg;
+              if (field === 'duplicate') duplicateMsg = msg;
+              if (field === 'unallowed' || field === 'status') unallowedMsg = msg;
+            }
           });
           setFieldErrors(mapped);
-          setGeneralError(
-            t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
-          );
+
+          if (duplicateMsg) {
+            setDuplicateError({
+              message: duplicateMsg,
+              existingTicket: err.existingReference,
+            });
+          } else if (unallowedMsg) {
+            setGeneralError(unallowedMsg);
+          } else if (err.message && !err.message.includes('The given data was invalid.') && !err.message.includes('unexpected server error')) {
+            setGeneralError(err.message);
+          } else {
+            setGeneralError(
+              t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
+            );
+          }
         } else {
-          setGeneralError(err.message);
+          setGeneralError(err.getLocalizedMessage(locale));
         }
       } else {
+        const errorMsg = err instanceof Error ? err.message : String(err);
         setGeneralError(
+          errorMsg ||
           t('አቤቱታውን ማስገባት አልተቻለም። እባክዎ ግንኙነትዎን ያረጋግጡ።', 'Failed to submit complaint. Please check your connection and try again.', 'Koomii galchuun hin danda\'amne. Maaloo intarneetii mirkaneeffadhaa.', 'ጥርዓን ምእታው ኣይተኻእለን። በጃኹም ርክብኩም ኣረጋጊጽኩም ደጊምኩም ፈትኑ።')
         );
+      }
+
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } finally {
       setIsSubmitting(false);
@@ -153,6 +195,36 @@ export default function NewComplaintPage() {
           )}
         </p>
       </div>
+
+      {duplicateError && (
+        <div className="mb-8" id="duplicate-alert-banner">
+          <Alert
+            type="warning"
+            title={t('ተመሳሳይ አቤቱታ ቀደም ሲል ተመዝግቧል', 'Duplicate Complaint Detected', 'Koomiin Walfakkaatu Kanaan Dura Galmaa\'eera', 'ተመሳሳሊ ጥርዓን ቅድም ክብል ተመዝጊቡ')}
+            onDismiss={() => setDuplicateError(null)}
+          >
+            <div className="space-y-3">
+              <p className="font-medium text-amber-950">{duplicateError.message}</p>
+              {duplicateError.existingTicket && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <span className="font-semibold text-xs text-neutral-800">
+                    {t('ነባር የቲኬት ቁጥር:', 'Existing Ticket Number:', 'Lakk. Tikkeettii Duraanii:', 'ናይ ቀደም ቁጽሪ ቲኬት:')}
+                  </span>
+                  <span className="font-mono bg-white px-2.5 py-1 rounded text-primary-950 font-bold text-xs border border-amber-300 shadow-sm">
+                    {duplicateError.existingTicket}
+                  </span>
+                  <Link
+                    href={`/track?q=${encodeURIComponent(duplicateError.existingTicket)}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-primary-800 hover:text-primary-950 underline ml-2 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-lg transition-colors"
+                  >
+                    <span>{t('ሁኔታውን በክትትል ገጽ ይመልከቱ', 'Track Status & Updates', 'Haala Isaa Hordofaa', 'ኩነታቱ ተከታተሉ')} &rarr;</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </Alert>
+        </div>
+      )}
 
       {generalError && (
         <div className="mb-8">
@@ -233,11 +305,14 @@ export default function NewComplaintPage() {
                   value: ct.key || '',
                   label: locale === 'en' ? (ct.label_en || ct.label_am || '') : (ct.label_am || ct.label_en || ''),
                 })) || [
-                  { value: 'illegal_construction', label: t('ህገ-ወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa', 'ዘይሕጋዊ ህንጻ') },
-                  { value: 'land_invasion', label: t('የመሬት ወረራ', 'Land Encroachment', 'Lafa Seeraan Alaa Qabachuu', 'ወረራ መሬት') },
-                  { value: 'waste_disposal', label: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Kosii Seeraan Alaa Gatuu', 'ዘይሕጋዊ ምድርባይ ጐሓፍ') },
-                  { value: 'noise_disturbance', label: t('ጫጫታ እና ረብሻ', 'Noise & Disturbance', 'Jeeqama Sagalee', 'ምውካዕ ጫውጫውታን ጸጥታን') },
-                  { value: 'road_obstruction', label: t('የመንገድ እገዳ', 'Road Obstruction', 'Daandii Cufuu', 'ዕንቅፋት መንገዲ') },
+                  { value: 'illegal_trade', label: t('ያልተፈቀደ ንግድ', 'Illegal Trade', 'Daldala Seeraan Alaa', 'ዘይሕጋዊ ንግዲ') },
+                  { value: 'corruption', label: t('ሙስና እና ብልሹ አሰራር', 'Corruption', 'Malaammaltummaa', 'ግዕዝይናን ብልሹ ኣሰራርሓን') },
+                  { value: 'misconduct', label: t('የስነ-ምግባር ጉድለት', 'Officer Misconduct', 'Hanqina Naamusa Hojjetaa', 'ናይ ስነ-ምግባር ጉድለት') },
+                  { value: 'property_dispute', label: t('የይዞታ ክርክር', 'Property Dispute', 'Falmii Qabeenyaa', 'ናይ ይዞታ ክርክር') },
+                  { value: 'harassment', label: t('ትንኮሳ', 'Harassment', 'Gidirsuu / Walitti Bu\'iinsa', 'ትንኮሳ') },
+                  { value: 'fraud', label: t('ማታለል / ማጭበርበር', 'Fraud', 'Gowwoomsaa', 'ምድንጋር') },
+                  { value: 'environmental', label: t('አካባቢያዊ ደንብ መተላለፍ', 'Environmental Violation', 'Dambii Naannoo Cabsuu', 'ጥሕሰት ደንቢ ከባቢ') },
+                  { value: 'other', label: t('ሌላ', 'Other', 'Kan biroo', 'ካልእ') },
                 ]
               }
             />
@@ -246,10 +321,24 @@ export default function NewComplaintPage() {
               label={t('የተፈጸመበት ቀን', 'Incident Date', 'Guyyaa Gochi Raawwatame', 'ዝተፈጸመሉ መዓልቲ')}
               type="date"
               isRequired
+              max={new Date().toISOString().split('T')[0]}
               value={incidentDate}
               onChange={(e) => setIncidentDate(e.target.value)}
               error={fieldErrors['incident_date']}
             />
+
+            {complaintType === 'other' && (
+              <div className="sm:col-span-2">
+                <Input
+                  label={t('ሌላ የአቤቱታ ዘርፍ ይግለጹ', 'Specify Other Category', 'Gosa Koomii Biraa Ibsaa', 'ካልእ ዓይነት ጥርዓን ግለጹ')}
+                  isRequired
+                  value={complaintTypeOther}
+                  onChange={(e) => setComplaintTypeOther(e.target.value)}
+                  placeholder={t('የአቤቱታውን አይነት እዚህ ይፃፉ...', 'Type the complaint category...', 'Gosa koomii asitti barreessaa...', 'ዓይነት ጥርዓን ኣብዚ ጸሓፉ...')}
+                  error={fieldErrors['complaint_type_other']}
+                />
+              </div>
+            )}
           </div>
         </div>
 

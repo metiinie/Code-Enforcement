@@ -8,7 +8,9 @@ class TrackAnonymousTipAction
 {
     public function execute(string $token): ?Tip
     {
-        $tip = Tip::where('access_token', $token)->first();
+        $tip = Tip::where('access_token', $token)
+            ->orWhere('tip_number', $token)
+            ->first();
 
         if (! $tip) {
             return null;
