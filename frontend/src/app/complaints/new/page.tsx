@@ -338,10 +338,10 @@ export default function NewComplaintPage() {
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
                 options={[
-                  { value: 'low', label: t('መደበኛ', 'Low / Standard', 'Idilee', 'ስሩዕ') },
+                  { value: 'low', label: t('መደበኛ', 'Standard', 'Idilee', 'ስሩዕ') },
                   { value: 'medium', label: t('መካከለኛ', 'Medium', 'Giddu-galeessa', 'ማእከላይ') },
-                  { value: 'high', label: t('ከፍተኛ / አስቸኳይ', 'High / Urgent', 'Olaanaa', 'ልዑል / ህጹጽ') },
-                  { value: 'critical', label: t('እጅግ ከፍተኛ / አፋጣኝ', 'Critical / Immediate', 'Ariifachiisaa', 'ኣዝዩ ህጹጽ') },
+                  { value: 'high', label: t('ከፍተኛ እና አስቸኳይ', 'Urgent', 'Olaanaa', 'ልዑል ህጹጽ') },
+                  { value: 'critical', label: t('እጅግ ከፍተኛ እና አፋጣኝ', 'Critical', 'Ariifachiisaa', 'ኣዝዩ ህጹጽ') },
                 ]}
               />
 

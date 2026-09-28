@@ -26,7 +26,7 @@ interface SyncQueueModalProps {
 export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
   const { session, isOnline, isSyncing, triggerSync } = useFieldAuth();
   const { alert, confirm } = useDialog();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   const engagements = useLiveQuery(() => db.engagements.toArray(), [], []);
   const tips = useLiveQuery(() => db.tips.toArray(), [], []);
@@ -44,7 +44,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
       id: e.local_uuid,
       type: 'engagement' as const,
       title: e.violation_type.replace(/_/g, ' '),
-      detail: `${e.engagement_type.replace(/_/g, ' ')} • ${e.headcount} ተሳታፊዎች`,
+      detail: `${e.engagement_type.replace(/_/g, ' ')} • ${e.headcount} ${t('ተሳታፊዎች', 'participants', 'hirmaattota')}`,
       date: e.session_datetime || e.created_at,
       status: e.sync_status,
       conflictState: e.conflict_state,
@@ -53,24 +53,24 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
       serverId: e.server_id,
       thumbnail: undefined,
     })),
-    ...(tips ?? []).map((t) => ({
-      id: t.local_uuid,
+    ...(tips ?? []).map((tItem) => ({
+      id: tItem.local_uuid,
       type: 'tip' as const,
-      title: `ጥቆማ: ${t.violation_type.replace(/_/g, ' ')}`,
-      detail: t.violation_location,
-      date: t.reported_date || t.created_at,
-      status: t.sync_status,
-      conflictState: t.conflict_state,
-      serverVersion: t.server_version,
-      error: t.sync_error,
-      serverId: t.server_id,
+      title: `${t('ጥቆማ', 'Tip', 'Eeruu')}: ${tItem.violation_type.replace(/_/g, ' ')}`,
+      detail: tItem.violation_location,
+      date: tItem.reported_date || tItem.created_at,
+      status: tItem.sync_status,
+      conflictState: tItem.conflict_state,
+      serverVersion: tItem.server_version,
+      error: tItem.sync_error,
+      serverId: tItem.server_id,
       thumbnail: undefined,
     })),
     ...(confiscations ?? []).map((c) => ({
       id: c.local_uuid,
       type: 'confiscation' as const,
-      title: `የተወረሰ ንብረት: ${c.description}`,
-      detail: `${c.quantity} ${c.unit} • ደረሰኝ: ${c.seizure_receipt_number} • ግምት: ${c.estimated_value} ብር`,
+      title: `${t('የተወረሰ ንብረት', 'Confiscated Item', 'Qabeenya Dhaalame')}: ${c.description}`,
+      detail: `${c.quantity} ${c.unit} • ${t('ደረሰኝ', 'Receipt', 'Nakkasa')}: ${c.seizure_receipt_number} • ${t('ግምት', 'Value', 'Gatii')}: ${c.estimated_value} ${t('ብር', 'ETB', 'Qarshii')}`,
       date: c.created_at,
       status: c.sync_status,
       conflictState: undefined,
@@ -82,8 +82,8 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
     ...(attachments ?? []).map((a) => ({
       id: a.local_uuid,
       type: 'attachment' as const,
-      title: `ፎቶ ማስረጃ: ${a.file_name}`,
-      detail: `${Math.round(a.file_size / 1024)} KB ${a.caption ? `• ${a.caption}` : ''}${a.blob_evicted ? ' (ክላውድ ተልኳል / Synced)' : ''}`,
+      title: `${t('ፎቶ ማስረጃ', 'Photo Evidence', 'Ragaa Suuraa')}: ${a.file_name}`,
+      detail: `${Math.round(a.file_size / 1024)} KB ${a.caption ? `• ${a.caption}` : ''}${a.blob_evicted ? ` (${t('ክላውድ ተልኳል', 'Synced to cloud', 'Kilaawuditti ergame')})` : ''}`,
       date: a.created_at,
       status: a.sync_status,
       conflictState: undefined,
@@ -169,8 +169,16 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
               <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">የማመሳሰል ማዕከል (Offline Sync Engine)</h3>
-              <p className="text-xs text-slate-400">በመሳሪያው የተቀመጡ መረጃዎች፣ ፎቶዎች እና የግጭት አፈታት</p>
+              <h3 className="text-base font-bold text-white">
+                {t('የማመሳሰል ማዕከል', 'Offline Sync Engine', 'Wiirtuu Qindeessaa')}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {t(
+                  'በመሳሪያው የተቀመጡ መረጃዎች፣ ፎቶዎች እና የግጭት አፈታት',
+                  'Device offline records, photos and conflict resolution',
+                  'Galmeewwan meeshaa, suuraa fi furmaata walitti bu\'iinsaa'
+                )}
+              </p>
             </div>
           </div>
           <button
@@ -194,7 +202,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>የመረጃ ወረፋ ({pendingTotal})</span>
+            <span>{t('የመረጃ ወረፋ', 'Queue', 'Teepha')} ({pendingTotal})</span>
           </button>
 
           <button
@@ -207,7 +215,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
             }`}
           >
             <History className="w-4 h-4" />
-            <span>የማመሳሰል ታሪክ (Audit Logs)</span>
+            <span>{t('የማመሳሰል ታሪክ', 'Audit Logs', 'Galmee Qindeessaa')}</span>
           </button>
         </div>
 
@@ -217,9 +225,9 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
             <div className="p-4 bg-slate-800/40 border-b border-slate-800 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3 text-xs font-semibold">
-                  <span className="text-slate-300">ጠቅላላ: {allItems.length}</span>
-                  <span className="text-amber-400">የሚላኩ: {pendingTotal}</span>
-                  <span className="text-emerald-400">የተመሳሰሉ: {allItems.filter((i) => i.status === 'synced').length}</span>
+                  <span className="text-slate-300">{t('ጠቅላላ', 'Total', 'Waliigala')}: {allItems.length}</span>
+                  <span className="text-amber-400">{t('የሚላኩ', 'Pending', 'Kan Eegan')}: {pendingTotal}</span>
+                  <span className="text-emerald-400">{t('የተመሳሰሉ', 'Synced', 'Qindooman')}: {allItems.filter((i) => i.status === 'synced').length}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -230,7 +238,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                       className="px-3 py-1.5 rounded-xl border border-slate-700 text-slate-400 hover:text-red-300 hover:border-red-800 text-xs font-medium flex items-center gap-1.5 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>የተመሳሰሉትን አጽዳ</span>
+                      <span>{t('የተመሳሰሉትን አጽዳ', 'Clear Synced', 'Qulqulleessi')}</span>
                     </button>
                   )}
 
@@ -245,19 +253,19 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                     }`}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                    <span>{isSyncing ? 'በማመሳሰል ላይ...' : 'ሁሉንም አሁን አመሳስል'}</span>
+                    <span>{isSyncing ? t('በማመሳሰል ላይ...', 'Syncing...', 'Qindeessaa jira...') : t('ሁሉንም አሁን አመሳስል', 'Sync All Now', 'Hunda Qindeessi')}</span>
                   </button>
                 </div>
               </div>
 
               {/* Conflict Resolution Strategy Selector */}
               <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/80 gap-2 text-xs">
-                <span className="text-slate-400 font-medium">የግጭት አፈታት ስልት (Resolution Policy):</span>
+                <span className="text-slate-400 font-medium">{t('የግጭት አፈታት ስልት:', 'Conflict Policy:', 'Tooftaa Furmaata Walitti Bu\'iinsaa:')}</span>
                 <div className="flex items-center gap-1.5">
                   {[
-                    { id: 'client_wins', label: 'ቅድሚያ ለሞባይል (Client Wins)' },
-                    { id: 'server_wins', label: 'ቅድሚያ ለሰርቨር (Server Wins)' },
-                    { id: 'last_write_wins', label: 'የመጨረሻ ለውጥ (LWW)' },
+                    { id: 'client_wins', label: t('ቅድሚያ ለሞባይል', 'Client Wins', 'Moobaayiliif Dursa') },
+                    { id: 'server_wins', label: t('ቅድሚያ ለሰርቨር', 'Server Wins', 'Sarvariif Dursa') },
+                    { id: 'last_write_wins', label: t('የመጨረሻ ለውጥ', 'Last Write Wins', 'Jijjiirama Dhumaa') },
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -285,10 +293,10 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
             {/* Filter Tabs */}
             <div className="flex items-center gap-1 px-4 pt-3 text-xs font-semibold">
               {[
-                { id: 'all', label: 'ሁሉም' },
-                { id: 'pending', label: 'የሚላኩ' },
-                { id: 'synced', label: 'የተመሳሰሉ' },
-                { id: 'failed', label: 'ስህተቶች/ግጭቶች' },
+                { id: 'all', label: t('ሁሉም', 'All', 'Hunda') },
+                { id: 'pending', label: t('የሚላኩ', 'Pending', 'Kan Eegan') },
+                { id: 'synced', label: t('የተመሳሰሉ', 'Synced', 'Qindooman') },
+                { id: 'failed', label: t('ስህተቶች', 'Failed', 'Dogoggora') },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -310,7 +318,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
               {filtered.length === 0 ? (
                 <div className="text-center py-12 text-slate-500">
                   <CheckCircle2 className="w-8 h-8 mx-auto mb-2 opacity-30 text-emerald-400" />
-                  <p className="text-sm font-medium">ምንም መረጃ አልተገኘም</p>
+                  <p className="text-sm font-medium">{t('ምንም መረጃ አልተገኘም', 'No records found', 'Galmeen hin argamne')}</p>
                 </div>
               ) : (
                 filtered.map((item) => (
@@ -341,7 +349,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                           {item.conflictState === 'conflict' && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
                               <ShieldAlert className="w-3 h-3 text-amber-400" />
-                              ግጭት
+                              {t('ግጭት', 'Conflict', 'Walitti bu\'iinsa')}
                             </span>
                           )}
                           {item.serverVersion && (
@@ -352,11 +360,11 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                         </div>
                         <p className="text-xs text-slate-400 mt-0.5">{item.detail}</p>
                         <p className="text-[10px] text-slate-500 mt-1">
-                          {new Date(item.date).toLocaleString('am-ET')}
+                          {new Date(item.date).toLocaleString(locale === 'en' ? 'en-US' : 'am-ET')}
                         </p>
                         {item.error && (
                           <p className="text-xs text-red-400 mt-1 font-medium">
-                            ስህተት: {item.error}
+                            {t('ስህተት', 'Error', 'Dogoggora')}: {item.error}
                           </p>
                         )}
                       </div>
@@ -375,17 +383,17 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                         {item.status === 'synced' ? (
                           <>
                             <CheckCircle2 className="w-3 h-3" />
-                            <span>የተመሳሰለ {item.serverId ? `#${item.serverId}` : ''}</span>
+                            <span>{t('የተመሳሰለ', 'Synced', 'Qindoomeera')} {item.serverId ? `#${item.serverId}` : ''}</span>
                           </>
                         ) : item.status === 'failed' ? (
                           <>
                             <AlertCircle className="w-3 h-3" />
-                            <span>ስህተት ተፈጥሯል</span>
+                            <span>{t('ስህተት ተፈጥሯል', 'Failed', 'Dogoggorri uumameera')}</span>
                           </>
                         ) : (
                           <>
                             <Clock className="w-3 h-3" />
-                            <span>በመጠባበቅ ላይ</span>
+                            <span>{t('በመጠባበቅ ላይ', 'Pending', 'Eegaa Jira')}</span>
                           </>
                         )}
                       </span>
@@ -401,7 +409,7 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
             {(!syncLogs || syncLogs.length === 0) ? (
               <div className="text-center py-12 text-slate-500">
                 <Clock className="w-8 h-8 mx-auto mb-2 opacity-30 text-slate-400" />
-                <p className="text-sm font-medium">ምንም የማመሳሰል ታሪክ አልተመዘገበም</p>
+                <p className="text-sm font-medium">{t('ምንም የማመሳሰል ታሪክ አልተመዘገበም', 'No sync audit logs recorded', 'Galmeen qindeessaa hin jiru')}</p>
               </div>
             ) : (
               syncLogs.map((log) => (
@@ -409,7 +417,11 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-200 capitalize">
-                        {log.action === 'master_data' ? 'መሰረታዊ ዳታ (Master Data)' : log.action === 'sync_push' ? 'የመረጃ መላክ (Sync Push)' : 'ፎቶ ማስረጃ (Attachments)'}
+                        {log.action === 'master_data'
+                          ? t('መሰረታዊ ዳታ', 'Master Data', 'Daataa Bu\'uuraa')
+                          : log.action === 'sync_push'
+                          ? t('የመረጃ መላክ', 'Sync Push', 'Ergaa Qindeessuu')
+                          : t('ፎቶ ማስረጃ', 'Attachments', 'Suuraa Ragaa')}
                       </span>
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
@@ -425,11 +437,11 @@ export const SyncQueueModal: React.FC<SyncQueueModalProps> = ({ onClose }) => {
                     </div>
                     <p className="text-xs text-slate-300 mt-1">{log.details}</p>
                     <p className="text-[10px] text-slate-500 mt-1">
-                      {new Date(log.timestamp).toLocaleString('am-ET')}
+                      {new Date(log.timestamp).toLocaleString(locale === 'en' ? 'en-US' : 'am-ET')}
                     </p>
                   </div>
                   <span className="text-xs font-mono text-slate-400 shrink-0">
-                    {log.records_count} መዝገቦች
+                    {log.records_count} {t('መዝገቦች', 'records', 'galmeewwan')}
                   </span>
                 </div>
               ))

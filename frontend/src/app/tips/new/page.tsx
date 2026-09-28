@@ -64,7 +64,7 @@ export default function NewTipPage() {
     setSelectedSubCityId(subCityId);
     if (!metadata?.sub_cities) return;
     const found = metadata.sub_cities.find((s) => String(s.id) === subCityId);
-    setSubCityName(found ? (locale === 'en' ? (found.name_en || found.name_am) : (found.name_am || found.name_en)) : '');
+    setSubCityName(found ? (locale === 'en' ? (found.name_en || found.name_am || '') : (found.name_am || found.name_en || '')) : '');
     setAvailableWoredas(found?.woredas || []);
   };
 
@@ -170,7 +170,7 @@ export default function NewTipPage() {
                   { value: 'illegal_waste_disposal', label: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Kosii Seeraan Alaa Gatuu', 'ዘይሕጋዊ ምድርባይ ጐሓፍ') },
                   { value: 'road_safety', label: t('የመንገድ ደህንነት እገዳ', 'Road Safety Obstruction', 'Nageenya Daandii Cufuu', 'ዕንቅፋት ድሕነት መንገዲ') },
                   { value: 'illegal_trade', label: t('ህገ-ወጥ ንግድ', 'Illegal Trade', 'Daldala Seeraan Alaa', 'ዘይሕጋዊ ንግዲ') },
-                  { value: 'disturbing_acts', label: t('የህዝብ ሰላም ማወክ', 'Disturbing Acts / Noise', 'Jeeqama Sagalee Hawaasaa', 'ምውካዕ ሰላም ህዝቢ') },
+                  { value: 'disturbing_acts', label: t('የህዝብ ሰላም ማወክ', 'Disturbing Acts and Noise', 'Jeeqama Sagalee Hawaasaa', 'ምውካዕ ሰላም ህዝቢ') },
                 ]
               }
             />
@@ -181,9 +181,9 @@ export default function NewTipPage() {
               value={urgencyLevel}
               onChange={(e) => setUrgencyLevel(e.target.value as any)}
               options={[
-                { value: 'low', label: t('መደበኛ', 'Low / Standard', 'Idilee', 'ስሩዕ') },
+                { value: 'low', label: t('መደበኛ', 'Standard', 'Idilee', 'ስሩዕ') },
                 { value: 'medium', label: t('መካከለኛ', 'Medium', 'Giddu-galeessa', 'ማእከላይ') },
-                { value: 'high', label: t('ከፍተኛ - አስቸኳይ', 'High / Urgent', 'Olaanaa', 'ልዑል - ህጹጽ') },
+                { value: 'high', label: t('ከፍተኛ እና አስቸኳይ', 'Urgent', 'Olaanaa', 'ልዑል ህጹጽ') },
                 { value: 'immediate', label: t('አፋጣኝ ጣልቃ ገብነት', 'Immediate Intervention', 'Battalumatti', 'ቀጥታዊ ምትእትታው') },
               ]}
             />

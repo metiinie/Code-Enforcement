@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFieldAuth } from '../context/FieldAuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { X, Lock, User, ShieldCheck, AlertCircle } from 'lucide-react';
 
 interface LoginModalProps {
@@ -8,6 +9,7 @@ interface LoginModalProps {
 
 export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
   const { login } = useFieldAuth();
+  const { t } = useLanguage();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
       await login(username, password);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Login failed';
+      const msg = err instanceof Error ? err.message : t('መግባት አልተሳካም', 'Login failed', 'Seensaan hin milkoofne');
       setError(msg);
     } finally {
       setLoading(false);
@@ -50,8 +52,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
           <div className="w-12 h-12 rounded-2xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center mb-3">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-white">የመስክ ኦፊሰር መግቢያ</h3>
-          <p className="text-xs text-slate-400 mt-1">Field Officer Authentication & Token Provisioning</p>
+          <h3 className="text-lg font-bold text-white">
+            {t('የመስክ ኦፊሰር መግቢያ', 'Field Officer Login', 'Seensa Oofisara Dirree')}
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            {t(
+              'የመስክ ኦፊሰር ማረጋገጫና ቶከን ማግኛ',
+              'Field Officer Authentication & Token Provisioning',
+              'Mirkaneessa Oofisara Dirree fi Kenniinsa Tookanii'
+            )}
+          </p>
         </div>
 
         {error && (
@@ -64,7 +74,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1">
-              ኢሜይል ወይም የተጠቃሚ ስም (Email / Username)
+              {t('ኢሜይል ወይም የተጠቃሚ ስም', 'Email or Username', 'Imeeyilii ykn Maqaa Fayyadamaa')}
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -81,7 +91,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
 
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1">
-              የይለፍ ቃል (Password)
+              {t('የይለፍ ቃል', 'Password', 'Jecha Darbii')}
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -101,27 +111,31 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
             disabled={loading}
             className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-emerald-950 transition disabled:opacity-50"
           >
-            {loading ? 'በማረጋገጥ ላይ...' : 'ግባ (Authenticate & Sync)'}
+            {loading
+              ? t('በማረጋገጥ ላይ...', 'Authenticating...', 'Mirkaneessaa jira...')
+              : t('ግባ', 'Login', 'Seeni')}
           </button>
         </form>
 
         {/* Quick Demo Fillers */}
         <div className="mt-6 pt-4 border-t border-slate-800 text-center">
-          <p className="text-[11px] text-slate-400 font-semibold mb-2">ለሙከራ (Quick Demo Credentials):</p>
+          <p className="text-[11px] text-slate-400 font-semibold mb-2">
+            {t('ለሙከራ መለያዎች:', 'Demo Credentials:', 'Mallattoolee Yaalii:')}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => handleQuickDemo('admin@gmail.com')}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700 text-[11px] font-medium"
             >
-              አድሚን (admin@gmail.com)
+              {t('አድሚን', 'Admin', 'Bulchaa')} (admin@gmail.com)
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('field.officer@gmail.com')}
               className="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 text-[11px] font-medium"
             >
-              የመስክ ኦፊሰር (field.officer@gmail.com)
+              {t('የመስክ ኦፊሰር', 'Field Officer', 'Oofisara Dirree')} (field.officer@gmail.com)
             </button>
           </div>
         </div>

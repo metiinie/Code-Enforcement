@@ -35,7 +35,7 @@ export const CaseManagement: React.FC = () => {
   const [fineAmount, setFineAmount] = useState<number | ''>('');
   const [confiscationDesc, setConfiscationDesc] = useState('');
   const [confiscationQty, setConfiscationQty] = useState<number | ''>(1);
-  const [confiscationUnit, setConfiscationUnit] = useState('ፍሬ / Pcs');
+  const [confiscationUnit, setConfiscationUnit] = useState('ፍሬ');
   const [confiscationVal, setConfiscationVal] = useState<number | ''>('');
   const [isPerishable, setIsPerishable] = useState(false);
   const [receiptNumber, setReceiptNumber] = useState('');
@@ -95,7 +95,7 @@ export const CaseManagement: React.FC = () => {
     setFineAmount('');
     setConfiscationDesc('');
     setConfiscationQty(1);
-    setConfiscationUnit('ፍሬ / Pcs');
+    setConfiscationUnit(t('ፍሬ', 'Pcs', 'Firii'));
     setConfiscationVal('');
     setIsPerishable(false);
     setReceiptNumber(`REC-${Date.now().toString().slice(-6)}`);
@@ -225,8 +225,14 @@ export const CaseManagement: React.FC = () => {
       {/* Header Bar */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">የተመደቡ ጉዳዮች / Assigned Cases</h2>
-          <p className="text-xs text-slate-500">ለእርስዎ የተመደቡ የደንብ ጥሰት አቤቱታዎች ዝርዝር</p>
+          <h2 className="text-xl font-bold text-slate-900">{t('የተመደቡ ጉዳዮች', 'Assigned Cases', 'Dhimmoota Ramadaman')}</h2>
+          <p className="text-xs text-slate-500">
+            {t(
+              'ለእርስዎ የተመደቡ የደንብ ጥሰት አቤቱታዎች ዝርዝር',
+              'List of code violation complaints assigned to you',
+              'Tarree komiiwwan badii seeraa isiniif ramadamanii'
+            )}
+          </p>
         </div>
         <button
           onClick={fetchComplaints}
@@ -234,7 +240,7 @@ export const CaseManagement: React.FC = () => {
           className="p-2 text-slate-600 hover:text-slate-900 border rounded-lg bg-white shadow-sm flex items-center gap-1 text-xs disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>አድስ / Refresh</span>
+          <span>{t('አድስ', 'Refresh', 'Haaromsi')}</span>
         </button>
       </div>
 
@@ -248,8 +254,16 @@ export const CaseManagement: React.FC = () => {
       {assignedCases.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-xl border border-slate-200">
           <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-medium text-slate-700">ምንም የተመደበ ጉዳይ የለም</h3>
-          <p className="text-xs text-slate-400 mt-1">በአሁኑ ሰዓት ለእርስዎ የተመደበ ንቁ አቤቱታ አልተገኘም።</p>
+          <h3 className="text-base font-medium text-slate-700">
+            {t('ምንም የተመደበ ጉዳይ የለም', 'No Assigned Cases', 'Dhimmi Ramadame Hin Jiru')}
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            {t(
+              'በአሁኑ ሰዓት ለእርስዎ የተመደበ ንቁ አቤቱታ አልተገኘም።',
+              'No active complaints currently assigned to you.',
+              'Yeroo ammaa komiin qulqullaa\'u isiniif hin ramadamne.'
+            )}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
@@ -281,20 +295,20 @@ export const CaseManagement: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{c.incident_date || 'ቀን አልተጠቀሰም'}</span>
+                  <span>{c.incident_date || t('ቀን አልተጠቀሰም', 'Date not specified', 'Guyyaan hin ibsamne')}</span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between border-t pt-2">
                 <div className="text-xs">
-                  <span className="text-slate-400">አቅራቢ: </span>
+                  <span className="text-slate-400">{t('አቅራቢ', 'Complainant', 'Iyyataa')}: </span>
                   <span className="font-medium text-slate-700">{c.complainant_name}</span>
                 </div>
 
                 {c.status === 'resolved' ? (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
                     <CheckCircle className="w-3.5 h-3.5" />
-                    ተፈትቷል / Resolved
+                    {t('ተፈትቷል', 'Resolved', 'Furmaata Argatee')}
                   </span>
                 ) : (
                   <button
@@ -302,7 +316,7 @@ export const CaseManagement: React.FC = () => {
                     className="px-3 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-medium flex items-center gap-1 shadow-sm"
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
-                    እርምጃ ውሰድ / Take Action
+                    {t('እርምጃ ውሰድ', 'Take Action', 'Tarkaanfii Fudhadhu')}
                   </button>
                 )}
               </div>
@@ -320,7 +334,9 @@ export const CaseManagement: React.FC = () => {
                 <span className="text-xs font-mono text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
                   {selectedCase.ticket_number}
                 </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">የቦታው ላይ እርምጃ መመዝገቢያ</h3>
+                <h3 className="text-lg font-bold text-slate-900 mt-1">
+                  {t('የቦታው ላይ እርምጃ መመዝገቢያ', 'Field Action Recording', 'Galmee Tarkaanfii Dirree')}
+                </h3>
               </div>
               <button
                 onClick={() => setActionModalOpen(false)}
@@ -341,7 +357,7 @@ export const CaseManagement: React.FC = () => {
               {/* Action Type Selection */}
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  የተወሰደው እርምጃ ዓይነት / Action Type *
+                  {t('የተወሰደው እርምጃ ዓይነት', 'Action Type Taken', 'Gosa Tarkaanfii Fudhatame')} *
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -354,7 +370,7 @@ export const CaseManagement: React.FC = () => {
                     }`}
                   >
                     <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    ማስጠንቀቂያ / Warning
+                    {t('ማስጠንቀቂያ', 'Warning', 'Akeekkachiisa')}
                   </button>
 
                   <button
@@ -367,7 +383,7 @@ export const CaseManagement: React.FC = () => {
                     }`}
                   >
                     <DollarSign className="w-4 h-4 text-red-600" />
-                    ቅጣት / Fine
+                    {t('ቅጣት', 'Fine', 'Adabbii')}
                   </button>
 
                   <button
@@ -380,7 +396,7 @@ export const CaseManagement: React.FC = () => {
                     }`}
                   >
                     <Package className="w-4 h-4 text-purple-600" />
-                    ንብረት መውረስ / Confiscate
+                    {t('ንብረት መውረስ', 'Confiscate Goods', 'Qabeenya Dhaaluu')}
                   </button>
 
                   <button
@@ -393,7 +409,7 @@ export const CaseManagement: React.FC = () => {
                     }`}
                   >
                     <CheckCircle className="w-4 h-4 text-emerald-600" />
-                    ጥሰት አልተገኘም / Clear
+                    {t('ጥሰት አልተገኘም', 'No Violation', 'Badiin Hin Argamne')}
                   </button>
                 </div>
               </div>
@@ -402,7 +418,7 @@ export const CaseManagement: React.FC = () => {
               {actionType === 'fine' && (
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    የቅጣት መጠን (ብር) / Fine Amount (ETB) *
+                    {t('የቅጣት መጠን (ብር)', 'Fine Amount (ETB)', 'Hamma Adabbii (Qarshii)')} *
                   </label>
                   <input
                     type="number"
@@ -412,7 +428,7 @@ export const CaseManagement: React.FC = () => {
                     value={fineAmount}
                     onChange={(e) => setFineAmount(e.target.value ? Number(e.target.value) : '')}
                     className="w-full px-3 py-2 border rounded-lg text-sm"
-                    placeholder="ለምሳሌ: 2000"
+                    placeholder={t('ለምሳሌ: 2000', 'e.g. 2000', 'Fkn: 2000')}
                   />
                 </div>
               )}
@@ -422,24 +438,28 @@ export const CaseManagement: React.FC = () => {
                 <div className="p-3.5 bg-purple-50/60 rounded-xl border border-purple-200 space-y-3">
                   <h4 className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
                     <Package className="w-4 h-4 text-purple-700" />
-                    የተወረሰ ንብረት ዝርዝር / Confiscation Ledger
+                    {t('የተወረሰ ንብረት ዝርዝር', 'Confiscation Ledger', 'Tarree Qabeenya Dhaalamanii')}
                   </h4>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">የንብረቱ ገለጻ / Item Description *</label>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      {t('የንብረቱ ገለጻ', 'Item Description', 'Ibsa Qabeenyichaa')} *
+                    </label>
                     <input
                       type="text"
                       required
                       value={confiscationDesc}
                       onChange={(e) => setConfiscationDesc(e.target.value)}
                       className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white"
-                      placeholder="ለምሳሌ: 15 ጆንያ ህገ-ወጥ ሲጋራ"
+                      placeholder={t('ለምሳሌ: 15 ጆንያ ህገ-ወጥ ሲጋራ', 'e.g. 15 bags of contraband cigarettes', 'Fkn: Saamunaa seeraan alaa boorsaa 15')}
                     />
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">ብዛት / Qty *</label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('ብዛት', 'Quantity', 'Baay\'ina')} *
+                      </label>
                       <input
                         type="number"
                         min="1"
@@ -450,7 +470,9 @@ export const CaseManagement: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">መለኪያ / Unit</label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('መለኪያ', 'Unit', 'Safartuu')}
+                      </label>
                       <input
                         type="text"
                         value={confiscationUnit}
@@ -459,7 +481,9 @@ export const CaseManagement: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">ግምት (ብር) / Value</label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('ግምት (ብር)', 'Estimated Value (ETB)', 'Gatii Tilmaamaa (Qarshii)')}
+                      </label>
                       <input
                         type="number"
                         min="0"
@@ -473,7 +497,9 @@ export const CaseManagement: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">የደረሰኝ ቁጥር / Receipt No. *</label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('የደረሰኝ ቁጥር', 'Receipt Number', 'Lakkoofsa Nakkasaa')} *
+                      </label>
                       <input
                         type="text"
                         required
@@ -491,7 +517,7 @@ export const CaseManagement: React.FC = () => {
                         className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
                       />
                       <label htmlFor="perishable" className="text-xs text-slate-700">
-                        የሚበላሽ (Perishable)
+                        {t('የሚበላሽ', 'Perishable', 'Kan Badiisu')}
                       </label>
                     </div>
                   </div>
@@ -501,7 +527,7 @@ export const CaseManagement: React.FC = () => {
               {/* Investigation / Action Notes */}
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  የምርመራ እና የውሳኔ ማስታወሻ / Investigation & Decision Notes *
+                  {t('የምርመራ እና የውሳኔ ማስታወሻ', 'Investigation and Decision Notes', 'Yaadannoo Qorannoo fi Murtii')} *
                 </label>
                 <textarea
                   rows={3}
@@ -509,7 +535,11 @@ export const CaseManagement: React.FC = () => {
                   value={investigationNotes}
                   onChange={(e) => setInvestigationNotes(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg text-sm"
-                  placeholder="በቦታው የተከናወነውን ማጣራት እና የተሰጠውን ውሳኔ በዝርዝር ይግለጹ..."
+                  placeholder={t(
+                    'በቦታው የተከናወነውን ማጣራት እና የተሰጠውን ውሳኔ በዝርዝር ይግለጹ...',
+                    'Describe on-site findings and final action taken in detail...',
+                    'Qorannoo fi murtii iddootti kenname bal\'inaan ibsaa...'
+                  )}
                 />
               </div>
 
@@ -517,7 +547,7 @@ export const CaseManagement: React.FC = () => {
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
                   <Camera className="w-3.5 h-3.5 text-slate-500" />
-                  የማስረጃ ፎቶ (አማራጭ) / Evidence Photo
+                  {t('የማስረጃ ፎቶ (አማራጭ)', 'Evidence Photo (optional)', 'Suuraa Ragaa (filannoo)')}
                 </label>
                 <PhotoCapture onPhotoChange={(photo) => setCapturedPhoto(photo?.dataUrl ?? null)} />
               </div>
@@ -529,14 +559,14 @@ export const CaseManagement: React.FC = () => {
                   onClick={() => setActionModalOpen(false)}
                   className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800"
                 >
-                  ይቅር / Cancel
+                  {t('ይቅር', 'Cancel', 'Haqi')}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-4 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-bold shadow-md disabled:opacity-50"
                 >
-                  {submitting ? 'በመመዝገብ ላይ...' : 'ውሳኔውን መዝግብ / Finalize & Resolve'}
+                  {submitting ? t('በመመዝገብ ላይ...', 'Submitting...', 'Galmeessaa jira...') : t('ውሳኔውን መዝግብ', 'Finalize & Record Decision', 'Murtii Galmeessi')}
                 </button>
               </div>
             </form>

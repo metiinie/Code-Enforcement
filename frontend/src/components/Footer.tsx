@@ -175,7 +175,7 @@ export const Footer: React.FC = () => {
             )}
           </div>
           <div className="flex items-center gap-4 text-[11px]">
-            <span>ICAMS / ዴንብ v1.0</span>
+            <span>{t('ICAMS ዴንብ v1.0', 'ICAMS v1.0', 'ICAMS v1.0', 'ICAMS v1.0')}</span>
             <span>•</span>
             <Link href="/contact" className="hover:text-neutral-200">
               {t('ያግኙን', 'Contact Support', 'Nu Quunnamaa', 'ርኸቡና')}
