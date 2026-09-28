@@ -45,6 +45,24 @@ export interface ApiValidationErrorPayload {
   errors: Record<string, string[]>;
 }
 
+// Duplicate Submission Error Payload (409 Conflict)
+export interface DuplicateErrorPayload {
+  success: false;
+  error_code: 'DUPLICATE_SUBMISSION';
+  message: string;
+  existing_ticket?: string;
+  existing_tip_number?: string;
+  errors?: Record<string, string[]>;
+  data?: {
+    reference_number?: string;
+    ticket_number?: string;
+    tip_number?: string;
+    type?: string;
+    status?: string;
+    submitted_at?: string;
+  };
+}
+
 // Live Complaint Tracking
 export interface LiveComplaintTrackingData {
   ticket_number: string;

@@ -210,12 +210,13 @@ export class ApiClient {
    * Perform a multipart/form-data POST request for file uploads
    */
   async postForm<T>(url: string, formData: FormData, config?: AxiosRequestConfig): Promise<T> {
+    const headers = { ...config?.headers };
+    // Let Axios and browser calculate multipart boundary dynamically
+    delete headers['Content-Type'];
+
     const response = await this.http.post<T>(url, formData, {
       ...config,
-      headers: {
-        ...config?.headers,
-        'Content-Type': 'multipart/form-data',
-      },
+      headers,
     });
     return response.data;
   }

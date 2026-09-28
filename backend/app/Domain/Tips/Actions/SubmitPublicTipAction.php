@@ -11,6 +11,49 @@ class SubmitPublicTipAction
 {
     public function execute(PublicTipData $data): array
     {
+        // ── Proactive Duplicate Detection (48-Hour Active Tip Window) ──
+        $existing = Tip::where('created_at', '>=', now()->subHours(48))
+            ->whereNotIn('status', [Tip::STATUS_CLOSED, Tip::STATUS_REJECTED, Tip::STATUS_FALSE_REPORT])
+            ->where(function ($query) use ($data) {
+                // Same reporter phone and tip type
+                if (!empty($data->reporterPhone)) {
+                    $query->where(function ($sub) use ($data) {
+                        $sub->where('reporter_phone', $data->reporterPhone)
+                            ->where('tip_type', $data->tipType);
+                    });
+                }
+
+                // Same violation type and location
+                if (!empty($data->location)) {
+                    $query->orWhere(function ($sub) use ($data) {
+                        $sub->where('tip_type', $data->tipType)
+                            ->where('location', $data->location);
+                        if (!empty($data->subCity)) {
+                            $sub->where('sub_city', $data->subCity);
+                        }
+                    });
+                }
+
+                // Identical description
+                if (!empty($data->description)) {
+                    $query->orWhere(function ($sub) use ($data) {
+                        $sub->where('tip_type', $data->tipType)
+                            ->where('description', $data->description);
+                    });
+                }
+            })
+            ->first();
+
+        if ($existing) {
+            throw new \App\Exceptions\DuplicateSubmissionException(
+                message: "ለዚህ አካባቢ ተመሳሳይ ጥቆማ ቀደም ሲል ተመዝግቧል (የመለያ ቁጥር: {$existing->tip_number})። ጥቆማው በደንብ ማስከበር ባለስልጣን በግምገማ ላይ ነው። / A tip regarding this violation and location was already submitted recently (Reference: {$existing->tip_number}). It is currently being reviewed.",
+                existingReference: $existing->tip_number,
+                type: 'tip',
+                status: $existing->status,
+                submittedAt: $existing->created_at?->toIso8601String()
+            );
+        }
+
         $storedFiles = [];
 
         foreach ($data->evidenceFiles as $file) {

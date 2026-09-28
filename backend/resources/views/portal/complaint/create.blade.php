@@ -26,7 +26,21 @@
     <div class="row justify-content-center">
       <div class="col-lg-9">
 
-        @if($errors->any())
+        @if($errors->has('duplicate'))
+          <div class="alert alert-warning mb-4 shadow-sm border-warning">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div>
+                <h6 class="fw-bold mb-1 text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill me-2"></i>ተመሳሳይ አቤቱታ ተመዝግቧል / Duplicate Complaint Detected</h6>
+                <p class="mb-0 text-dark">{{ $errors->first('duplicate') }}</p>
+              </div>
+              @if(session('duplicate_ticket'))
+                <a href="{{ route('complaint.status', ['ticket' => session('duplicate_ticket')]) }}" class="btn btn-sm btn-warning text-dark fw-bold">
+                  <i class="bi bi-search me-1"></i>Track Ticket #{{ session('duplicate_ticket') }}
+                </a>
+              @endif
+            </div>
+          </div>
+        @elseif($errors->any())
           <div class="alert alert-danger mb-4">
             <h6 class="fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Please fix the following:</h6>
             <ul class="mb-0 mt-2">

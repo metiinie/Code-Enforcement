@@ -11,6 +11,38 @@ class TipWorkflowService
 {
     public function submitCallTip(array $data, User $user): Tip
     {
+        // ── Duplicate Call-Tip Detection (24h Window) ──
+        $existing = Tip::where('created_at', '>=', now()->subHours(24))
+            ->whereNotIn('status', [Tip::STATUS_CLOSED, Tip::STATUS_REJECTED, Tip::STATUS_FALSE_REPORT])
+            ->where(function ($query) use ($data) {
+                if (!empty($data['caller_phone'])) {
+                    $query->where('caller_phone', $data['caller_phone'])
+                        ->where('tip_type', $data['tip_type']);
+                }
+
+                if (!empty($data['sub_city']) && !empty($data['woreda'])) {
+                    $query->orWhere(function ($sub) use ($data) {
+                        $sub->where('sub_city', $data['sub_city'])
+                            ->where('woreda', $data['woreda'])
+                            ->where('tip_type', $data['tip_type']);
+                        if (!empty($data['unique_place'])) {
+                            $sub->where('unique_place', $data['unique_place']);
+                        }
+                    });
+                }
+            })
+            ->first();
+
+        if ($existing) {
+            throw new \App\Exceptions\DuplicateSubmissionException(
+                message: "ለዚህ አካባቢ ጥቆማ ዛሬ ቀደም ብሎ ተመዝግቧል (የጥቆማ ቁጥር: {$existing->tip_number})። / A call tip for this location and violation was already recorded today (Tip #{$existing->tip_number}).",
+                existingReference: $existing->tip_number,
+                type: 'tip',
+                status: $existing->status,
+                submittedAt: $existing->created_at?->toIso8601String()
+            );
+        }
+
         $hasEvidence = filled($data['evidence_description'] ?? null);
 
         return Tip::create([
@@ -150,18 +182,26 @@ class TipWorkflowService
     private function ensureCallTip(Tip $tip): void
     {
         if ($tip->tip_source !== Tip::SOURCE_CALL_CENTER) {
-            throw ValidationException::withMessages([
-                'tip' => 'This workflow is only valid for call-center tips.',
-            ]);
+            throw new \App\Exceptions\UnallowedActionException(
+                message: "ይህ የስራ ሂደት ለጥሪ ማዕከል ጥቆማዎች ብቻ የተፈቀደ ነው (የአሁኑ ምንጭ: '{$tip->tip_source}')። / This workflow is only permitted for call-center tips (Current source: '{$tip->tip_source}').",
+                reasonCode: 'UNALLOWED_TIP_SOURCE',
+                details: ['tip_source' => $tip->tip_source]
+            );
         }
     }
 
     private function ensureStatus(Tip $tip, array $allowedStatuses): void
     {
         if (! in_array($tip->status, $allowedStatuses, true)) {
-            throw ValidationException::withMessages([
-                'status' => 'The tip cannot be transitioned from its current status.',
-            ]);
+            $allowedLabels = implode(', ', array_map(fn($s) => Tip::getStatusLabels()[$s] ?? $s, $allowedStatuses));
+            throw new \App\Exceptions\UnallowedActionException(
+                message: "የጥቆማው የአሁን ሁኔታ '{$tip->status}' ነው። ወደ ተጠየቀው ሂደት ማዛወር አይቻልም። የተፈቀዱ ሁኔታዎች: {$allowedLabels} / The tip is currently '{$tip->status}' and cannot undergo this transition. Allowed states: {$allowedLabels}",
+                reasonCode: 'UNALLOWED_STATUS_TRANSITION',
+                details: [
+                    'current_status' => $tip->status,
+                    'allowed_statuses' => $allowedStatuses,
+                ]
+            );
         }
     }
 }
