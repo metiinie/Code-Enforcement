@@ -147,11 +147,16 @@ class HealthCheckService
             $pendingJobs = 0;
             $failedJobs = 0;
 
-            if (Schema::hasTable('jobs')) {
+            try {
                 $pendingJobs = DB::table('jobs')->count();
+            } catch (Throwable) {
+                // Table does not exist
             }
-            if (Schema::hasTable('failed_jobs')) {
+
+            try {
                 $failedJobs = DB::table('failed_jobs')->count();
+            } catch (Throwable) {
+                // Table does not exist
             }
 
             return [

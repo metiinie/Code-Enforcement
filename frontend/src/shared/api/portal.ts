@@ -21,10 +21,11 @@ export class PortalApi {
   constructor(private readonly client: ApiClient = defaultApiClient) {}
 
   /**
-   * Fetch portal taxonomy, sub-cities, woredas, and brand settings
+   * Fetch portal taxonomy, sub-cities, woredas, and brand settings (cached 10m)
    */
-  async getMetadata(): Promise<ApiResponse<PortalMetadata>> {
-    return this.client.get<ApiResponse<PortalMetadata>>('/portal/meta');
+  async getMetadata(forceRefresh = false): Promise<ApiResponse<PortalMetadata>> {
+    if (forceRefresh) this.client.clearCache('/portal/meta');
+    return this.client.getCached<ApiResponse<PortalMetadata>>('/portal/meta', 600000);
   }
 
   /**
@@ -34,8 +35,6 @@ export class PortalApi {
     data: ComplaintSubmissionRequest,
     attachments?: (File | Blob)[]
   ): Promise<ComplaintSubmissionResponse> {
-    await this.client.ensureCsrfCookie();
-
     const formData = new FormData();
 
     // Append text fields
@@ -86,8 +85,6 @@ export class PortalApi {
     data: TipSubmissionRequest,
     evidenceFiles?: (File | Blob)[]
   ): Promise<TipSubmissionResponse> {
-    await this.client.ensureCsrfCookie();
-
     const formData = new FormData();
 
     Object.entries(data).forEach(([key, value]) => {
@@ -118,24 +115,26 @@ export class PortalApi {
   }
 
   /**
-   * List public announcements
+   * List public announcements (cached 2m)
    */
   async getAnnouncements(forceRefresh = false): Promise<ApiResponse<AnnouncementItem[]>> {
-    return this.client.get<ApiResponse<AnnouncementItem[]>>('/portal/announcements');
+    if (forceRefresh) this.client.clearCache('/portal/announcements');
+    return this.client.getCached<ApiResponse<AnnouncementItem[]>>('/portal/announcements', 120000);
   }
 
   /**
-   * Retrieve a single announcement
+   * Retrieve a single announcement (cached 5m)
    */
   async getAnnouncement(id: number): Promise<ApiResponse<AnnouncementItem>> {
-    return this.client.get<ApiResponse<AnnouncementItem>>(`/portal/announcements/${id}`);
+    return this.client.getCached<ApiResponse<AnnouncementItem>>(`/portal/announcements/${id}`, 300000);
   }
 
   /**
-   * Retrieve bilingual FAQ list
+   * Retrieve bilingual FAQ list (cached 10m)
    */
-  async getFaqs(): Promise<ApiResponse<Array<{ id: number; question: string; answer: string; category?: string }>>> {
-    return this.client.get('/portal/faqs');
+  async getFaqs(forceRefresh = false): Promise<ApiResponse<Array<{ id: number; question: string; answer: string; category?: string }>>> {
+    if (forceRefresh) this.client.clearCache('/portal/faqs');
+    return this.client.getCached('/portal/faqs', 600000);
   }
 
   /**

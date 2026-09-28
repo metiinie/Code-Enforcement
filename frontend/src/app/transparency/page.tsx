@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { analyticsApi } from '@icams/shared';
 import {
   BarChart3,
   ShieldCheck,
@@ -67,20 +68,16 @@ export default function TransparencyPage() {
 
   const [loading, setLoading] = useState(false);
 
-  const fetchLiveAnalytics = async () => {
+  const fetchLiveAnalytics = async (force = false) => {
     setLoading(true);
     try {
-      const summaryRes = await fetch('http://127.0.0.1:8000/api/v1/analytics/summary');
-      if (summaryRes.ok) {
-        const sJson = await summaryRes.json();
-        if (sJson.data) setSummary(sJson.data);
-      }
+      const [summaryRes, heatmapRes] = await Promise.all([
+        analyticsApi.getExecutiveSummary(force),
+        analyticsApi.getMunicipalHeatmap(force),
+      ]);
 
-      const heatmapRes = await fetch('http://127.0.0.1:8000/api/v1/analytics/heatmap');
-      if (heatmapRes.ok) {
-        const hJson = await heatmapRes.json();
-        if (hJson.data?.clusters) setClusters(hJson.data.clusters);
-      }
+      if (summaryRes?.data) setSummary(summaryRes.data);
+      if (heatmapRes?.data?.clusters) setClusters(heatmapRes.data.clusters);
     } catch (e) {
       // Graceful fallback to default municipal dataset
       console.log('Using baseline municipal dataset for transparency portal');
@@ -113,7 +110,7 @@ export default function TransparencyPage() {
             </div>
 
             <button
-              onClick={fetchLiveAnalytics}
+              onClick={() => fetchLiveAnalytics(true)}
               disabled={loading}
               className="self-start md:self-auto px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-semibold flex items-center gap-2 backdrop-blur transition"
             >

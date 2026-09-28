@@ -41,11 +41,20 @@ export class ApiClient {
       },
     });
 
-    // Request interceptor: inject Bearer token if present
+    // Request interceptor: inject Bearer token and active language header if present
     this.http.interceptors.request.use((req) => {
       const token = this.getAuthToken();
       if (token && req.headers) {
         req.headers.Authorization = `Bearer ${token}`;
+      }
+      if (typeof window !== 'undefined' && req.headers) {
+        try {
+          const lang = localStorage.getItem('icams_portal_lang') || 'am';
+          req.headers['X-Locale'] = lang;
+          req.headers['Accept-Language'] = lang;
+        } catch {
+          // Ignore storage restrictions
+        }
       }
       return req;
     });
@@ -131,12 +140,46 @@ export class ApiClient {
     }
   }
 
+  private readonly memoryCache = new Map<string, { data: unknown; expiry: number }>();
+
   /**
    * Perform a typed GET request
    */
   async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     const response = await this.http.get<T>(url, config);
     return response.data;
+  }
+
+  /**
+   * Perform a typed GET request with in-memory TTL caching for instant client navigation
+   */
+  async getCached<T>(url: string, ttlMs: number = 60000, config?: AxiosRequestConfig): Promise<T> {
+    const key = url + (config?.params ? JSON.stringify(config.params) : '');
+    const entry = this.memoryCache.get(key);
+    const now = Date.now();
+
+    if (entry && entry.expiry > now) {
+      return entry.data as T;
+    }
+
+    const data = await this.get<T>(url, config);
+    this.memoryCache.set(key, { data, expiry: now + ttlMs });
+    return data;
+  }
+
+  /**
+   * Invalidate in-memory cache entries matching an optional prefix/pattern
+   */
+  clearCache(pattern?: string): void {
+    if (!pattern) {
+      this.memoryCache.clear();
+      return;
+    }
+    for (const key of this.memoryCache.keys()) {
+      if (key.includes(pattern)) {
+        this.memoryCache.delete(key);
+      }
+    }
   }
 
   /**

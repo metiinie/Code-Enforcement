@@ -64,24 +64,27 @@ export class AnalyticsApi {
   constructor(private readonly client: ApiClient = defaultApiClient) {}
 
   /**
-   * Fetch GIS heatmap clusters for Addis Ababa sub-cities
+   * Fetch GIS heatmap clusters for Addis Ababa sub-cities (cached 2m)
    */
-  async getMunicipalHeatmap(): Promise<ApiResponse<HeatmapData>> {
-    return this.client.get<ApiResponse<HeatmapData>>('/analytics/heatmap');
+  async getMunicipalHeatmap(forceRefresh = false): Promise<ApiResponse<HeatmapData>> {
+    if (forceRefresh) this.client.clearCache('/analytics/heatmap');
+    return this.client.getCached<ApiResponse<HeatmapData>>('/analytics/heatmap', 120000);
   }
 
   /**
-   * Fetch statistical correlation metrics between education and enforcement
+   * Fetch statistical correlation metrics between education and enforcement (cached 2m)
    */
-  async getImpactCorrelation(): Promise<ApiResponse<CorrelationData>> {
-    return this.client.get<ApiResponse<CorrelationData>>('/analytics/correlation');
+  async getImpactCorrelation(forceRefresh = false): Promise<ApiResponse<CorrelationData>> {
+    if (forceRefresh) this.client.clearCache('/analytics/correlation');
+    return this.client.getCached<ApiResponse<CorrelationData>>('/analytics/correlation', 120000);
   }
 
   /**
-   * Fetch executive summary and public transparency KPIs
+   * Fetch executive summary and public transparency KPIs (cached 2m)
    */
-  async getExecutiveSummary(): Promise<ApiResponse<ExecutiveSummaryData>> {
-    return this.client.get<ApiResponse<ExecutiveSummaryData>>('/analytics/summary');
+  async getExecutiveSummary(forceRefresh = false): Promise<ApiResponse<ExecutiveSummaryData>> {
+    if (forceRefresh) this.client.clearCache('/analytics/summary');
+    return this.client.getCached<ApiResponse<ExecutiveSummaryData>>('/analytics/summary', 120000);
   }
 }
 

@@ -38,8 +38,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             htmlFor={inputId}
             className="block text-sm font-medium text-neutral-700 mb-1.5"
           >
-            {label}
-            {labelAm && <span className="ml-1 text-xs text-neutral-500 font-ethiopic">({labelAm})</span>}
+            {label || labelAm}
             {isRequired && <span className="text-red-500 ml-1">*</span>}
           </label>
         )}

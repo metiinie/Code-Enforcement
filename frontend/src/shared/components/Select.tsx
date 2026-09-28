@@ -45,8 +45,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             htmlFor={selectId}
             className="block text-sm font-medium text-neutral-700 mb-1.5"
           >
-            {label}
-            {labelAm && <span className="ml-1 text-xs text-neutral-500 font-ethiopic">({labelAm})</span>}
+            {label || labelAm}
             {isRequired && <span className="text-red-500 ml-1">*</span>}
           </label>
         )}
@@ -78,7 +77,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             )}
             {options.map((option) => (
               <option key={String(option.value)} value={option.value} disabled={option.disabled}>
-                {option.label} {option.labelAm ? `(${option.labelAm})` : ''}
+                {option.label}
               </option>
             ))}
           </select>

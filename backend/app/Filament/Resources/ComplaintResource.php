@@ -55,9 +55,7 @@ class ComplaintResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema
-            ->schema([
-                // Empty - prevent complaint creation in admin
-            ]);
+            ->schema([]);
     }
 
     public static function table(Table $table): Table

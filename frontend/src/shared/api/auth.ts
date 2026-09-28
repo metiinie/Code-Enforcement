@@ -12,9 +12,6 @@ export class AuthApi {
    * Log in user using email or username
    */
   async login(credentials: LoginCredentials): Promise<ApiResponse<AuthResponse>> {
-    // Proactively initialize CSRF session cookie to protect SPA session
-    await this.client.ensureCsrfCookie();
-
     const response = await this.client.post<ApiResponse<AuthResponse>>('/auth/login', credentials);
 
     if (response.data?.token) {

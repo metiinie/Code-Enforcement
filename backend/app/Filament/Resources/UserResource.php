@@ -42,7 +42,7 @@ class UserResource extends Resource
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery()->with(['roles', 'subCity', 'woreda']);
         $user = auth()->user();
 
         if ($user->hasAnyRole(['super_admin', 'admin'])) {

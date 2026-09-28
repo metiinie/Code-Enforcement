@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -21,42 +23,39 @@ class AuthController extends Controller
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        $login = $validated['login'];
-        $fieldType = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $login = trim($validated['login']);
+        $password = $validated['password'];
 
-        $credentials = [
-            $fieldType => $login,
-            'password' => $validated['password'],
-        ];
-
-        $attempted = Auth::attempt($credentials, $request->boolean('remember'));
+        // Step 1: Single cheap indexed query to find user (no bcrypt)
+        $user = User::where('email', $login)
+            ->orWhere('username', $login)
+            ->first();
 
         // Fallback for demo accounts if user entered underscore instead of dot or vice versa
-        if (!$attempted) {
-            $candidates = [
+        if (! $user) {
+            $candidates = array_unique(array_filter([
                 str_replace('_', '.', $login),
                 str_replace('.', '_', $login),
                 str_replace('_', '', $login),
-            ];
+            ], fn($alt) => $alt !== $login));
 
-            foreach ($candidates as $altLogin) {
-                if ($altLogin !== $login) {
-                    $altField = filter_var($altLogin, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-                    if (Auth::attempt([$altField => $altLogin, 'password' => $validated['password']], $request->boolean('remember'))) {
-                        $attempted = true;
-                        break;
+            if (!empty($candidates)) {
+                $user = User::where(function ($query) use ($candidates) {
+                    foreach ($candidates as $alt) {
+                        $query->orWhere('email', $alt)->orWhere('username', $alt);
                     }
-                }
+                })->first();
             }
         }
 
-        if (!$attempted) {
+        // Step 2: Exactly ONE bcrypt hash check (~70ms) instead of up to 4×
+        if (! $user || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
                 'login' => [__('auth.failed')],
             ]);
         }
 
-        $user = Auth::user();
+        Auth::login($user, $request->boolean('remember'));
 
         // Regenerate session if session middleware is active
         if ($request->hasSession()) {
