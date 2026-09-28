@@ -170,33 +170,39 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           className="flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white transition py-1"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>ወደ ዋና ገጽ ተመለስ</span>
+          <span>{t('ወደ ዋና ገጽ ተመለስ', 'Back to Main Page', 'Gara Fuula Duraatti')}</span>
         </button>
 
         <span className="text-xs bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 px-3 py-1 rounded-full font-semibold">
-          የመስክ ቅጽ (Field Log)
+          {t('የመስክ ቅጽ', 'Field Log', 'Guca Dirree')}
         </span>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">የግንዛቤ ማስጨበጫ ዘመቻ መዝግብ</h2>
+          <h2 className="text-xl font-bold text-white tracking-tight">
+            {t('የግንዛቤ ማስጨበጫ ዘመቻ መዝግብ', 'Record Awareness Campaign', 'Duula Hubannoo Galmeessi')}
+          </h2>
           <p className="text-xs text-slate-400 mt-1">
-            ህብረተሰቡን በማወያየትና ግንዛቤ በመፍጠር የተከናወኑ የመስክ ስራዎችን እዚህ ይመዝግቡ።
+            {t(
+              'ህብረተሰቡን በማወያየትና ግንዛቤ በመፍጠር የተከናወኑ የመስክ ስራዎችን እዚህ ይመዝግቡ።',
+              'Record community discussions and awareness creation field operations here.',
+              'Hojiiwwan dirree hawaasa mariisisuu fi hubannoo uumuun raawwataman asitti galmeessaa.'
+            )}
           </p>
         </div>
 
         {/* 1. Engagement Strategy Mode Picker */}
         <div>
           <label className="block text-xs font-bold uppercase text-slate-300 mb-2">
-            የግንዛቤ ስልት አይነት (Strategy Type) *
+            {t('የግንዛቤ ስልት አይነት', 'Strategy Type', 'Gosa Tooftaa Hubannoo')} *
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id: 'house_to_house', label: 'ቤት ለቤት', icon: Home },
-              { id: 'coffee_ceremony', label: 'ቡና ጠጡ', icon: Coffee },
-              { id: 'organization', label: 'በአደረጃጀት', icon: Building2 },
-              { id: 'street_market', label: 'የጎዳና/ገበያ', icon: ShoppingBag },
+              { id: 'house_to_house', label: t('ቤት ለቤት', 'House-to-House', 'Manaa Manatti'), icon: Home },
+              { id: 'coffee_ceremony', label: t('ቡና ጠጡ', 'Coffee Ceremony', 'Qophii Bunaa'), icon: Coffee },
+              { id: 'organization', label: t('በአደረጃጀት', 'Organization', 'Dhaabbilee'), icon: Building2 },
+              { id: 'street_market', label: t('የጎዳና እና ገበያ', 'Street & Market', 'Daandii fi Gabaa'), icon: ShoppingBag },
             ].map((mode) => {
               const Icon = mode.icon;
               const isSelected = engagementType === mode.id;
@@ -223,7 +229,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              የዘመቻው ርዕስ (Campaign) *
+              {t('የዘመቻው ርዕስ', 'Campaign', 'Duula')} *
             </label>
             <select
               value={campaignId}
@@ -237,14 +243,14 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
                   </option>
                 ))
               ) : (
-                <option value={1}>መደበኛ የግንዛቤ ዘመቻ (General Awareness)</option>
+                <option value={1}>{t('መደበኛ የግንዛቤ ዘመቻ', 'General Awareness Campaign', 'Duula Hubannoo Idilee')}</option>
               )}
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              የጥፋት ዘርፍ (Violation Category) *
+              {t('የጥፋት ዘርፍ', 'Violation Category', 'Damee Badii')} *
             </label>
             <select
               value={violationType}
@@ -254,15 +260,23 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
               {violationTypes && violationTypes.length > 0 ? (
                 violationTypes.map((v) => (
                   <option key={v.key} value={v.key}>
-                    {v.label}
+                    {getViolationTypeLabel(v.key, v.label)}
                   </option>
                 ))
               ) : (
                 <>
-                  <option value="illegal_street_and_woreda_trade">ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ</option>
-                  <option value="illegal_construction">ህገወጥ ግንባታ</option>
-                  <option value="illegal_waste_handling_and_disposal">ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ</option>
-                  <option value="disturbance_activity">አዋኪ ድርጊት</option>
+                  <option value="illegal_street_and_woreda_trade">
+                    {t('ህገ-ወጥ ጎዳና ንግድ እና የወረዳ ንግድ', 'Illegal Street and Woreda Trade', 'Daldala Daandii Seeraan Alaa')}
+                  </option>
+                  <option value="illegal_construction">
+                    {t('ህገወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa')}
+                  </option>
+                  <option value="illegal_waste_handling_and_disposal">
+                    {t('ህገ-ወጥ ደረቅና ፈሳሽ ቆሻሻ አወጋገድ', 'Illegal Waste Disposal', 'Gatinsa Kosii Seeraan Alaa')}
+                  </option>
+                  <option value="disturbance_activity">
+                    {t('አዋኪ ድርጊት', 'Nuisance Activity', 'Gochoota Jeequmsaa')}
+                  </option>
                 </>
               )}
             </select>
@@ -274,7 +288,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-              <span>ክፍለ ከተማ (Sub-City) *</span>
+              <span>{t('ክፍለ ከተማ', 'Sub-City', 'Kutaa Magaalaa')} *</span>
             </label>
             <select
               value={subCityId}
@@ -289,11 +303,11 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
               {subCities && subCities.length > 0 ? (
                 subCities.map((sc) => (
                   <option key={sc.id} value={sc.id}>
-                    {sc.name_am}
+                    {locale === 'en' ? SUB_CITY_EN[sc.id] || sc.name_am : sc.name_am}
                   </option>
                 ))
               ) : (
-                <option value={1}>አዲስ ከተማ (Addis Ketema)</option>
+                <option value={1}>{t('አዲስ ከተማ', 'Addis Ketema', 'Addis Ketema')}</option>
               )}
             </select>
           </div>
@@ -301,7 +315,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-amber-400" />
-              <span>ወረዳ (Woreda) *</span>
+              <span>{t('ወረዳ', 'Woreda', 'Aanaa')} *</span>
             </label>
             <select
               value={woredaId}
@@ -311,11 +325,13 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
               {filteredWoredas.length > 0 ? (
                 filteredWoredas.map((w) => (
                   <option key={w.id} value={w.id}>
-                    {w.name_am}
+                    {locale === 'en'
+                      ? `Woreda ${w.name_am.replace(/[^0-9]/g, '') || w.id}`
+                      : w.name_am}
                   </option>
                 ))
               ) : (
-                <option value={1}>ወረዳ 01</option>
+                <option value={1}>{t('ወረዳ 01', 'Woreda 01', 'Aanaa 01')}</option>
               )}
             </select>
           </div>
@@ -326,7 +342,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-              <span>ቀንና ሰዓት (Date & Time) *</span>
+              <span>{t('ቀንና ሰዓት', 'Date & Time', 'Guyyaa fi Sa\'aatii')} *</span>
             </label>
             <input
               type="datetime-local"
@@ -339,11 +355,11 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
 
           <div>
             <label className="block text-xs font-bold text-slate-300 mb-1.5">
-              ልዩ ቦታ / ሰፈር (Specific Place)
+              {t('ልዩ ቦታ ወይም ሰፈር', 'Specific Place or Neighborhood', 'Bakka Addaa ykn Naannoo')}
             </label>
             <input
               type="text"
-              placeholder="ምሳሌ: አውቶቡስ ተራ አደባባይ አካባቢ"
+              placeholder={t('ምሳሌ: አውቶቡስ ተራ አደባባይ አካባቢ', 'e.g. Near Autobus Tera square', 'Fkn: Naannoo addabaabayii Otobis Taraatti')}
               value={specificLocation}
               onChange={(e) => setSpecificLocation(e.target.value)}
               className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"
@@ -354,10 +370,10 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
         {/* 5. Headcount / Attendees Stepper */}
         {engagementType === 'organization' ? (
           <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 space-y-3">
-            <h4 className="text-xs font-bold uppercase text-slate-300">የተሳታፊዎች ቁጥር (Organization Breakdown)</h4>
+            <h4 className="text-xs font-bold uppercase text-slate-300">{t('የተሳታፊዎች ቁጥር', 'Participant Breakdown', 'Qoodama Hirmaattotaa')}</h4>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">ወንድ (Male)</label>
+                <label className="block text-xs text-slate-400 mb-1">{t('ወንድ', 'Male', 'Dhiira')}</label>
                 <input
                   type="number"
                   min="0"
@@ -367,7 +383,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">ሴት (Female)</label>
+                <label className="block text-xs text-slate-400 mb-1">{t('ሴት', 'Female', 'Dubara')}</label>
                 <input
                   type="number"
                   min="0"
@@ -378,14 +394,14 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
               </div>
             </div>
             <p className="text-right text-xs font-semibold text-emerald-300">
-              ድምር: {orgMale + orgFemale} ተሳታፊዎች
+              {t('ድምር', 'Total', 'Ida\'ama')}: {orgMale + orgFemale} {t('ተሳታፊዎች', 'participants', 'hirmaattota')}
             </p>
           </div>
         ) : (
           <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase text-slate-300">የተሳተፉ ዜጎች ብዛት (Headcount)</span>
-              <span className="text-xl font-bold text-emerald-300">{headcount} ዜጎች</span>
+              <span className="text-xs font-bold uppercase text-slate-300">{t('የተሳተፉ ዜጎች ብዛት', 'Number of Participants', 'Baay\'ina Hirmaattotaa')}</span>
+              <span className="text-xl font-bold text-emerald-300">{headcount} {t('ዜጎች', 'citizens', 'lammiilee')}</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -433,18 +449,22 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
 
         {/* 6. Photo Evidence */}
         <PhotoCapture
-          label="የክንውን ፎቶ ማስረጃ (Session Photo Evidence)"
+          label={t('የክንውን ፎቶ ማስረጃ', 'Session Photo Evidence', 'Ragaa Suuraa Duulichaa')}
           onPhotoChange={setPhoto}
         />
 
         {/* 7. Notes */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5">
-            የውይይቱ ዋና ዋና ነጥቦች (Discussion Notes)
+            {t('የውይይቱ ዋና ዋና ነጥቦች', 'Discussion Summary Notes', 'Qabxiilee Marii Ijoo')}
           </label>
           <textarea
             rows={3}
-            placeholder="በውይይቱ ወቅት የተነሱ አስተያየቶች፣ የተሰጡ ምክሮች..."
+            placeholder={t(
+              'በውይይቱ ወቅት የተነሱ አስተያየቶች፣ የተሰጡ ምክሮች...',
+              'Key discussion feedback, shared guidance...',
+              'Yaadota marii irratti ka\'an, gorsa kenname...'
+            )}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500 placeholder-slate-500"
@@ -456,7 +476,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
           {savedSuccess ? (
             <div className="w-full py-3.5 bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 animate-bounce">
               <Check className="w-5 h-5" />
-              <span>በስኬት ተመዝግቧል! (Saved Locally)</span>
+              <span>{t('በስኬት ተመዝግቧል!', 'Successfully recorded!', 'Milkaa\'inaan galmaa\'eera!')}</span>
             </div>
           ) : (
             <button
@@ -465,7 +485,7 @@ export const EngagementForm: React.FC<EngagementFormProps> = ({ onBack, onSucces
               className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-base font-bold rounded-xl shadow-lg shadow-emerald-950 flex items-center justify-center gap-2 transition"
             >
               <Save className="w-5 h-5" />
-              <span>{isSubmitting ? 'በመመዝገብ ላይ...' : 'ምዝገባውን አጠናቅቅ (Save Engagement)'}</span>
+              <span>{isSubmitting ? t('በመመዝገብ ላይ...', 'Saving...', 'Galmeessaa jira...') : t('ምዝገባውን አጠናቅቅ', 'Complete Registration', 'Galmee Xumuri')}</span>
             </button>
           )}
         </div>
