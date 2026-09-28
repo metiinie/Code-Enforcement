@@ -53,12 +53,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-base font-bold text-white tracking-tight">ደንብ ማስከበር</span>
+              <span className="text-base font-bold text-white tracking-tight">
+                {t('ደንብ ማስከበር', 'Code Enforcement', 'Seera Kabachiisuu')}
+              </span>
               <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                PWA የመስክ
+                {t('የመስክ PWA', 'Field PWA', 'PWA Dirree')}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-medium">Addis Ababa Law Enforcement</p>
+            <p className="text-[11px] text-slate-400 font-medium">
+              {t('አዲስ አበባ ደንብ ማስከበር ባለስልጣን', 'Addis Ababa Code Enforcement Authority', 'Abbaa Taayitaa Seera Kabachiisuu Finfinnee')}
+            </p>
           </div>
         </div>
 
@@ -75,12 +79,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
             {isOnline ? (
               <>
                 <Wifi className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">ኦንላይን (Online)</span>
+                <span className="hidden sm:inline">{t('ኦንላይን', 'Online', 'Toora Irra')}</span>
               </>
             ) : (
               <>
                 <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-                <span>ከመስመር ውጭ (Offline)</span>
+                <span>{t('ከመስመር ውጭ', 'Offline', 'Tooraan Ala')}</span>
               </>
             )}
           </div>
@@ -95,13 +99,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
                 ? 'bg-amber-500/20 text-amber-200 border-amber-500/40 hover:bg-amber-500/30'
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-750'
             }`}
-            title="ይዘቱን ያመሳስሉ"
+            title={t('ይዘቱን ያመሳስሉ', 'Sync data', 'Faayiloota qindeessi')}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-amber-400' : ''}`} />
             {pendingCount > 0 ? (
-              <span>{pendingCount} ያልተመሳሰለ</span>
+              <span>{pendingCount} {t('ያልተመሳሰለ', 'pending sync', 'hin qindoomne')}</span>
             ) : (
-              <span className="hidden sm:inline">የተመሳሰለ</span>
+              <span className="hidden sm:inline">{t('የተመሳሰለ', 'Synced', 'Qindoomeera')}</span>
             )}
           </button>
 
@@ -119,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
                 <div className="hidden md:block">
                   <p className="text-xs font-semibold text-slate-200 truncate max-w-[120px]">{session.name}</p>
                   <p className="text-[10px] text-emerald-400 font-medium">
-                    {session.woreda_name ? `${session.woreda_name}` : 'ኦፊሰር'}
+                    {session.woreda_name ? `${session.woreda_name}` : t('ኦፊሰር', 'Officer', 'Oofisara')}
                   </p>
                 </div>
               </button>
@@ -128,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
                 type="button"
                 onClick={logout}
                 className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-950/40 rounded-lg transition"
-                title="ውጣ (Logout)"
+                title={t('ውጣ', 'Logout', 'Ba\'i')}
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -140,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSyncModal, onOpenLoginModa
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition"
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>ግባ (Login)</span>
+              <span>{t('ግባ', 'Login', 'Seeni')}</span>
             </button>
           )}
         </div>

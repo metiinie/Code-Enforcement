@@ -19,12 +19,13 @@ interface PhotoCaptureProps {
 }
 
 export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
-  label = 'የፎቶ ማስረጃ (Photo Evidence)',
+  label,
   required = false,
   onPhotoChange,
 }) => {
   const { alert } = useDialog();
   const { t } = useLanguage();
+  const displayLabel = label || t('የፎቶ ማስረጃ', 'Photo Evidence', 'Ragaa Suuraa');
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [caption, setCaption] = useState('');
@@ -93,12 +94,12 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-          {label} {required && <span className="text-red-500">*</span>}
+          {displayLabel} {required && <span className="text-red-500">*</span>}
         </label>
         {photo && (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            {formatSize(photo.fileSize)} የተጨመቀ
+            {formatSize(photo.fileSize)} {t('የተጨመቀ', 'compressed', 'walitti qabame')}
           </span>
         )}
       </div>
@@ -125,7 +126,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
             ) : (
               <Camera className="w-6 h-6 text-emerald-700" />
             )}
-            <span className="text-xs font-semibold">ካሜራ አንሳ (Camera)</span>
+            <span className="text-xs font-semibold">{t('ፎቶ አንሳ', 'Take Photo', 'Suuraa Kaasi')}</span>
           </button>
 
           <button
@@ -135,7 +136,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
             className="flex flex-col items-center justify-center gap-2 py-4 px-3 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-[0.98] transition-all text-slate-700"
           >
             <ImageIcon className="w-6 h-6 text-slate-600" />
-            <span className="text-xs font-semibold">ከጋለሪ ምረጥ (Gallery)</span>
+            <span className="text-xs font-semibold">{t('ከጋለሪ ምረጥ', 'Choose from Gallery', 'Gaalarii irraa Filaa')}</span>
           </button>
         </div>
       ) : (
@@ -167,7 +168,7 @@ export const PhotoCapture: React.FC<PhotoCaptureProps> = ({
             type="text"
             value={caption}
             onChange={(e) => handleCaptionChange(e.target.value)}
-            placeholder="የፎቶው ማብራሪያ (አማራጭ) / Photo caption (optional)..."
+            placeholder={t('የፎቶው ማብራሪያ (አማራጭ)...', 'Photo caption (optional)...', 'Ibsa suuraa (filannoo)...')}
             className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
           />
         </div>
