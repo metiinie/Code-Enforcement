@@ -5,6 +5,8 @@ import { twMerge } from 'tailwind-merge';
 export interface FileUploaderProps {
   label?: string;
   labelAm?: string;
+  browseText?: string;
+  dragDropText?: string;
   helperText?: string;
   error?: string;
   accept?: string;
@@ -17,9 +19,11 @@ export interface FileUploaderProps {
 }
 
 export const FileUploader: React.FC<FileUploaderProps> = ({
-  label = 'Upload Evidence Photos / Documents',
-  labelAm = 'የማስረጃ ፎቶዎች ወይም ሰነዶች ይጫኑ',
-  helperText = 'Supported formats: JPG, PNG, PDF (up to 10MB each)',
+  label,
+  labelAm,
+  browseText = 'Click to browse',
+  dragDropText = 'or drag and drop',
+  helperText,
   error: controlledError,
   accept = 'image/*,application/pdf',
   multiple = true,
@@ -76,8 +80,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     <div className={twMerge('w-full text-left', className)}>
       {(label || labelAm) && (
         <label className="block text-sm font-medium text-neutral-700 mb-1.5">
-          {label}
-          {labelAm && <span className="ml-1 text-xs text-neutral-500 font-ethiopic">({labelAm})</span>}
+          {label || labelAm}
         </label>
       )}
 
@@ -125,7 +128,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           </div>
 
           <div className="text-sm text-neutral-700">
-            <span className="font-semibold text-primary-800 hover:underline">Click to browse</span> or drag and drop
+            <span className="font-semibold text-primary-800 hover:underline">{browseText}</span> {dragDropText}
           </div>
           {helperText && <p className="text-xs text-neutral-500">{helperText}</p>}
         </div>

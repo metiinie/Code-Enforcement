@@ -79,8 +79,7 @@ export const Modal: React.FC<ModalProps> = ({
           <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-100 bg-neutral-50/50">
             <div>
               <h3 className="text-base font-semibold text-neutral-900">
-                {title}
-                {titleAm && <span className="ml-2 text-xs font-normal text-neutral-500 font-ethiopic">({titleAm})</span>}
+                {title || titleAm}
               </h3>
             </div>
             <button

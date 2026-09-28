@@ -41,8 +41,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               htmlFor={textareaId}
               className="block text-sm font-medium text-neutral-700"
             >
-              {label}
-              {labelAm && <span className="ml-1 text-xs text-neutral-500 font-ethiopic">({labelAm})</span>}
+              {label || labelAm}
               {isRequired && <span className="text-red-500 ml-1">*</span>}
             </label>
           )}

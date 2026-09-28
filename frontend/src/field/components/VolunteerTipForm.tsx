@@ -15,7 +15,7 @@ interface VolunteerTipFormProps {
 export const VolunteerTipForm: React.FC<VolunteerTipFormProps> = ({ onBack, onSuccess }) => {
   const { session, isOnline, triggerSync } = useFieldAuth();
   const { alert } = useDialog();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   const subCities = useLiveQuery(() => db.sub_cities.toArray(), [], []);
   const woredas = useLiveQuery(() => db.woredas.toArray(), [], []);

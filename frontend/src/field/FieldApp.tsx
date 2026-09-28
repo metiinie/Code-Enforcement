@@ -10,8 +10,10 @@ import { CaseManagement } from './components/CaseManagement';
 import { SyncQueueModal } from './components/SyncQueueModal';
 import { LoginModal } from './components/LoginModal';
 import { LayoutDashboard, Megaphone, AlertTriangle, ShieldAlert, RefreshCw } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 function FieldAppContent() {
+  const { t } = useLanguage();
   const { pendingCount } = useFieldAuth();
   const [currentView, setCurrentView] = useState<'dashboard' | 'engagement' | 'tip' | 'cases'>('dashboard');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -45,7 +47,7 @@ function FieldAppContent() {
               onClick={() => setCurrentView('dashboard')}
               className="text-xs text-slate-400 hover:text-white flex items-center gap-1 mb-2 cursor-pointer"
             >
-              ← ወደ ዋና ገጽ / Back to Dashboard
+              {t('← ወደ ዋና ገጽ', '← Back to Dashboard', '← Gara Fuula Duraatti', '← ናብ ቀንዲ ገጽ')}
             </button>
             <CaseManagement />
           </div>
@@ -71,7 +73,7 @@ function FieldAppContent() {
           }`}
         >
           <LayoutDashboard className="w-5 h-5" />
-          <span className="text-[10px]">ዋና ገጽ</span>
+          <span className="text-[10px]">{t('ዋና ገጽ', 'Dashboard', 'Fuula Duraa', 'ቀንዲ ገጽ')}</span>
         </button>
 
         <button
@@ -82,7 +84,7 @@ function FieldAppContent() {
           }`}
         >
           <ShieldAlert className="w-5 h-5" />
-          <span className="text-[10px]">ጉዳዮች</span>
+          <span className="text-[10px]">{t('ጉዳዮች', 'Cases', 'Dhimmoota', 'ጉዳያት')}</span>
         </button>
 
         <button
@@ -93,7 +95,7 @@ function FieldAppContent() {
           }`}
         >
           <Megaphone className="w-5 h-5" />
-          <span className="text-[10px]">ግንዛቤ</span>
+          <span className="text-[10px]">{t('ግንዛቤ', 'Outreach', 'Hubannoo', 'ግንዛበ')}</span>
         </button>
 
         <button
@@ -104,7 +106,7 @@ function FieldAppContent() {
           }`}
         >
           <AlertTriangle className="w-5 h-5" />
-          <span className="text-[10px]">ጥቆማ</span>
+          <span className="text-[10px]">{t('ጥቆማ', 'Tip', 'Eeruu', 'ሓበሬታ')}</span>
         </button>
 
         <button
@@ -120,7 +122,7 @@ function FieldAppContent() {
               </span>
             )}
           </div>
-          <span className="text-[10px]">ማመሳሰያ</span>
+          <span className="text-[10px]">{t('ማመሳሰያ', 'Sync', 'Walsimsiisa', 'ምምስሳል')}</span>
         </button>
       </nav>
 

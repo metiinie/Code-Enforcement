@@ -20,7 +20,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useDialog } from '@/context/DialogContext';
 
 export default function NewTipPage() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const { alert } = useDialog();
   const [metadata, setMetadata] = useState<PortalMetadata | null>(null);
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('');
@@ -64,7 +64,7 @@ export default function NewTipPage() {
     setSelectedSubCityId(subCityId);
     if (!metadata?.sub_cities) return;
     const found = metadata.sub_cities.find((s) => String(s.id) === subCityId);
-    setSubCityName(found?.name_en || '');
+    setSubCityName(found ? (locale === 'en' ? (found.name_en || found.name_am) : (found.name_am || found.name_en)) : '');
     setAvailableWoredas(found?.woredas || []);
   };
 
@@ -101,12 +101,16 @@ export default function NewTipPage() {
             if (msgs.length > 0) mapped[field] = msgs[0] || '';
           });
           setFieldErrors(mapped);
-          setGeneralError('እባክዎ የተሳሳቱትን መስኮች ያርሙ። (Please correct the errors)');
+          setGeneralError(
+            t('እባክዎ የተሳሳቱትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
+          );
         } else {
           setGeneralError(err.message);
         }
       } else {
-        setGeneralError('ጥቆማውን ማስገባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።');
+        setGeneralError(
+          t('ጥቆማውን ማስገባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።', 'Failed to submit tip. Please check your connection and try again.', 'Eeruu erguun hin danda\'amne. Maaloo irra deebi\'aa yaalaa.', 'ሓበሬታ ምእታው ኣይተኻእለን። በጃኹም ደጊምኩም ፈትኑ።')
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -118,19 +122,24 @@ export default function NewTipPage() {
       <div className="space-y-3 mb-10 text-center sm:text-left border-b border-neutral-200 pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-100 text-accent-950 text-xs font-bold">
           <span className="w-2 h-2 rounded-full bg-accent-500 animate-ping" />
-          100% ሚስጥራዊ እና ደህንነቱ የተጠበቀ የጥቆማ መስጫ
+          {t('100% ሚስጥራዊ እና ደህንነቱ የተጠበቀ የጥቆማ መስጫ', '100% Confidential & Secure Tip Intake', '100% Iccitii fi Nageenyi Isaa Kan Eegame', '100% ምስጢራውን ድሕነቱ ዝተሓለወን መወፈዪ ሓበሬታ')}
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-primary-950 font-ethiopic">
-          የህገ-ወጥ ድርጊት ሚስጥራዊ ጥቆማ ማቅረቢያ
+          {t('የህገ-ወጥ ድርጊት ሚስጥራዊ ጥቆማ ማቅረቢያ', 'Anonymous Municipal Violation Report', 'Gabaasa Eeruu Iccitii Dambii Darbaa', 'ምስጢራዊ ናይ ደንቢ ጥሕሰት ሓበሬታ መቕረቢ')}
         </h1>
         <p className="text-sm text-neutral-600">
-          Report municipal violations safely and anonymously. No personal tracking or identity logs are kept.
+          {t(
+            'የከተማ ደንብ ጥሰቶችን ያለ ምንም ስጋትና ማንነት ሳይገለጽ ይጠቁሙ። ምንም ዓይነት የግል መረጃ አይቀመጥም።',
+            'Report municipal violations safely and anonymously. No personal tracking or identity logs are kept.',
+            'Dambii darbaa magaalaa sodaa maleefi eenyummaa keessan utuu hin ibsin eeraa. Odeeffannoon dhuunfaa hin qabamu.',
+            'ናይ ከተማ ደንቢ ጥሕሰታት ብዘይ ስግኣትን መንነትኩም ከይተገልጸን ሓበሬታ ሃቡ። ዋላ ሓደ ናይ ውልቀ ሓበሬታ ኣይዕቀብን።'
+          )}
         </p>
       </div>
 
       {generalError && (
         <div className="mb-8">
-          <Alert type="error" title="ስህተት / Error" onDismiss={() => setGeneralError(null)}>
+          <Alert type="error" title={t('ስህተት', 'Submission Error', 'Dogoggora', 'ጌጋ')} onDismiss={() => setGeneralError(null)}>
             {generalError}
           </Alert>
         </div>
@@ -140,43 +149,42 @@ export default function NewTipPage() {
         {/* Section 1: Violation Category & Urgency */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-accent-500 pl-3 mb-4">
-            1. የጥቆማው አይነትና አጣዳፊነት / Tip Classification
+            {t('1. የጥቆማው አይነትና አጣዳፊነት', '1. Tip Classification & Urgency', '1. Gosa Eeruufi Ariifachiisummaa', '1. ዓይነት ሓበሬታን ህጹጽነትን')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Select
-              label="የደንብ ጥሰት ዘርፍ / Violation Category"
+              label={t('የደንብ ጥሰት ዘርፍ', 'Violation Category', 'Damee Dambii Darbaa', 'ዓይነት ጥሕሰት ደንቢ')}
               isRequired
               value={tipType}
               onChange={(e) => setTipType(e.target.value)}
-              placeholder="ዘርፍ ይምረጡ / Select Category"
+              placeholder={t('ዘርፍ ይምረጡ', 'Select Category', 'Gosa Filadhaa', 'ዓይነት ምረጹ')}
               error={fieldErrors['tip_type']}
               options={
                 metadata?.tip_types?.map((tt) => ({
                   value: tt.key || '',
-                  label: tt.label_en || '',
-                  labelAm: tt.label_am || '',
+                  label: locale === 'en' ? (tt.label_en || tt.label_am || '') : (tt.label_am || tt.label_en || ''),
                 })) || [
-                  { value: 'illegal_land_invasion', label: 'Land Encroachment', labelAm: 'የመሬት ወረራ' },
-                  { value: 'illegal_construction', label: 'Illegal Construction', labelAm: 'ህገ-ወጥ ግንባታ' },
-                  { value: 'illegal_waste_disposal', label: 'Waste Disposal', labelAm: 'ህገ-ወጥ ቆሻሻ ማስወገድ' },
-                  { value: 'road_safety', label: 'Road Safety Obstruction', labelAm: 'የመንገድ ደህንነት እገዳ' },
-                  { value: 'illegal_trade', label: 'Illegal Trade', labelAm: 'ህገ-ወጥ ንግድ' },
-                  { value: 'disturbing_acts', label: 'Disturbing Acts / Noise', labelAm: 'የህዝብ ሰላም ማወክ' },
+                  { value: 'illegal_land_invasion', label: t('የመሬት ወረራ', 'Land Encroachment', 'Lafa Seeraan Alaa Qabachuu', 'ወረራ መሬት') },
+                  { value: 'illegal_construction', label: t('ህገ-ወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa', 'ዘይሕጋዊ ህንጻ') },
+                  { value: 'illegal_waste_disposal', label: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Kosii Seeraan Alaa Gatuu', 'ዘይሕጋዊ ምድርባይ ጐሓፍ') },
+                  { value: 'road_safety', label: t('የመንገድ ደህንነት እገዳ', 'Road Safety Obstruction', 'Nageenya Daandii Cufuu', 'ዕንቅፋት ድሕነት መንገዲ') },
+                  { value: 'illegal_trade', label: t('ህገ-ወጥ ንግድ', 'Illegal Trade', 'Daldala Seeraan Alaa', 'ዘይሕጋዊ ንግዲ') },
+                  { value: 'disturbing_acts', label: t('የህዝብ ሰላም ማወክ', 'Disturbing Acts / Noise', 'Jeeqama Sagalee Hawaasaa', 'ምውካዕ ሰላም ህዝቢ') },
                 ]
               }
             />
 
             <Select
-              label="የክስተቱ አጣዳፊነት ደረጃ / Urgency Level"
+              label={t('የክስተቱ አጣዳፊነት ደረጃ', 'Urgency Level', 'Sadarkaa Ariifachiisummaa', 'ደረጃ ህጹጽነት')}
               isRequired
               value={urgencyLevel}
               onChange={(e) => setUrgencyLevel(e.target.value as any)}
               options={[
-                { value: 'low', label: 'Low (መደበኛ)' },
-                { value: 'medium', label: 'Medium (መካከለኛ)' },
-                { value: 'high', label: 'High (ከፍተኛ - አስቸኳይ)' },
-                { value: 'immediate', label: 'Immediate / Urgent (አፋጣኝ ጣልቃ ገብነት)' },
+                { value: 'low', label: t('መደበኛ', 'Low / Standard', 'Idilee', 'ስሩዕ') },
+                { value: 'medium', label: t('መካከለኛ', 'Medium', 'Giddu-galeessa', 'ማእከላይ') },
+                { value: 'high', label: t('ከፍተኛ - አስቸኳይ', 'High / Urgent', 'Olaanaa', 'ልዑል - ህጹጽ') },
+                { value: 'immediate', label: t('አፋጣኝ ጣልቃ ገብነት', 'Immediate Intervention', 'Battalumatti', 'ቀጥታዊ ምትእትታው') },
               ]}
             />
           </div>
@@ -187,43 +195,45 @@ export default function NewTipPage() {
         {/* Section 2: Location */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-accent-500 pl-3 mb-4">
-            2. የክስተቱ ቦታ / Incident Location
+            {t('2. የክስተቱ ቦታ', '2. Incident Location', '2. Bakka Mudannoo', '2. ቦታ ክስተት')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <Select
-              label="ክፍለ ከተማ / Sub-City"
+              label={t('ክፍለ ከተማ', 'Sub-City', 'Kutaa Magaalaa', 'ክፍለ ከተማ')}
               value={selectedSubCityId}
               onChange={(e) => handleSubCityChange(e.target.value)}
-              placeholder="ክፍለ ከተማ ይምረጡ"
+              placeholder={t('ክፍለ ከተማ ይምረጡ', 'Select Sub-City', 'Kutaa Magaalaa Filadhaa', 'ክፍለ ከተማ ምረጹ')}
               options={
                 metadata?.sub_cities?.map((sc) => ({
                   value: sc.id || 0,
-                  label: sc.name_en || '',
-                  labelAm: sc.name_am || '',
+                  label: locale === 'en' ? (sc.name_en || sc.name_am || '') : (sc.name_am || sc.name_en || ''),
                 })) || []
               }
             />
 
             <Select
-              label="ወረዳ / Woreda"
+              label={t('ወረዳ', 'Woreda', 'Aanaa', 'ወረዳ')}
               disabled={!selectedSubCityId || availableWoredas.length === 0}
-              placeholder={selectedSubCityId ? 'ወረዳ ይምረጡ' : 'መጀመሪያ ክፍለ ከተማ ይምረጡ'}
+              placeholder={
+                selectedSubCityId
+                  ? t('ወረዳ ይምረጡ', 'Select Woreda', 'Aanaa Filadhaa', 'ወረዳ ምረጹ')
+                  : t('መጀመሪያ ክፍለ ከተማ ይምረጡ', 'Select Sub-City first', 'Jalqaba Kutaa Magaalaa Filadhaa', 'ቅድም ቀዳድም ክፍለ ከተማ ምረጹ')
+              }
               value={woredaName}
               onChange={(e) => setWoredaName(e.target.value)}
               options={availableWoredas.map((w) => ({
-                value: w.name_en || '',
-                label: w.name_en || '',
-                labelAm: w.name_am || '',
+                value: locale === 'en' ? (w.name_en || w.name_am || '') : (w.name_am || w.name_en || ''),
+                label: locale === 'en' ? (w.name_en || w.name_am || '') : (w.name_am || w.name_en || ''),
               }))}
             />
 
             <Input
-              label="ዝርዝር ቦታ ወይም መለያ ምልክት / Specific Landmark"
+              label={t('ዝርዝር ቦታ ወይም መለያ ምልክት', 'Specific Landmark or Block', 'Iddoo Addaa ykn Mallattoo', 'ዝርዝር ቦታ ወይ ምልክት')}
               isRequired
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. ገርጂ መብራት ኃይል ጀርባ፣ ብሎክ 4"
+              placeholder={t('ምሳሌ፥ ገርጂ መብራት ኃይል ጀርባ፣ ብሎክ 4', 'e.g. Behind Gerji Electric, Block 4', 'Fkn: Garjii Duuba, Bilookii 4', 'ንኣብነት፦ ገርጂ ድሕሪ መብራት ሓይሊ፣ ብሎክ 4')}
               error={fieldErrors['location']}
             />
           </div>
@@ -234,16 +244,16 @@ export default function NewTipPage() {
         {/* Section 3: Detailed Description */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-accent-500 pl-3 mb-4">
-            3. የጥቆማው ዝርዝር መረጃ / Tip Description
+            {t('3. የጥቆማው ዝርዝር መረጃ', '3. Detailed Tip Description', '3. Ibsa Bal\'aa Eeruu', '3. ዝርዝር ሓበሬታ')}
           </h3>
 
           <Textarea
-            label="ዝርዝር መግለጫ / Detailed Narrative"
+            label={t('ዝርዝር መግለጫ', 'Detailed Narrative', 'Ibsa Bal\'aa', 'ዝርዝር መብርሂ')}
             isRequired
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="የተፈጸመውን ወይም እየተፈጸመ ያለውን ድርጊት፣ ሰዓቱን፣ የተሳተፉ ሰዎችን፣ ተሽከርካሪዎችን ታርጋ ወዘተ በዝርዝር ይግለጹ..."
+            placeholder={t('የተፈጸመውን ወይም እየተፈጸመ ያለውን ድርጊት፣ ሰዓቱን፣ የተሳተፉ ሰዎችን፣ ተሽከርካሪዎችን ታርጋ ወዘተ በዝርዝር ይግለጹ...', 'Describe what is happening, exact time, individuals involved, vehicle license plates, etc...', 'Wanta ta\'aa jiru, yeroo, namoota hirmaataniifi gabatee konkolaataa bal\'inaan ibsaa...', 'እንታይ ይፍጸም ከም ዘሎ፣ ሰዓቱ፣ ዝተሳተፉ ሰባት፣ ናይ መኪና ታርጋ ወዘተ ብዝርዝር ግለጹ...')}
             error={fieldErrors['description']}
           />
         </div>
@@ -253,7 +263,7 @@ export default function NewTipPage() {
         {/* Section 4: Photo Evidence */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-accent-500 pl-3 mb-4">
-            4. የማስረጃ ፎቶዎች / Photo Evidence (Optional)
+            {t('4. የማስረጃ ፎቶዎች (አማራጭ)', '4. Photo Evidence (Optional)', '4. Ragaalee Suuraa (Filannoo)', '4. ናይ መረዳእታ ፎቶታት (ኣማራጺ)')}
           </h3>
 
           <FileUploader
@@ -261,7 +271,9 @@ export default function NewTipPage() {
             onChange={(files) => setEvidenceFiles(files)}
             maxFiles={5}
             maxSizeMb={10}
-            helperText="Upload photos or videos of the violation if safely available"
+            browseText={t('ለመምረጥ እዚህ ይጫኑ', 'Click to browse', 'Filachuuf as tuqaa', 'ንምምራጽ ኣብዚ ጠውቑ')}
+            dragDropText={t('ወይም ጎትተው እዚህ ያኑሩ', 'or drag and drop', 'ykn as harkisaa', 'ወይ ስሒብኩም ኣብዚ ኣቐምጡ')}
+            helperText={t('አደጋ በማያደርስ መልኩ የተነሱ የጥሰቱ ፎቶዎችን ወይም ቪዲዮዎችን ይጫኑ', 'Upload photos or videos of the violation if safely available', 'Yoo balaa hin qabaanne suuraa ykn viidiyoo dambii darbaa fe\'aa', 'ሓደጋ ብዘየስዕብ ኣገባብ ዝተልዓሉ ፎቶታት ወይ ቪዲዮታት ጽዓኑ')}
           />
         </div>
 
@@ -271,7 +283,7 @@ export default function NewTipPage() {
         <div>
           <div className="flex items-center justify-between pb-3">
             <h3 className="text-base font-bold text-neutral-900 border-l-4 border-accent-500 pl-3">
-              5. ማንነትና ሚስጥራዊነት / Identity Privacy
+              {t('5. ማንነትና ሚስጥራዊነት', '5. Reporter Identity & Privacy', '5. Eenyummaa fi Iccitii', '5. መንነትን ምስጢራውነትን')}
             </h3>
 
             <div className="flex items-center gap-2">
@@ -283,7 +295,7 @@ export default function NewTipPage() {
                 className="w-4 h-4 text-accent-600 rounded border-neutral-300 focus:ring-accent-500"
               />
               <label htmlFor="anon-toggle" className="text-xs font-semibold text-neutral-800 select-none cursor-pointer">
-                100% ማንነቴ እንዳይገለጽ (Strictly Anonymous)
+                {t('100% ማንነቴ እንዳይገለጽ', '100% Strictly Anonymous', '100% Eenyummaan Koo Hin Ibsamin', '100% መንነተይ ከይግለጽ')}
               </label>
             </div>
           </div>
@@ -291,23 +303,23 @@ export default function NewTipPage() {
           {!isAnonymous && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-3 animate-in fade-in duration-200">
               <Input
-                label="ስም / Name (Optional)"
+                label={t('ስም (አማራጭ)', 'Name (Optional)', 'Maqaa (Filannoo)', 'ስም (ኣማራጺ)')}
                 value={reporterName}
                 onChange={(e) => setReporterName(e.target.value)}
-                placeholder="Abebe"
+                placeholder={t('ምሳሌ፥ አበበ', 'e.g. Abebe', 'Fkn: Abbabaa', 'ንኣብነት፦ ኣበበ')}
               />
               <Input
-                label="ስልክ ቁጥር / Phone"
+                label={t('ስልክ ቁጥር', 'Phone Number', 'Lakkoofsa Bilbilaa', 'ቁጽሪ ስልኪ')}
                 value={reporterPhone}
                 onChange={(e) => setReporterPhone(e.target.value)}
-                placeholder="0911000000"
+                placeholder={t('ምሳሌ፥ 0911000000', 'e.g. 0911000000', 'Fkn: 0911000000', 'ንኣብነት፦ 0911000000')}
               />
               <Input
-                label="ኢሜይል / Email"
+                label={t('ኢሜይል', 'Email Address', 'Imeelii', 'ኢሜይል')}
                 type="email"
                 value={reporterEmail}
                 onChange={(e) => setReporterEmail(e.target.value)}
-                placeholder="name@example.com"
+                placeholder={t('ምሳሌ፥ name@example.com', 'e.g. name@example.com', 'Fkn: name@example.com', 'ንኣብነት፦ name@example.com')}
               />
             </div>
           )}
@@ -316,7 +328,7 @@ export default function NewTipPage() {
         {/* Submit Button */}
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-neutral-500">
-            ጥቆማዎን ሲልኩ ሚስጥራዊ የክትትል ኮድ ይሰጥዎታል። ኮዱን ይያዙት።
+            {t('ጥቆማዎን ሲልኩ ሚስጥራዊ የክትትል ኮድ ይሰጥዎታል። ኮዱን ይያዙት።', 'Upon submission, a secret tracking token will be generated. Please save it securely.', 'Yeroo eeruu ergitan koodiin iccitii hordoffii ni kennama. Koodicha qabadhaa.', 'ሓበሬታ ምስ ሰደድኩም ምስጢራዊ ናይ ምክትታል ኮድ ይውሃበኩም። ነቲ ኮድ ሓዝዎ።')}
           </p>
 
           <Button
@@ -326,7 +338,7 @@ export default function NewTipPage() {
             isLoading={isSubmitting}
             className="w-full sm:w-auto px-8"
           >
-            ጥቆማውን ላክ / Submit Tip
+            {t('ጥቆማውን ላክ', 'Submit Tip', 'Eeruu Ergi', 'ሓበሬታ ስደዱ')}
           </Button>
         </div>
       </form>
@@ -336,8 +348,7 @@ export default function NewTipPage() {
         <Modal
           isOpen={Boolean(secretToken)}
           onClose={() => setSecretToken(null)}
-          title="ጥቆማዎ በተሳካ ሁኔታ ደርሷል!"
-          titleAm="Tip Submitted Anonymously"
+          title={t('ጥቆማዎ በተሳካ ሁኔታ ደርሷል!', 'Tip Submitted Anonymously!', 'Eeruun Keessan Milkaa\'inaan Gaheera!', 'ሓበሬታኹም ብዓወት በጺሑ ኣሎ!')}
           size="md"
         >
           <div className="text-center space-y-4 py-3">
@@ -349,7 +360,7 @@ export default function NewTipPage() {
 
             <div>
               <span className="text-xs text-neutral-500 uppercase tracking-wider block">
-                የጥቆማ መለያ ቁጥር / Tip Number
+                {t('የጥቆማ መለያ ቁጥር', 'Tip Reference Number', 'Lakk. Eenyummaa Eeruu', 'ቁጽሪ መለያ ሓበሬታ')}
               </span>
               <span className="text-lg font-bold text-neutral-800 font-mono">
                 {tipNumber || 'TIP-RECORDED'}
@@ -358,13 +369,13 @@ export default function NewTipPage() {
 
             <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-left space-y-2">
               <span className="text-xs font-bold text-amber-900 block font-ethiopic">
-                ⚠️ ይህንን ሚስጥራዊ የክትትል ኮድ ወዲያውኑ ያስቀምጡት (Save Token Now)
+                {t('⚠️ ይህንን ሚስጥራዊ የክትትል ኮድ ወዲያውኑ ያስቀምጡት', '⚠️ Save this secret tracking token immediately', '⚠️ Koodii iccitii hordoffii kana battalumatti olkaa\'aa', '⚠️ ነዚ ምስጢራዊ ናይ ምክትታል ኮድ ብቅልጡፍ ኣቐምጥዎ')}
               </span>
               <div className="text-base font-extrabold text-amber-950 font-mono bg-white p-2.5 rounded-lg border border-amber-300 break-all select-all">
                 {secretToken}
               </div>
               <p className="text-[11px] text-amber-800 leading-relaxed">
-                ማንነትዎ ስላልተመዘገበ ኮዱ ቢጠፋ መልሰው ማግኘት አይችሉም። የጥቆማውን ሂደት ለመከታተል ይህንን ኮድ ብቻ ይጠቀማሉ።
+                {t('ማንነትዎ ስላልተመዘገበ ኮዱ ቢጠፋ መልሰው ማግኘት አይችሉም። የጥቆማውን ሂደት ለመከታተል ይህንን ኮድ ብቻ ይጠቀማሉ።', 'Because no identity is recorded, lost tokens cannot be recovered. You will need this token to track the tip status.', 'Eenyummaan waan hin galmoofneef koodiin yoo bade deebisanii argachuun hin danda\'amu. Dhimma hordofuuf koodii kana qofa fayyadamaa.', 'መንነትኩም ስለዘይተመዝገበ እቲ ኮድ እንተጥፊኡ መሊስኩም ክትረኽብዎ ኣይትኽእሉን። ናይቲ ሓበሬታ ኩነታት ንምክትታል ነዚ ኮድ ጥራይ ኢኹም ትጥቀሙ።')}
               </p>
             </div>
 

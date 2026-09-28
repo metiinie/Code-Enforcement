@@ -4,12 +4,14 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { Button, Badge } from '@icams/shared';
 import { ProfileSkeleton } from '@/components/skeletons';
 
 export default function ProfilePage() {
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
+  const { locale, t } = useLanguage();
 
   if (isLoading) {
     return <ProfileSkeleton />;
@@ -24,14 +26,19 @@ export default function ProfilePage() {
           </svg>
         </div>
         <h2 className="text-xl font-bold text-neutral-900 font-ethiopic">
-          መግባት ያስፈልጋል / Authentication Required
+          {t('መግባት ያስፈልጋል', 'Authentication Required', 'Seensi Barbaachisaadha', 'ምእታው የድሊ')}
         </h2>
         <p className="text-xs text-neutral-600">
-          የተጠቃሚ መገለጫዎን ለማየት እባክዎ መጀመሪያ ወደ ሲስተሙ ይግቡ።
+          {t(
+            'የተጠቃሚ መገለጫዎን ለማየት እባክዎ መጀመሪያ ወደ ሲስተሙ ይግቡ።',
+            'Please sign in to view your user profile and assigned cases.',
+            'Ibsa fayyadamaa keessan arguuf dura gara sirnaatti seenaa.',
+            'ናይ ተጠቃሚ ፕሮፋይልኩም ንምርኣይ ቅድም ናብ ሲስተም ይእተዉ።'
+          )}
         </p>
         <div className="pt-2">
           <Button onClick={() => router.push('/login?redirect=/profile')}>
-            ወደ መግቢያ ገጽ ሂድ / Go to Login
+            {t('ወደ መግቢያ ገጽ ሂድ', 'Go to Login', 'Gara Fuula Seensaatti', 'ናብ ገጽ መእተዊ ኺዱ')}
           </Button>
         </div>
       </div>
@@ -65,7 +72,7 @@ export default function ProfilePage() {
 
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={handleLogout}>
-            ውጣ / Log Out
+            {t('ውጣ', 'Log Out', 'Ba\'i', 'ውጻእ')}
           </Button>
         </div>
       </div>
@@ -75,7 +82,7 @@ export default function ProfilePage() {
         {/* Roles & Permissions */}
         <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-neutral-900 border-l-4 border-primary-700 pl-2">
-            የተሰጡ ሚናዎች / System Roles
+            {t('የተሰጡ ሚናዎች', 'System Roles & Permissions', 'Gahee Hojii Sirnaa', 'ዝተወሃቡ ናይ ስራሕ ግደታት')}
           </h3>
 
           <div className="flex flex-wrap gap-2 pt-1">
@@ -93,34 +100,52 @@ export default function ProfilePage() {
           </div>
 
           <p className="text-xs text-neutral-500 leading-relaxed pt-2">
-            የእርስዎ የተጠቃሚ መብት በከተማ አስተዳደሩ የደንብ ህግ ስልጣን መሰረት የተመደበ ነው።
+            {t(
+              'የእርስዎ የተጠቃሚ መብት በከተማ አስተዳደሩ የደንብ ህግ ስልጣን መሰረት የተመደበ ነው።',
+              'Your permissions are authorized according to municipal code enforcement jurisdiction.',
+              'Mirgi fayyadamaa keessan aangoo seera dambii bulchiinsa magaalaatiin ramadame.',
+              'ናይ ተጠቃሚ መሰልኩም ብመሰረት ሕጊ ደንቢ ምምሕዳር ከተማ ዝተመደበ እዩ።'
+            )}
           </p>
         </div>
 
         {/* Assigned Jurisdiction */}
         <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-neutral-900 border-l-4 border-accent-500 pl-2">
-            የስራ ወይም የመኖሪያ ክልል / Jurisdiction
+            {t('የስራ ወይም የመኖሪያ ክልል', 'Assigned Jurisdiction', 'Daangaa Hojii ykn Jireenyaa', 'ናይ ስራሕ ወይ መነባበሪ ክልል')}
           </h3>
 
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
-              <span className="text-neutral-400 block mb-1">ክፍለ ከተማ / Sub-City</span>
+              <span className="text-neutral-400 block mb-1">
+                {t('ክፍለ ከተማ', 'Sub-City', 'Kutaa Magaalaa', 'ክፍለ ከተማ')}
+              </span>
               <span className="font-semibold text-neutral-800 text-sm">
-                {user.sub_city?.name_am || user.sub_city?.name_en || 'City-Wide (አዲስ አበባ)'}
+                {user.sub_city
+                  ? (locale === 'en' ? (user.sub_city.name_en || user.sub_city.name_am) : (user.sub_city.name_am || user.sub_city.name_en))
+                  : t('መላው አዲስ አበባ', 'City-Wide (Addis Ababa)', 'Finfinnee Guutuu', 'መላእ ኣዲስ ኣበባ')}
               </span>
             </div>
 
             <div>
-              <span className="text-neutral-400 block mb-1">ወረዳ / Woreda</span>
+              <span className="text-neutral-400 block mb-1">
+                {t('ወረዳ', 'Woreda', 'Aanaa', 'ወረዳ')}
+              </span>
               <span className="font-semibold text-neutral-800 text-sm">
-                {user.woreda?.name_am || user.woreda?.name_en || 'All Woredas'}
+                {user.woreda
+                  ? (locale === 'en' ? (user.woreda.name_en || user.woreda.name_am) : (user.woreda.name_am || user.woreda.name_en))
+                  : t('ሁሉም ወረዳዎች', 'All Woredas', 'Aanaalee Hunda', 'ኩሎም ወረዳታት')}
               </span>
             </div>
           </div>
 
           <p className="text-xs text-neutral-500 pt-2">
-            በዚህ የስልጣን ክልል ስር የሚቀርቡ አቤቱታዎች በቀጥታ ይመደቡልዎታል።
+            {t(
+              'በዚህ የስልጣን ክልል ስር የሚቀርቡ አቤቱታዎች በቀጥታ ይመደቡልዎታል።',
+              'Complaints filed within this jurisdiction are routed directly to your dashboard.',
+              'Koomiiwwan daangaa kana keessatti dhiyaatan kallattiin isiniif ramadamu.',
+              'ኣብዚ ናይ ስልጣን ክልል ዝቐርቡ ጥርዓናት ብቀጥታ ይምደቡልኩም።'
+            )}
           </p>
         </div>
       </div>
@@ -128,7 +153,7 @@ export default function ProfilePage() {
       {/* Quick Action Shortcuts */}
       <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-neutral-900 mb-4">
-          ፈጣን አገልግሎቶች / Quick Portal Actions
+          {t('ፈጣን አገልግሎቶች', 'Quick Portal Actions', 'Tajaajiloota Saffisaa', 'ቅልጡፋት ኣገልግሎታት')}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -137,9 +162,11 @@ export default function ProfilePage() {
             className="p-4 rounded-xl bg-neutral-50 hover:bg-primary-50 border border-neutral-200 transition-colors block text-left group"
           >
             <span className="text-xs font-bold text-primary-900 group-hover:underline block font-ethiopic">
-              አዲስ አቤቱታ ያቅርቡ
+              {t('አዲስ አቤቱታ ያቅርቡ', 'File New Complaint', 'Koomii Haaraa Dhiyeessi', 'ሓድሽ ጥርዓን ኣእትዉ')}
             </span>
-            <span className="text-[11px] text-neutral-500">File official complaint</span>
+            <span className="text-[11px] text-neutral-500">
+              {t('ህጋዊ አቤቱታ ያስገቡ', 'Submit formal grievance', 'Koomii seera qabeessa galchaa', 'ሕጋዊ ጥርዓን ኣእትዉ')}
+            </span>
           </Link>
 
           <Link
@@ -147,9 +174,11 @@ export default function ProfilePage() {
             className="p-4 rounded-xl bg-neutral-50 hover:bg-primary-50 border border-neutral-200 transition-colors block text-left group"
           >
             <span className="text-xs font-bold text-primary-900 group-hover:underline block font-ethiopic">
-              ሁኔታ ይከታተሉ
+              {t('ሁኔታ ይከታተሉ', 'Track Cases', 'Haala Dhimmaa Hordofaa', 'ኩነታት ተከታተሉ')}
             </span>
-            <span className="text-[11px] text-neutral-500">Track pending cases</span>
+            <span className="text-[11px] text-neutral-500">
+              {t('የቀረቡ ጉዳዮችን ደረጃ ይመርምሩ', 'Inspect pending cases', 'Sadarkaa dhimmoota jiran ilaalaa', 'ደረጃ ዝቐረቡ ጉዳያት መርምሩ')}
+            </span>
           </Link>
 
           <Link
@@ -157,9 +186,11 @@ export default function ProfilePage() {
             className="p-4 rounded-xl bg-neutral-50 hover:bg-accent-50 border border-neutral-200 transition-colors block text-left group"
           >
             <span className="text-xs font-bold text-accent-800 group-hover:underline block font-ethiopic">
-              ሚስጥራዊ ጥቆማ ይስጡ
+              {t('ሚስጥራዊ ጥቆማ ይስጡ', 'Submit Confidential Tip', 'Eeruu Iccitii Kenni', 'ምስጢራዊ ሓበሬታ ሃቡ')}
             </span>
-            <span className="text-[11px] text-neutral-500">Submit confidential tip</span>
+            <span className="text-[11px] text-neutral-500">
+              {t('ያለ ማንነት መግለጽ ይጠቁሙ', 'Report safely without identity', 'Eenyummaa malee gabaasaa', 'መንነትኩም ከይገለጽኩም ሓበሬታ ሃቡ')}
+            </span>
           </Link>
         </div>
       </div>

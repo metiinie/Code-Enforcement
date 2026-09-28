@@ -4,8 +4,10 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { portalApi, type AnnouncementItem, Badge, Button } from '@icams/shared';
 import { AnnouncementCardSkeleton } from '@/components/skeletons';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function AnnouncementsPage() {
+  const { locale, t } = useLanguage();
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,20 +29,29 @@ export default function AnnouncementsPage() {
         rawList = res;
       }
 
-      const normalized: AnnouncementItem[] = rawList.map((item: any) => ({
-        id: Number(item.id),
-        title: item.title || item.title_am || item.title_en || 'ማስታወቂያ / Announcement',
-        body: item.body || item.content_am || item.content_en || '',
-        title_am: item.title_am,
-        title_en: item.title_en,
-        content_am: item.content_am,
-        content_en: item.content_en,
-        is_urgent: Boolean(item.is_urgent),
-        is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
-        category: item.category || (item.is_urgent ? 'አስቸኳይ / Urgent' : 'መግለጫ / Official Notice'),
-        publish_date: item.publish_date,
-        created_at: item.created_at || new Date().toISOString(),
-      }));
+      const normalized: AnnouncementItem[] = rawList.map((item: any) => {
+        const title = locale === 'en'
+          ? (item.title_en || item.title || item.title_am || 'Announcement')
+          : (item.title_am || item.title || item.title_en || 'ማስታወቂያ');
+        const body = locale === 'en'
+          ? (item.content_en || item.body || item.content_am || '')
+          : (item.content_am || item.body || item.content_en || '');
+
+        return {
+          id: Number(item.id),
+          title,
+          body,
+          title_am: item.title_am,
+          title_en: item.title_en,
+          content_am: item.content_am,
+          content_en: item.content_en,
+          is_urgent: Boolean(item.is_urgent),
+          is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
+          category: item.category || (item.is_urgent ? t('አስቸኳይ', 'Urgent') : t('መግለጫ', 'Official Notice')),
+          publish_date: item.publish_date,
+          created_at: item.created_at || new Date().toISOString(),
+        };
+      });
 
       if (isMountedRef.current) {
         setAnnouncements(normalized);
@@ -50,7 +61,12 @@ export default function AnnouncementsPage() {
       if (isMountedRef.current) {
         setError(
           err?.message ||
-            'የማስታወቂያ መረጃዎችን ማግኘት አልተቻለም። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ። / Unable to fetch announcements.'
+            t(
+              'የማስታወቂያ መረጃዎችን ማግኘት አልተቻለም። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ።',
+              'Unable to fetch announcements. Please try again shortly.',
+              'Odeeffannoo beeksisaa argachuun hin danda\'amne.',
+              'ሓበሬታ ምልክታታት ምርካብ ኣይተኻእለን።'
+            )
         );
       }
     } finally {
@@ -58,7 +74,7 @@ export default function AnnouncementsPage() {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [locale, t]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -80,20 +96,25 @@ export default function AnnouncementsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-200 pb-6 mb-10">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-100 text-primary-900 text-xs font-semibold mb-2">
-            ይፋዊ መግለጫዎችና ማሳሰቢያዎች
+            {t('ይፋዊ መግለጫዎችና ማሳሰቢያዎች', 'Official Notices & Directives', 'Beeksisaafi Akeekkachiisa Seera Qabeessa', 'ወግዓዊ መግለጺታትን መጠንቀቕታታትን')}
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-primary-950 font-ethiopic">
-            ህዝባዊ ማስታወቂያዎች
+            {t('ህዝባዊ ማስታወቂያዎች', 'Public Announcements', 'Beeksisa Uummataa', 'ህዝባዊ ምልክታታት')}
           </h1>
           <p className="text-sm text-neutral-600 mt-1">
-            Official public notices, regulatory updates, and directives from the Law Enforcement Authority.
+            {t(
+              'የአዲስ አበባ ደንብ ማስከበር ባለስልጣን ይፋዊ መግለጫዎች፣ መመሪያዎችና ወቅታዊ ህዝባዊ ማሳሰቢያዎች።',
+              'Official public notices, regulatory updates, and directives from the Law Enforcement Authority.',
+              'Beeksisa uummataa, qajeelfamootafi odeeffannoo yeroo Abbaa Taayitaa Dambii Magaalaa Finfinnee.',
+              'ወግዓዊ መግለጺታት፣ መምርሒታትን ህዝባዊ ምልክታታትን ባለስልጣን ምክባር ደንቢ ከተማ ኣዲስ ኣበባ።'
+            )}
           </p>
         </div>
 
         <div className="w-full sm:w-72">
           <input
             type="text"
-            placeholder="ማስታወቂያዎችን ይፈልጉ..."
+            placeholder={t('ማስታወቂያዎችን ይፈልጉ...', 'Search announcements...', 'Beeksisa barbaadaa...', 'ምልክታታት ድለዩ...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-xl border border-neutral-300 py-2 px-3 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary-700"
@@ -116,16 +137,18 @@ export default function AnnouncementsPage() {
           </div>
           <p className="text-sm font-medium">{error}</p>
           <Button onClick={() => loadAnnouncements(true)} size="sm">
-            እንደገና ይሞክሩ / Retry
+            {t('እንደገና ይሞክሩ', 'Retry', 'Irra deebi\'aa yaalaa', 'ደጊምኩም ፈትኑ')}
           </Button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-16 text-center text-sm text-neutral-500 bg-white rounded-2xl border border-neutral-200 p-8 space-y-2">
-          <p className="font-semibold text-neutral-700">ምንም የተገኘ ማስታወቂያ የለም (No announcements found).</p>
+          <p className="font-semibold text-neutral-700">
+            {t('ምንም የተገኘ ማስታወቂያ የለም።', 'No announcements found.', 'Beeksisni tokkollee hin argamne.', 'ዋላ ሓደ ምልክታ ኣይተረኽበን።')}
+          </p>
           <p className="text-xs text-neutral-400">
             {searchQuery
-              ? 'የፍለጋ ቃሉን ቀይረው እንደገና ይሞክሩ። / Try adjusting your search query.'
-              : 'በቅርብ ጊዜ የወጡ ህዝባዊ ማስታወቂያዎች እዚህ ይለጠፋሉ። / Published notices will appear here.'}
+              ? t('የፍለጋ ቃሉን ቀይረው እንደገና ይሞክሩ።', 'Try adjusting your search query.', 'Jechoota barbaacha jijjiiraa yaalaa.', 'ቃላት ምድላይ ቀዪርኩም ፈትኑ።')
+              : t('በቅርብ ጊዜ የወጡ ህዝባዊ ማስታወቂያዎች እዚህ ይለጠፋሉ።', 'Published notices will appear here.', 'Beeksisoonni haaraan asitti maxxanfamu.', 'ሓደሽቲ ምልክታታት ኣብዚ ይልጠፉ።')}
           </p>
         </div>
       ) : (
@@ -138,7 +161,7 @@ export default function AnnouncementsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <Badge variant={item.is_urgent ? 'critical' : 'in_progress'} size="sm">
-                    {item.category || 'መግለጫ / Press Release'}
+                    {item.is_urgent ? t('አስቸኳይ', 'Urgent') : (item.category || t('መግለጫ', 'Press Release'))}
                   </Badge>
                   <time className="text-neutral-400 font-mono">
                     {new Date(item.created_at).toLocaleDateString()}
@@ -155,12 +178,14 @@ export default function AnnouncementsPage() {
               </div>
 
               <div className="pt-6 border-t border-neutral-100 mt-6 flex items-center justify-between">
-                <span className="text-[11px] text-neutral-400">Addis Ababa City Administration</span>
+                <span className="text-[11px] text-neutral-400">
+                  {t('የአዲስ አበባ ከተማ አስተዳደር', 'Addis Ababa City Administration')}
+                </span>
                 <Link
                   href={`/announcements/${item.id}`}
                   className="text-xs font-semibold text-primary-800 hover:text-primary-950 inline-flex items-center gap-1"
                 >
-                  <span>ሙሉውን ያንብቡ</span>
+                  <span>{t('ሙሉውን ያንብቡ', 'Read Full Notice', 'Guutuu Dubbisaa', 'ምሉእ ኣንብቡ')}</span>
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                   </svg>

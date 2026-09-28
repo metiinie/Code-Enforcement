@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   portalApi,
   type PortalMetadata,
-  type SubCity,
   type Woreda,
   type ComplaintSubmissionRequest,
   ApiError,
@@ -21,7 +20,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useDialog } from '@/context/DialogContext';
 
 export default function NewComplaintPage() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const { alert } = useDialog();
   const [metadata, setMetadata] = useState<PortalMetadata | null>(null);
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('');
@@ -80,8 +79,12 @@ export default function NewComplaintPage() {
     setGeneralError(null);
 
     if (!selectedSubCityId) {
-      setFieldErrors({ sub_city_id: 'እባክዎ ክፍለ ከተማ ይምረጡ (Please select a sub-city)' });
-      setGeneralError('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ። (Please select a sub-city)');
+      setFieldErrors({
+        sub_city_id: t('እባክዎ ክፍለ ከተማ ይምረጡ።', 'Please select a sub-city.', 'Maaloo kutaa magaalaa filadhaa.', 'በጃኹም ክፍለ ከተማ ምረጹ።'),
+      });
+      setGeneralError(
+        t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the missing required fields.', 'Maaloo bakkeewwan barbaachisoo ta\'an sirreessaa.', 'በጃኹም ዘይተመልኡ ወይ ዝተጋገዩ መስኮታት ኣዐርዩ።')
+      );
       setIsSubmitting(false);
       return;
     }
@@ -116,12 +119,16 @@ export default function NewComplaintPage() {
             if (msgs.length > 0) mapped[field] = msgs[0] || '';
           });
           setFieldErrors(mapped);
-          setGeneralError('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ። (Please correct the errors in the form)');
+          setGeneralError(
+            t('እባክዎ የተሳሳቱትን ወይም ያልተሞሉትን መስኮች ያርሙ።', 'Please correct the errors in the form.', 'Maaloo dogoggora jiru sirreessaa.', 'በጃኹም ኣብቲ ቅጥዒ ዘለዉ ጌጋታት ኣዐርዩ።')
+          );
         } else {
           setGeneralError(err.message);
         }
       } else {
-        setGeneralError('አቤቱታውን ማስገባት አልተቻለም። እባክዎ ግንኙነትዎን ያረጋግጡ። (Submission failed)');
+        setGeneralError(
+          t('አቤቱታውን ማስገባት አልተቻለም። እባክዎ ግንኙነትዎን ያረጋግጡ።', 'Failed to submit complaint. Please check your connection and try again.', 'Koomii galchuun hin danda\'amne. Maaloo intarneetii mirkaneeffadhaa.', 'ጥርዓን ምእታው ኣይተኻእለን። በጃኹም ርክብኩም ኣረጋጊጽኩም ደጊምኩም ፈትኑ።')
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -132,19 +139,24 @@ export default function NewComplaintPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-left">
       <div className="space-y-3 mb-10 text-center sm:text-left border-b border-neutral-200 pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-100 text-primary-900 text-xs font-semibold">
-          ኦፊሴላዊ የዜጎች አቤቱታ ማቅረቢያ ፎርም
+          {t('ኦፊሴላዊ የዜጎች አቤቱታ ማቅረቢያ ፎርም', 'Official Citizen Complaint Form', 'Waraqaa Koomii Lammiilee Seera Qabeessa', 'ወግዓዊ ናይ ዜጋታት ጥርዓን መእተዊ ቅጥዒ')}
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-primary-950 font-ethiopic">
-          የህጋዊ አቤቱታ ማቅረቢያ ቅጽ
+          {t('የህጋዊ አቤቱታ ማቅረቢያ ቅጽ', 'Official Grievance & Complaint Form', 'Uunkaa Koomii Seera Qabeessa', 'ናይ ሕጋዊ ጥርዓን መእተዊ ቅጥዒ')}
         </h1>
         <p className="text-sm text-neutral-600">
-          File an official civil or code violation complaint directly to the Addis Ababa Law Enforcement Authority.
+          {t(
+            'የከተማ ደንብ ጥሰት ወይም የፍትሐብሔር ቅሬታዎን በቀጥታ ለአዲስ አበባ ደንብ ማስከበር ባለስልጣን ያቅርቡ።',
+            'File an official civil or code violation complaint directly to the Addis Ababa Law Enforcement Authority.',
+            'Koomii dambii darbaa bulchiinsa magaalaa kallattiin Abbaa Taayitaa Dambii Magaalaa Finfinneetti dhiyeessaa.',
+            'ናይ ከተማ ደንቢ ጥሕሰት ወይ ናይ ፍትሓብሄር ጥርዓንኩም ብቀጥታ ንባለስልጣን ምክባር ደንቢ ከተማ ኣዲስ ኣበባ ኣቕርቡ።'
+          )}
         </p>
       </div>
 
       {generalError && (
         <div className="mb-8">
-          <Alert type="error" title="ስህተት / Submission Error" onDismiss={() => setGeneralError(null)}>
+          <Alert type="error" title={t('ስህተት', 'Submission Error', 'Dogoggora', 'ጌጋ')} onDismiss={() => setGeneralError(null)}>
             {generalError}
           </Alert>
         </div>
@@ -154,34 +166,34 @@ export default function NewComplaintPage() {
         {/* Section 1: Citizen Contact Information */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-primary-700 pl-3 mb-4">
-            1. የአቤቱታ አቅራቢው መረጃ / Complainant Details
+            {t('1. የአቤቱታ አቅራቢው መረጃ', '1. Complainant Contact Information', '1. Odeeffannoo Koomii Dhiyeessaa', '1. ሓበሬታ መእተዊ ጥርዓን')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <Input
-              label="ሙሉ ስም / Full Name"
+              label={t('ሙሉ ስም', 'Full Name', 'Maqaa Guutuu', 'ምሉእ ስም')}
               isRequired
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Abebe Kebede"
+              placeholder={t('ምሳሌ፥ አበበ ከበደ', 'e.g. Abebe Kebede', 'Fkn: Abbabaa Kabbadaa', 'ንኣብነት፦ ኣበበ ከበደ')}
               error={fieldErrors['full_name']}
             />
             <Input
-              label="ኢሜይል / Email Address"
+              label={t('ኢሜይል', 'Email Address', 'Imeelii', 'ኢሜይል')}
               type="email"
               isRequired
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. name@example.com"
+              placeholder={t('ምሳሌ፥ name@example.com', 'e.g. name@example.com', 'Fkn: name@example.com', 'ንኣብነት፦ name@example.com')}
               error={fieldErrors['email']}
             />
             <Input
-              label="ስልክ ቁጥር / Phone Number"
+              label={t('ስልክ ቁጥር', 'Phone Number', 'Lakkoofsa Bilbilaa', 'ቁጽሪ ስልኪ')}
               isRequired
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="e.g. 0911000000"
-              helperText="SMS confirmation will be sent here"
+              placeholder={t('ምሳሌ፥ 0911000000', 'e.g. 0911000000', 'Fkn: 0911000000', 'ንኣብነት፦ 0911000000')}
+              helperText={t('የማረጋገጫ አጭር የጽሁፍ መልዕክት (SMS) ይላክልዎታል', 'SMS confirmation will be sent here', 'Ergaan gabaabaan mirkaneessaa lakk. kanatti ni ergama', 'ናይ መረጋገጺ ሓጺር ናይ ጽሑፍ መልእኽቲ (SMS) ይልኣኸልኩም')}
               error={fieldErrors['phone']}
             />
           </div>
@@ -195,7 +207,7 @@ export default function NewComplaintPage() {
               className="w-4 h-4 text-primary-800 rounded border-neutral-300 focus:ring-primary-600"
             />
             <label htmlFor="anonymous-check" className="text-xs text-neutral-700 select-none cursor-pointer">
-              ስሜና መረጃዬ ለተከሳሹ ወይም ለሶስተኛ ወገን እንዳይገለጽ (Keep my identity confidential from violator)
+              {t('ስሜና መረጃዬ ለተከሳሹ ወይም ለሶስተኛ ወገን እንዳይገለጽ', 'Keep my identity confidential from violator', 'Eenyummaan koo qaama miidheef akka hin ibsamne', 'ስመይን መንነተይን ንተኸሳሲ ወይ ንሳልሳይ ወገን ከይግለጽ')}
             </label>
           </div>
         </div>
@@ -205,34 +217,33 @@ export default function NewComplaintPage() {
         {/* Section 2: Violation Details */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-primary-700 pl-3 mb-4">
-            2. የደንብ ጥሰቱ መረጃ / Violation Classification
+            {t('2. የደንብ ጥሰቱ መረጃ', '2. Violation Classification', '2. Odeeffannoo Dambii Darbaa', '2. ሓበሬታ ጥሕሰት ደንቢ')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Select
-              label="የጥሰቱ አይነት / Violation Category"
+              label={t('የጥሰቱ አይነት', 'Violation Category', 'Gosa Dambii Darbaa', 'ዓይነት ጥሕሰት')}
               isRequired
               value={complaintType}
               onChange={(e) => setComplaintType(e.target.value)}
-              placeholder="ይምረጡ / Select Category"
+              placeholder={t('ይምረጡ', 'Select Category', 'Filadhaa', 'ምረጹ')}
               error={fieldErrors['complaint_type']}
               options={
                 metadata?.complaint_types?.map((ct) => ({
                   value: ct.key || '',
-                  label: ct.label_en || '',
-                  labelAm: ct.label_am || '',
+                  label: locale === 'en' ? (ct.label_en || ct.label_am || '') : (ct.label_am || ct.label_en || ''),
                 })) || [
-                  { value: 'illegal_construction', label: 'Illegal Construction', labelAm: 'ህገ-ወጥ ግንባታ' },
-                  { value: 'land_invasion', label: 'Land Encroachment', labelAm: 'የመሬት ወረራ' },
-                  { value: 'waste_disposal', label: 'Illegal Waste Disposal', labelAm: 'ህገ-ወጥ ቆሻሻ ማስወገድ' },
-                  { value: 'noise_disturbance', label: 'Noise & Disturbance', labelAm: 'ጫጫታ እና ረብሻ' },
-                  { value: 'road_obstruction', label: 'Road Obstruction', labelAm: 'የመንገድ እገዳ' },
+                  { value: 'illegal_construction', label: t('ህገ-ወጥ ግንባታ', 'Illegal Construction', 'Ijaarsa Seeraan Alaa', 'ዘይሕጋዊ ህንጻ') },
+                  { value: 'land_invasion', label: t('የመሬት ወረራ', 'Land Encroachment', 'Lafa Seeraan Alaa Qabachuu', 'ወረራ መሬት') },
+                  { value: 'waste_disposal', label: t('ህገ-ወጥ ቆሻሻ ማስወገድ', 'Illegal Waste Disposal', 'Kosii Seeraan Alaa Gatuu', 'ዘይሕጋዊ ምድርባይ ጐሓፍ') },
+                  { value: 'noise_disturbance', label: t('ጫጫታ እና ረብሻ', 'Noise & Disturbance', 'Jeeqama Sagalee', 'ምውካዕ ጫውጫውታን ጸጥታን') },
+                  { value: 'road_obstruction', label: t('የመንገድ እገዳ', 'Road Obstruction', 'Daandii Cufuu', 'ዕንቅፋት መንገዲ') },
                 ]
               }
             />
 
             <Input
-              label="የተፈጸመበት ቀን / Incident Date"
+              label={t('የተፈጸመበት ቀን', 'Incident Date', 'Guyyaa Gochi Raawwatame', 'ዝተፈጸመሉ መዓልቲ')}
               type="date"
               isRequired
               value={incidentDate}
@@ -247,45 +258,47 @@ export default function NewComplaintPage() {
         {/* Section 3: Geographic Location */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-primary-700 pl-3 mb-4">
-            3. የክስተቱ ቦታ / Incident Location
+            {t('3. የክስተቱ ቦታ', '3. Incident Location', '3. Bakka Mudannoo', '3. ቦታ ክስተት')}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <Select
-              label="ክፍለ ከተማ / Sub-City"
+              label={t('ክፍለ ከተማ', 'Sub-City', 'Kutaa Magaalaa', 'ክፍለ ከተማ')}
               isRequired
               value={selectedSubCityId}
               onChange={(e) => handleSubCityChange(e.target.value)}
-              placeholder="ክፍለ ከተማ ይምረጡ"
+              placeholder={t('ክፍለ ከተማ ይምረጡ', 'Select Sub-City', 'Kutaa Magaalaa Filadhaa', 'ክፍለ ከተማ ምረጹ')}
               error={fieldErrors['sub_city_id']}
               options={
                 metadata?.sub_cities?.map((sc) => ({
                   value: sc.id || 0,
-                  label: sc.name_en || '',
-                  labelAm: sc.name_am || '',
+                  label: locale === 'en' ? (sc.name_en || sc.name_am || '') : (sc.name_am || sc.name_en || ''),
                 })) || []
               }
             />
 
             <Select
-              label="ወረዳ / Woreda"
+              label={t('ወረዳ', 'Woreda', 'Aanaa', 'ወረዳ')}
               disabled={!selectedSubCityId || availableWoredas.length === 0}
-              placeholder={selectedSubCityId ? 'ወረዳ ይምረጡ' : 'መጀመሪያ ክፍለ ከተማ ይምረጡ'}
+              placeholder={
+                selectedSubCityId
+                  ? t('ወረዳ ይምረጡ', 'Select Woreda', 'Aanaa Filadhaa', 'ወረዳ ምረጹ')
+                  : t('መጀመሪያ ክፍለ ከተማ ይምረጡ', 'Select Sub-City first', 'Jalqaba Kutaa Magaalaa Filadhaa', 'ቅድም ቀዳድም ክፍለ ከተማ ምረጹ')
+              }
               value={selectedWoredaId}
               onChange={(e) => setSelectedWoredaId(e.target.value)}
               options={availableWoredas.map((w) => ({
                 value: w.id || 0,
-                label: w.name_en || '',
-                labelAm: w.name_am || '',
+                label: locale === 'en' ? (w.name_en || w.name_am || '') : (w.name_am || w.name_en || ''),
               }))}
             />
 
             <Input
-              label="ዝርዝር ቦታ / Specific Landmark or Block"
+              label={t('ዝርዝር ቦታ ወይም መለያ ምልክት', 'Specific Landmark or Block', 'Iddoo Addaa ykn Mallattoo', 'ዝርዝር ቦታ ወይ ምልክት')}
               isRequired
               value={incidentLocation}
               onChange={(e) => setIncidentLocation(e.target.value)}
-              placeholder="e.g. ቦሌ መድኃኒዓለም ጀርባ፣ ብሎክ 12"
+              placeholder={t('ምሳሌ፥ ቦሌ መድኃኒዓለም ጀርባ፣ ብሎክ 12', 'e.g. Behind Bole Medhanealem, Block 12', 'Fkn: Bolee Madhaani\'aalem Duuba, Bilookii 12', 'ንኣብነት፦ ቦሌ መድኃኔዓለም ድሕሪት፣ ብሎክ 12')}
               error={fieldErrors['incident_location']}
             />
           </div>
@@ -296,54 +309,54 @@ export default function NewComplaintPage() {
         {/* Section 4: Complaint Description & Officer Details */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-primary-700 pl-3 mb-4">
-            4. የአቤቱታው ዝርዝር መግለጫ / Complaint Details
+            {t('4. የአቤቱታው ዝርዝር መግለጫ', '4. Complaint Details & Narrative', '4. Ibsa Bal\'aa Koomii', '4. ዝርዝር መግለጺ ጥርዓን')}
           </h3>
 
           <div className="space-y-5">
             <Input
-              label="የአቤቱታው ርዕስ / Subject Title"
+              label={t('የአቤቱታው ርዕስ', 'Subject Title', 'Mata Duree Koomii', 'ኣርእስቲ ጥርዓን')}
               isRequired
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="e.g. በህገ-ወጥ መንገድ የተዘጋ የህዝብ መተላለፊያ መንገድ"
+              placeholder={t('ምሳሌ፥ በህገ-ወጥ መንገድ የተዘጋ የህዝብ መተላለፊያ መንገድ', 'e.g. Unlawfully blocked public pedestrian walkway', 'Fkn: Daandii uummataa seeraan ala cufame', 'ንኣብነት፦ ብዘይሕጋዊ መንገዲ ዝተዓጸወ ናይ ህዝቢ መተሓላለፊ መንገዲ')}
               error={fieldErrors['subject']}
             />
 
             <Textarea
-              label="ዝርዝር ማብራሪያ / Detailed Description"
+              label={t('ዝርዝር ማብራሪያ', 'Detailed Description', 'Ibsa Bal\'aa', 'ዝርዝር መብርሂ')}
               isRequired
               rows={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="የተፈጸመውን የደንብ ጥሰት በዝርዝር፣ የተሳተፉ ሰዎችን ወይም ድርጅቶችን ሁኔታ ይግለጹ..."
+              placeholder={t('የተፈጸመውን የደንብ ጥሰት በዝርዝር፣ የተሳተፉ ሰዎችን ወይም ድርጅቶችን ሁኔታ ይግለጹ...', 'Describe the violation in detail, individuals or entities involved, and circumstances...', 'Dambii darbaa raawwatame, namoota ykn dhaabbilee hirmaatan bal\'inaan ibsaa...', 'ዝተፈጸመ ናይ ደንቢ ጥሕሰት ብዝርዝር፣ ዝተሳተፉ ሰባት ወይ ትካላት ኩነታት ግለጹ...')}
               error={fieldErrors['description']}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               <Select
-                label="አስቸኳይነት / Priority"
+                label={t('አስቸኳይነት', 'Priority Level', 'Sadarkaa Ariifachiisummaa', 'ደረጃ ህጹጽነት')}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
                 options={[
-                  { value: 'low', label: 'Low (መደበኛ)' },
-                  { value: 'medium', label: 'Medium (መካከለኛ)' },
-                  { value: 'high', label: 'High (አስቸኳይ)' },
-                  { value: 'critical', label: 'Critical (እጅግ ከፍተኛ)' },
+                  { value: 'low', label: t('መደበኛ', 'Low / Standard', 'Idilee', 'ስሩዕ') },
+                  { value: 'medium', label: t('መካከለኛ', 'Medium', 'Giddu-galeessa', 'ማእከላይ') },
+                  { value: 'high', label: t('ከፍተኛ / አስቸኳይ', 'High / Urgent', 'Olaanaa', 'ልዑል / ህጹጽ') },
+                  { value: 'critical', label: t('እጅግ ከፍተኛ / አፋጣኝ', 'Critical / Immediate', 'Ariifachiisaa', 'ኣዝዩ ህጹጽ') },
                 ]}
               />
 
               <Input
-                label="የባለሙያ ስም (ካለ) / Officer Involved (Optional)"
+                label={t('የባለሙያ ስም (ካለ)', 'Officer Involved (Optional)', 'Maqaa Ogeessaa (Yoo jiraate)', 'ስም ኦፊሰር (እንተሃልዩ)')}
                 value={officerName}
                 onChange={(e) => setOfficerName(e.target.value)}
-                placeholder="Optional"
+                placeholder={t('አማራጭ', 'Optional', 'Filannoo', 'ኣማራጺ')}
               />
 
               <Input
-                label="የባጅ ቁጥር / Badge Number (Optional)"
+                label={t('የባጅ ቁጥር (ካለ)', 'Badge Number (Optional)', 'Lakk. Baajii (Yoo jiraate)', 'ቁጽሪ ባጅ (እንተሃልዩ)')}
                 value={officerBadge}
                 onChange={(e) => setOfficerBadge(e.target.value)}
-                placeholder="Optional"
+                placeholder={t('አማራጭ', 'Optional', 'Filannoo', 'ኣማራጺ')}
               />
             </div>
           </div>
@@ -354,7 +367,7 @@ export default function NewComplaintPage() {
         {/* Section 5: Evidence Attachments */}
         <div>
           <h3 className="text-base font-bold text-neutral-900 border-l-4 border-primary-700 pl-3 mb-4">
-            5. የማስረጃ ፎቶዎችና ሰነዶች / Supporting Evidence
+            {t('5. የማስረጃ ፎቶዎችና ሰነዶች', '5. Supporting Evidence & Attachments', '5. Ragaalee Suuraafi Galmee', '5. ናይ መረዳእታ ፎቶታትን ሰነዳትን')}
           </h3>
 
           <FileUploader
@@ -362,18 +375,20 @@ export default function NewComplaintPage() {
             onChange={(files) => setAttachments(files)}
             maxFiles={5}
             maxSizeMb={10}
-            helperText="Upload photos of violation, contracts, or notices (PNG, JPG, PDF up to 10MB each)"
+            browseText={t('ለመምረጥ እዚህ ይጫኑ', 'Click to browse', 'Filachuuf as tuqaa', 'ንምምራጽ ኣብዚ ጠውቑ')}
+            dragDropText={t('ወይም ጎትተው እዚህ ያኑሩ', 'or drag and drop', 'ykn as harkisaa', 'ወይ ስሒብኩም ኣብዚ ኣቐምጡ')}
+            helperText={t('የጥሰቱን ፎቶዎች፣ ውሎች ወይም ማስታወቂያዎች ይጫኑ (PNG, JPG, PDF እስከ 10MB)', 'Upload photos of violation, contracts, or notices (PNG, JPG, PDF up to 10MB each)', 'Suuraa dambii darbaa, sanada ykn beeksisa fe\'aa (PNG, JPG, PDF hanga 10MB)', 'ናይቲ ጥሕሰት ፎቶታት፣ ውዕላት ወይ ምልክታታት ጽዓኑ (PNG, JPG, PDF ክሳብ 10MB)')}
           />
         </div>
 
         {/* Action Button */}
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-neutral-500">
-            አቤቱታውን በማስገባትዎ ህጋዊ ሀላፊነት ያለውን መረጃ መስጠትዎን ያረጋግጣሉ።
+            {t('አቤቱታውን በማስገባትዎ ህጋዊ ሀላፊነት ያለውን መረጃ መስጠትዎን ያረጋግጣሉ።', 'By submitting this complaint, you certify that all information provided is accurate under municipal law.', 'Koomii kana galchuudhaan odeeffannoo sirrii ta\'e kennuu keessan seeraan mirkaneessitu.', 'እዚ ጥርዓን ብምእታውኩም ሕጋዊ ሓላፍነት ዘለዎ ሓበሬታ ምሃብኩም ተረጋግጹ።')}
           </p>
 
           <Button type="submit" size="lg" isLoading={isSubmitting} className="w-full sm:w-auto px-8">
-            አቤቱታውን አስገባ / Submit Complaint
+            {t('አቤቱታውን አስገባ', 'Submit Complaint', 'Koomii Galchi', 'ጥርዓን ኣእትው')}
           </Button>
         </div>
       </form>
@@ -383,8 +398,7 @@ export default function NewComplaintPage() {
         <Modal
           isOpen={Boolean(successTicket)}
           onClose={() => setSuccessTicket(null)}
-          title="አቤቱታዎ በተሳካ ሁኔታ ተመዝግቧል"
-          titleAm="Complaint Successfully Registered"
+          title={t('አቤቱታዎ በተሳካ ሁኔታ ተመዝግቧል', 'Complaint Successfully Registered', 'Koomiin Keessan Galmaa\'eera', 'ጥርዓንኩም ብዓወት ተመዝጊቡ')}
           size="md"
         >
           <div className="text-center space-y-4 py-3">
@@ -396,7 +410,7 @@ export default function NewComplaintPage() {
 
             <div>
               <span className="text-xs text-neutral-500 uppercase tracking-wider block">
-                የክትትል ቲኬት ቁጥር / Tracking Ticket
+                {t('የክትትል ቲኬት ቁጥር', 'Tracking Ticket Number', 'Lakk. Tikkeettii Hordoffii', 'ቁጽሪ ቲከት ምክትታል')}
               </span>
               <div className="text-3xl font-extrabold text-primary-900 font-mono tracking-wider mt-1 select-all bg-neutral-50 p-2.5 rounded-xl border border-neutral-200 inline-block">
                 {successTicket}
@@ -404,7 +418,12 @@ export default function NewComplaintPage() {
             </div>
 
             <p className="text-xs text-neutral-600 leading-relaxed max-w-sm mx-auto">
-              አቤቱታዎ በሲስተሙ ተመዝግቦ ለሚመለከተው ክፍለ ከተማ ተመድቧል። የማረጋገጫ መልዕክት በስልክ ቁጥርዎ ደርሶዎታል።
+              {t(
+                'አቤቱታዎ በሲስተሙ ተመዝግቦ ለሚመለከተው ክፍለ ከተማ ተመድቧል። የማረጋገጫ መልዕክት በስልክ ቁጥርዎ ደርሶዎታል።',
+                'Your complaint has been registered and dispatched to the responsible Sub-City. A confirmation SMS has been sent to your phone.',
+                'Koomiin keessan galmaa\'ee kutaa magaalaa dhimmi ilaallatutti ergameera. Ergaan gabaabaan bilbila keessan irratti dhiyaateera.',
+                'ጥርዓንኩም ኣብ ሲስተም ተመዝጊቡ ንዝምልከቶ ክፍለ ከተማ ተመዲቡ ኣሎ። ናይ መረጋገጺ መልእኽቲ ብስልኪ ቁጽርኹም በጺሑኩም ኣሎ።'
+              )}
             </p>
 
             <div className="pt-2 flex flex-col gap-2">
