@@ -3,6 +3,9 @@
 require __DIR__ . '/backend/vendor/autoload.php';
 $app = require_once __DIR__ . '/backend/bootstrap/app.php';
 
+$initialRequest = Illuminate\Http\Request::create('/admin', 'GET');
+$app->instance('request', $initialRequest);
+
 $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $kernel->bootstrap();
 
@@ -35,6 +38,7 @@ foreach ($urls as $url) {
     $request = Illuminate\Http\Request::create($url, 'GET');
     $request->setUserResolver(fn() => $user);
     $request->setLaravelSession($app['session']->driver());
+    $app->instance('request', $request);
     
     $response = $kernel->handle($request);
     $duration = (microtime(true) - $start) * 1000;

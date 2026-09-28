@@ -1,32 +1,44 @@
 <?php
-require 'vendor/autoload.php';
-$app = require_once 'bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 
-$app->bootstrapWith([
+require __DIR__ . '/vendor/autoload.php';
+$app = require_once __DIR__ . '/bootstrap/app.php';
+
+$request = Illuminate\Http\Request::create('/', 'GET');
+$app->instance('request', $request);
+
+$bootstrappers = [
     \Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables::class,
     \Illuminate\Foundation\Bootstrap\LoadConfiguration::class,
     \Illuminate\Foundation\Bootstrap\HandleExceptions::class,
     \Illuminate\Foundation\Bootstrap\RegisterFacades::class,
-    \Illuminate\Foundation\Bootstrap\SetRequestForConsole::class,
     \Illuminate\Foundation\Bootstrap\RegisterProviders::class,
-]);
+];
 
-// Now inspect and boot providers one by one
+foreach ($bootstrappers as $bootstrapper) {
+    $app->bootstrapWith([$bootstrapper]);
+}
+
+echo "=== MEASURING INDIVIDUAL PROVIDER BOOT TIMES ===\n";
+
 $reflection = new ReflectionClass($app);
 $property = $reflection->getProperty('serviceProviders');
 $property->setAccessible(true);
 $providers = $property->getValue($app);
 
-echo "Profiling individual Provider boot() times:\n";
+$timings = [];
 foreach ($providers as $provider) {
     $class = get_class($provider);
-    $t = microtime(true);
+    $start = microtime(true);
     if (method_exists($provider, 'boot')) {
         $app->call([$provider, 'boot']);
     }
-    $ms = (microtime(true) - $t) * 1000;
-    if ($ms > 10) {
-        echo sprintf("  -> %-50s: %8.2f ms\n", $class, $ms);
+    $timings[$class] = (microtime(true) - $start) * 1000;
+}
+
+arsort($timings);
+
+foreach ($timings as $class => $ms) {
+    if ($ms > 1.0) {
+        echo sprintf("%-60s: %6.1fms\n", $class, $ms);
     }
 }
