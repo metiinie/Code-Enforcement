@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\ConfiscatedAssetResource;
+use App\Filament\Resources\ConfiscatedAssetResource\Pages\CreateConfiscatedAsset;
 use App\Models\ConfiscatedAsset;
 use App\Models\SubCity;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Models\ViolationType;
 use App\Models\Violator;
 use App\Models\Woreda;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -325,4 +327,35 @@ class IllegalAssetManagementLifecycleTest extends TestCase
         $this->assertTrue(ConfiscatedAssetResource::canEdit($asset));
         $this->assertFalse(ConfiscatedAssetResource::canDelete($asset));
     }
+
+    public function test_create_confiscated_asset_form_page_renders_and_submits(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateConfiscatedAsset::class)
+            ->assertSuccessful()
+            ->assertFormFieldExists('violation_record_id')
+            ->assertFormFieldExists('description')
+            ->assertFormFieldExists('quantity')
+            ->assertFormFieldExists('status')
+            ->fillForm([
+                'violation_record_id' => $this->violationRecord->id,
+                'description' => 'Tested impounded electronic equipment',
+                'quantity' => 5,
+                'unit' => 'pcs',
+                'seized_date' => now()->toDateString(),
+                'seized_by' => $this->fieldOfficer->id,
+                'status' => 'seized',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('confiscated_assets', [
+            'violation_record_id' => $this->violationRecord->id,
+            'description' => 'Tested impounded electronic equipment',
+            'quantity' => 5,
+            'status' => 'seized',
+        ]);
+    }
 }
+

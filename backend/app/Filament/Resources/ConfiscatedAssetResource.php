@@ -111,9 +111,41 @@ class ConfiscatedAssetResource extends Resource
                             modifyQueryUsing: fn (Builder $query) => $query->with(['violator', 'violationType'])->latest('id')->limit(50)
                         )
                         ->getOptionLabelFromRecordUsing(fn (ViolationRecord $record): string =>
-                            "VR-{$record->id} — " . ($record->violator?->full_name_am ?? __('Unknown')) . ' (' . ($record->violationType?->display_name ?? '') . ')'
+                            "VR-{$record->id} — " . ($record->violator?->full_name_am ?: ($record->violator?->full_name_en ?: __('Unknown'))) . ' (' . ($record->violationType?->display_name ?? '') . ')'
                         )
+                        ->getSearchResultsUsing(function (string $search) {
+                            $cleanSearch = trim(preg_replace('/^VR-?/i', '', $search));
+
+                            return ViolationRecord::query()
+                                ->with(['violator', 'violationType'])
+                                ->where(function (Builder $query) use ($search, $cleanSearch) {
+                                    if (is_numeric($cleanSearch)) {
+                                        $query->orWhere('id', (int) $cleanSearch);
+                                    }
+                                    $query->orWhereHas('violator', function (Builder $q) use ($search) {
+                                        $q->where('full_name_am', 'like', "%{$search}%")
+                                          ->orWhere('full_name_en', 'like', "%{$search}%")
+                                          ->orWhere('phone', 'like', "%{$search}%")
+                                          ->orWhere('id_number', 'like', "%{$search}%");
+                                    })->orWhereHas('violationType', function (Builder $q) use ($search) {
+                                        $q->where('name_am', 'like', "%{$search}%")
+                                          ->orWhere('name_en', 'like', "%{$search}%")
+                                          ->orWhere('code', 'like', "%{$search}%");
+                                    });
+                                })
+                                ->latest('id')
+                                ->limit(50)
+                                ->get()
+                                ->mapWithKeys(fn (ViolationRecord $record) => [
+                                    $record->id => "VR-{$record->id} — " . ($record->violator?->full_name_am ?: ($record->violator?->full_name_en ?: __('Unknown'))) . ' (' . ($record->violationType?->display_name ?? '') . ')'
+                                ])
+                                ->toArray();
+                        })
                         ->searchable()
+                        ->preload()
+                        ->searchDebounce(200)
+                        ->searchPrompt(__('Search by VR #, violator name, phone, or violation type...'))
+                        ->searchingMessage(__('Searching violation records...'))
                         ->required(),
                     Forms\Components\TextInput::make('description')
                         ->label(__('Asset Description'))
@@ -151,6 +183,7 @@ class ConfiscatedAssetResource extends Resource
                         ->label(__('Seized By (Field Officer)'))
                         ->options(fn () => cache()->remember('field_officers_options', 300, fn () => User::role(['field_officer', 'enforcement_officer', 'officer', 'admin', 'super_admin'])->pluck('name', 'id')))
                         ->searchable()
+                        ->preload()
                         ->default(auth()->id())
                         ->required(),
                 ])
@@ -207,7 +240,8 @@ class ConfiscatedAssetResource extends Resource
                     Forms\Components\Select::make('received_by')
                         ->label(__('Received By (Asset Manager / Storekeeper)'))
                         ->options(fn () => cache()->remember('users_options_simple', 300, fn () => User::pluck('name', 'id')))
-                        ->searchable(),
+                        ->searchable()
+                        ->preload(),
                     Forms\Components\DatePicker::make('transfer_deadline')
                         ->label(__('Transfer Deadline'))
                         ->helperText(__('Non-perishable items must be transferred within 3 days of handover.'))
@@ -251,7 +285,8 @@ class ConfiscatedAssetResource extends Resource
                     Forms\Components\Select::make('transferred_to_sub_city_id')
                         ->label(__('Transferred to Sub City'))
                         ->options(fn () => cache()->remember('subcities_options_simple', 3600, fn () => SubCity::pluck('name_am', 'id')))
-                        ->searchable(),
+                        ->searchable()
+                        ->preload(),
                 ])
                 ->columns(2)
                 ->visible(fn (Get $get) => in_array($get('status'), ['transferred', 'sold'])),
