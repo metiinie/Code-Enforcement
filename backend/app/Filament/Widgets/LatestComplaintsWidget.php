@@ -11,7 +11,7 @@ use Filament\Actions\Action;
 
 class LatestComplaintsWidget extends BaseWidget
 {
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected static ?int $sort = 3;
     protected int | string | array $columnSpan = 'full';
 

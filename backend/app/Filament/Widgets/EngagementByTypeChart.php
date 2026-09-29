@@ -12,7 +12,7 @@ class EngagementByTypeChart extends ChartWidget
     {
         return __('Engagement Strategies Used');
     }
-    protected static bool $isLazy = true;
+    protected static bool $isLazy = false;
     protected static ?int $sort = 2;
     protected int | string | array $columnSpan = 1;
 
